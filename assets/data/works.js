@@ -15,7 +15,7 @@ window.WORKS = {
     {
       id: "perfect-ten", title: "A Perfect Ten", category: "motion", kind: "video",
       src: "assets/media/perfect-ten.mp4", poster: "assets/media/perfect-ten-poster.jpg",
-      ratio: "9:16", tools: ["Python 3 with Pillow", "FFmpeg", "Python-synthesised audio"],
+      ratio: "9:16", tools: ["Python 3", "Pillow", "FFmpeg"],
       meta: "1080x1920 · 20.0 s · vertical 9:16 · 30 fps · 2.5 MB · audio included",
       blurb: "A penguin commits to the dive of its life, and two seals hold up the scores. Paper ice, paper water, paper judges.",
       note: "All art and sound are an original build made in code (Python/Pillow paper cut-outs, synthesised audio). No stock or client footage, nothing from the Drive. The reference was a Drive clip used as a design reference only; nothing from it appears. The animals are illustrative characters, not measured figures."

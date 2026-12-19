@@ -9,9 +9,9 @@
  "meta": "1080x1920 \u00b7 20.0 s \u00b7 vertical 9:16 \u00b7 30 fps \u00b7 2.5 MB \u00b7 audio included",
  "blurb": "A penguin commits to the dive of its life, and two seals hold up the scores. Paper ice, paper water, paper judges.",
  "tools": [
-  "Python 3 with Pillow",
-  "FFmpeg",
-  "Python-synthesised audio"
+  "Python 3",
+  "Pillow",
+  "FFmpeg"
  ],
  "note": "All art and sound are an original build made in code (Python/Pillow paper cut-outs, synthesised audio). No stock or client footage, nothing from the Drive. The reference was a Drive clip used as a design reference only; nothing from it appears. The animals are illustrative characters, not measured figures."
 }
