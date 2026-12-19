@@ -5,13 +5,29 @@
    Nothing else on the site needs touching.
    ───────────────────────────────────────────────────────────── */
 window.WORKS = {
-  updated: "18 December 2026",
+  updated: "19 December 2026",
   reel: {
     src: "assets/media/reel.mp4",
     poster: "assets/media/reel-poster.jpg",
     meta: "REEL 2026 · 0:18 · CUT FROM THE PIECES BELOW"
   },
   pieces: [
+    {
+      id: "perfect-ten", title: "A Perfect Ten", category: "motion", kind: "video",
+      src: "assets/media/perfect-ten.mp4", poster: "assets/media/perfect-ten-poster.jpg",
+      ratio: "9:16", tools: ["Python 3 with Pillow", "FFmpeg", "Python-synthesised audio"],
+      meta: "1080x1920 · 20.0 s · vertical 9:16 · 30 fps · 2.5 MB · audio included",
+      blurb: "A penguin commits to the dive of its life, and two seals hold up the scores. Paper ice, paper water, paper judges.",
+      note: "All art and sound are an original build made in code (Python/Pillow paper cut-outs, synthesised audio). No stock or client footage, nothing from the Drive. The reference was a Drive clip used as a design reference only; nothing from it appears. The animals are illustrative characters, not measured figures."
+    },
+    {
+      id: "high-volume", title: "High Volume", category: "edit", kind: "video",
+      src: "assets/media/high-volume.mp4", poster: "assets/media/high-volume-poster.jpg",
+      ratio: "9:16", tools: ["Python", "FFmpeg"],
+      meta: "Lyric cut · word-by-word captions · 0:12 · vertical",
+      blurb: "His lyric cut with word-by-word captions over Donn Perignon footage.",
+      note: "Edit, captions and type by Raaghav Arora, cut in Python and FFmpeg. The footage belongs to Donn Perignon. Re-presented at true size from a 576x1024 render, so the picture is upscaled rather than native 1080 detail."
+    },
     {
       id: "kadak", title: "Kadak (spec ad)", category: "edit", kind: "video",
       src: "assets/media/kadak.mp4", poster: "assets/media/kadak-poster.jpg",

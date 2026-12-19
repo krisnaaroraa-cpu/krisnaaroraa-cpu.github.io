@@ -19,21 +19,22 @@
    "date": "2026-12-19",
    "day": 2,
    "hasPiece": true,
-   "title": "High Volume",
-   "category": "edit",
+   "title": "A Perfect Ten",
+   "category": "motion",
    "kind": "video",
-   "poster": "assets/media/high-volume-poster.jpg",
-   "src": "assets/media/high-volume.mp4",
+   "poster": "assets/media/perfect-ten-poster.jpg",
+   "src": "assets/media/perfect-ten.mp4",
    "href": null,
    "ratio": "9:16",
-   "meta": "Lyric cut \u00b7 word-by-word captions \u00b7 0:12 \u00b7 vertical"
+   "meta": "1080x1920 \u00b7 20.0 s \u00b7 vertical 9:16 \u00b7 30 fps \u00b7 2.5 MB \u00b7 audio included"
   }
  ],
  "posted": 2,
  "span": 2,
  "gaps": 0,
  "counts": {
-  "edit": 2
+  "edit": 1,
+  "motion": 1
  },
- "generated": "2026-12-19T15:34:35"
+ "generated": "2026-12-19T15:58:00"
 }
