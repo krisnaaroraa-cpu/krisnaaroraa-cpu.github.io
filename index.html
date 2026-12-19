@@ -1,27 +1,242 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="google-site-verification" content="VilXV6jwXoZcRgMotm5GUkT2lpdUfcKqW-IpxwA2fIA">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Personal Video Uploader</title>
-<style>
-body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:640px;margin:3rem auto;padding:0 1rem;color:#1a1a1a;line-height:1.55}
-h1{font-size:1.5rem} h2{font-size:1.15rem;margin-top:2rem}
-a{color:#0b57d0}
-footer{margin-top:3rem;color:#666;font-size:.9rem}
-</style>
+<title>Raaghav Arora — Video Editor &amp; 3D Artist</title>
+<meta name="description" content="Raaghav Arora: video editor and Blender 3D artist. Short-form edits, motion graphics, 3D environments, props, interiors and product renders.">
+<meta name="theme-color" content="#060608">
+<meta property="og:site_name" content="Raaghav Arora">
+<meta property="og:title" content="Raaghav Arora — Video Editor &amp; 3D Artist">
+<meta property="og:description" content="Cuts that hold, worlds that look real. Short-form edits, motion graphics and 3D, built frame by frame.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://krisnaaroraa-cpu.github.io/">
+<meta property="og:image" content="https://krisnaaroraa-cpu.github.io/assets/og/raaghav-arora.jpg">
+<meta property="og:image:secure_url" content="https://krisnaaroraa-cpu.github.io/assets/og/raaghav-arora.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Raaghav Arora, video editor and 3D artist in Kanpur">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Raaghav Arora — Video Editor &amp; 3D Artist">
+<meta name="twitter:description" content="Cuts that hold, worlds that look real. Short-form edits, motion graphics and 3D, built frame by frame.">
+<meta name="twitter:image" content="https://krisnaaroraa-cpu.github.io/assets/og/raaghav-arora.jpg">
+<meta name="twitter:image:alt" content="Raaghav Arora, video editor and 3D artist in Kanpur">
+<link rel="canonical" href="https://krisnaaroraa-cpu.github.io/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
-<h1>Personal Video Uploader</h1>
-<p>A personal tool for uploading to the owner's own YouTube channels.</p>
-<h2>A personal tool</h2>
-<p>Personal Video Uploader is Krisna Arora's private-use app for uploading videos to his own YouTube channels. It is not a public upload service and does not accept accounts from other people.</p>
-<p>With the account owner's permission, it uploads video files and their titles, descriptions and visibility settings, and reads channel and video information to check upload results.</p>
-<p>This app uses YouTube API Services. Google account permission is required, and it can be revoked at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
-<p><a href="privacy.html">Privacy policy</a> | <a href="terms.html">Terms of service</a></p>
-<h2>Contact</h2>
-<p>Questions about this personal app: <a href="mailto:krisnaaroraa@gmail.com">krisnaaroraa@gmail.com</a>.</p>
-<footer>Personal use only. Contact krisnaaroraa@gmail.com.</footer>
+
+<div id="grain" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"><span class="cur-dot"></span><span class="cur-ring"></span><span class="cur-label" id="curLabel"></span></div>
+
+<nav class="nav" id="nav" aria-label="Sections">
+  <a class="brand" href="#top">RAAGHAV&nbsp;ARORA</a>
+  <div class="nav-links">
+    <a href="#reel">Reel</a>
+    <a href="#selected">Selected</a>
+    <a href="#range">Range</a>
+    <a href="#index">Index</a>
+    <a href="#lab">Lab</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ─────────────────────────  TODAY  ───────────────────────── -->
+<!-- The front is the log, not a poster: it shows today's piece, yesterday
+     beside it, and says so plainly when today has nothing yet. -->
+<section class="front" id="top">
+  <div class="front-media tall" id="frontMedia" aria-hidden="true">
+    <!-- painted before any fetch: the day's poster, replaced when the log answers -->
+    <img src="assets/media/kadak-poster.jpg" alt="">
+  </div>
+  <div class="front-scrim" aria-hidden="true"></div>
+
+  <div class="front-inner">
+    <h1 class="front-name visually-hidden">Raaghav Arora, video editor and 3D artist</h1>
+    <p class="front-day" id="frontDay">DAY 01 · 18 DEC 2026</p>
+    <h2 class="front-title" id="frontTitle">Kadak</h2>
+    <p class="front-line" id="frontLine">Video editor and 3D artist. Cuts that hold, worlds that look real.</p>
+    <p class="front-pending" id="frontPending" hidden></p>
+    <div class="front-actions">
+      <button class="front-open" id="frontOpen" type="button">OPEN THE TAKE</button>
+      <button class="sound" id="soundBtn" type="button" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="soundTxt">SOUND OFF</span></button>
+    </div>
+  </div>
+
+  <div class="front-bottom">
+    <p class="front-week-label">The last seven days</p>
+    <div class="front-week" id="frontWeek" aria-label="The last seven days"></div>
+  </div>
+</section>
+
+<!-- ─────────────────────────  REEL  ───────────────────────── -->
+<section class="band" id="reel">
+  <header class="band-head">
+    <p class="slate">01 · REEL</p>
+    <h2 class="band-title">Eighteen seconds,<br><em>everything I do.</em></h2>
+    <p class="band-note">Gameplay edits, motion graphics, 3D and sound design in one cut. Plays with sound.</p>
+  </header>
+
+  <figure class="cinema" data-parallax="0.06">
+    <div class="cinema-frame">
+      <video id="reelVideo" muted playsinline preload="none" poster="assets/media/reel-poster.jpg?v=7" data-autoplay>
+        <source src="assets/media/reel.mp4?v=7" type="video/mp4">
+      </video>
+      <button class="playbtn" id="reelPlay" type="button" aria-label="Play the reel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>PLAY THE REEL</span>
+      </button>
+      <div class="cinema-bar" aria-hidden="true"><i id="reelProgress"></i></div>
+    </div>
+    <figcaption class="credits">
+      <span><b>EDIT</b> Raaghav Arora</span>
+      <span><b>SOUND</b> Raaghav Arora</span>
+      <span><b>TOOLS</b> Premiere Pro · After Effects · Python</span>
+      <span><b>YEAR</b> 2026</span>
+      <span><b>RUNTIME</b> 0:18</span>
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ─────────────────────────  SELECTED  ───────────────────────── -->
+<section class="band" id="selected">
+  <header class="band-head">
+    <p class="slate">02 · SELECTED</p>
+    <h2 class="band-title">Four pieces,<br><em>start to finish.</em></h2>
+  </header>
+  <div id="scenes" class="scenes"></div>
+</section>
+
+<!-- ─────────────────────────  RANGE  ───────────────────────── -->
+<section class="band" id="range">
+  <header class="band-head">
+    <p class="slate">03 · RANGE</p>
+    <h2 class="band-title">Not only cuts.<br><em>Whole things.</em></h2>
+    <p class="band-note">Four sites designed and built end to end. Each one is a demo built to show the work, not a client job.</p>
+  </header>
+
+  <div class="webstrip" id="webStrip"></div>
+
+</section>
+
+<!-- ─────────────────────────  INDEX  ───────────────────────── -->
+<section class="band" id="index">
+  <header class="band-head">
+    <p class="slate">04 · THE LOG</p>
+    <h2 class="band-title">Every day,<br><em>in order.</em></h2>
+    <p class="band-note" id="logLine">One piece a day. The log starts on the day it starts; a day with nothing on it shows as a gap.</p>
+  </header>
+
+  <!-- the dated log: every day, newest first, gaps included -->
+  <div class="log" id="logDays" aria-label="The log, newest first"></div>
+
+  <header class="band-head log-before">
+    <p class="slate">BEFORE THE LOG</p>
+    <h2 class="band-title">The rest of<br><em>the work.</em></h2>
+    <div class="filters" id="filters" role="tablist" aria-label="Filter work"></div>
+  </header>
+  <div class="grid" id="grid"></div>
+  <p class="credit">Cuts built on brand campaign footage use footage supplied by the campaign and are made for a per-view clipping programme, not commissioned client work; the edit, captions, sound design and motion graphics are mine. Karma Dhara is my own channel and its footage is produced in-house. Interior concepts are 3D renders, not photographs. Web builds are demos, not client work.</p>
+</section>
+
+<!-- ─────────────────────────  LAB  ───────────────────────── -->
+<!-- Tools built to solve a real problem of his. Not portfolio work, not in
+     the day queue, never on the front. Only things that actually run. -->
+<section class="band lab" id="lab">
+  <header class="band-head">
+    <p class="slate">05 · LAB</p>
+    <h2 class="band-title">Tools I built<br><em>for myself.</em></h2>
+    <p class="band-note">Small things made to fix a problem I actually had. Working tools, not portfolio pieces, and free to use.</p>
+  </header>
+  <div class="lab-grid">
+    <a class="labcard" href="teleprompter/">
+      <p class="lab-k">Tool 01</p>
+      <h3 class="lab-t">Teleprompter</h3>
+      <p class="lab-d">Paste a script, set the speed, read it off your phone at arm's length. Auto-scroll with start, pause and reset, and a box to swap the script. Built because I cannot read a script and look down the lens at the same time.</p>
+      <span class="lab-go">OPEN ↗</span>
+    </a>
+  </div>
+</section>
+
+<!-- ─────────────────────────  ABOUT  ───────────────────────── -->
+<section class="band about" id="about">
+  <p class="slate">06 · ABOUT</p>
+  <h2 class="about-title">Editor first,<br><em>3D when it needs building.</em></h2>
+  <div class="about-grid">
+    <div class="about-copy">
+      <p class="lede">I'm Raaghav, a video editor and 3D artist from Kanpur. I cut short-form video that has to hold attention from the first frame, and I build the 3D inside it in Blender: characters, props, environments, interiors and product renders.</p>
+      <p>Most of my work is vertical: gameplay edits with kinetic captions, motion-graphics explainers, and 3D built to sit inside a cut. I also run Karma Dhara, a mythology channel where I produce and edit every episode.</p>
+      <p>I model, light and render in Blender, cut in Premiere Pro, and finish in After Effects and DaVinci Resolve.</p>
+    </div>
+    <div class="about-side">
+      <div class="fact"><p class="slate">TOOLS</p><ul><li>Blender</li><li>Premiere Pro</li><li>After Effects</li><li>DaVinci Resolve</li><li>HTML · CSS · JS</li></ul></div>
+      <div class="fact"><p class="slate">WHAT I DO</p><ul><li>Short-form edits</li><li>Motion graphics</li><li>3D modelling &amp; lighting</li><li>Interior visualisation</li><li>Product renders</li><li>Web builds</li></ul></div>
+    </div>
+  </div>
+  <div class="creds">
+    <p class="slate">CREDENTIALS</p>
+    <div class="cred-list">
+      <a class="cred" href="assets/credentials/simplilearn-google-vids-11185763.pdf" target="_blank" rel="noopener">
+        <span class="cred-issuer">SIMPLILEARN</span>
+        <span class="cred-name">Create Engaging Video with Google Vids</span>
+        <span class="cred-meta">ISSUED 19 DEC 2026 &middot; CODE 11185763</span>
+        <span class="cred-open">OPEN THE CERTIFICATE &#8599;</span>
+      </a>
+      <div class="cred cred-empty" aria-hidden="true">
+        <span class="cred-issuer">NEXT</span>
+        <span class="cred-name">Room for the next one</span>
+        <span class="cred-meta">ADDED AS THEY ARRIVE</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────  CONTACT  ───────────────────────── -->
+<section class="band contact" id="contact">
+  <p class="slate">07 · CONTACT</p>
+  <h2 class="contact-title">Have a cut<br><em>that needs making?</em></h2>
+  <p class="contact-lede">Freelance and contract work, remote. Send the brief, the footage and the deadline.</p>
+  <div class="contact-row">
+    <a class="btn" href="mailto:krisnaaroraa@gmail.com">EMAIL ME ↗</a>
+    <a class="btn ghost" href="https://www.linkedin.com/in/raaghav-arora/" target="_blank" rel="noopener">LINKEDIN ↗</a>
+  </div>
+</section>
+
+<aside class="asset-credits" aria-label="Asset credits">
+  <p><span class="asset-credits-h">Asset credits</span> The interior concept studies are Krisna Arora's own renders. Furniture and textures include stock assets: GlamVelvetSofa, Copyright 2021 Wayfair, LLC / Eric Chadwick, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, with scale, placement and material variants modified; SheenChair, Wayfair, LLC / Eric Chadwick, CC0; armchairs, plants, vases and scanned surface textures from <a href="https://polyhaven.com/license" target="_blank" rel="noopener noreferrer">Poly Haven</a>, CC0.</p>
+</aside>
+
+<footer class="foot">
+  <span>© <span id="year">2026</span> Raaghav Arora</span>
+  <span class="foot-mid">KANPUR, INDIA · AVAILABLE FOR WORK</span>
+  <a href="#top">BACK TO THE TOP ↑</a>
+</footer>
+
+</main>
+
+<!-- lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Work preview" hidden>
+  <button class="lb-close" id="lbClose" type="button" aria-label="Close">✕</button>
+  <div class="lb-inner">
+    <div class="lb-media" id="lbMedia"></div>
+    <div class="lb-body">
+      <p class="slate" id="lbKicker">WORK</p>
+      <h3 id="lbTitle"></h3>
+      <p class="meta" id="lbMeta"></p>
+      <p class="lb-blurb" id="lbBlurb"></p>
+    </div>
+  </div>
+</div>
+
+<script src="assets/data/works.js"></script>
+<script src="assets/js/site.js"></script>
 </body>
 </html>

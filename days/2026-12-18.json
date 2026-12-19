@@ -1,0 +1,17 @@
+{
+ "date": "2026-12-18",
+ "title": "Kadak (spec ad)",
+ "category": "edit",
+ "kind": "video",
+ "src": "assets/media/kadak.mp4",
+ "poster": "assets/media/kadak-poster.jpg",
+ "ratio": "9:16",
+ "meta": "Spec ad \u00b7 invented brand \u00b7 0:21 \u00b7 vertical",
+ "blurb": "A 21-second spec ad for an espresso bar that does not exist: pour, pull and beans cut to a hard beat, kinetic captions, warm filmic grade, original score and sound design. Made as a sample, not for a client.",
+ "note": "Kadak is an invented brand made up for this sample, not a client. Footage is free-licence stock; the cut, captions, grade, transitions and all sound are mine.",
+ "tools": [
+  "Premiere Pro",
+  "After Effects",
+  "Python"
+ ]
+}

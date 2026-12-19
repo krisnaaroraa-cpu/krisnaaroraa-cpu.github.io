@@ -1,0 +1,24 @@
+GitHub Pages build — krisnaaroraa-cpu.github.io
+Built from /downloads/site by /downloads/ghpages/build.py with --base-url https://krisnaaroraa-cpu.github.io
+
+Contents of this folder are the site root: index.html, darkroom.html, assets/, days/, teleprompter/, web/ (five niche sites), .nojekyll, MANIFEST.sha256.
+
+Already done in this build:
+- .nojekyll added so Pages serves the folder as-is.
+- Every absolute URL rewritten to https://krisnaaroraa-cpu.github.io (og:url, og:image, twitter:image, canonical, and the bare hostnames in demo copy).
+- /teleprompter/ rewritten to teleprompter/ so it works at the root.
+- days-pending/, .surge/, the surge CNAME, HANDOFF.md, README.md and all deploy scripts excluded.
+- MANIFEST.sha256 rebuilt for exactly this file set.
+
+Push:
+  cd <this folder>
+  git init -b main
+  git add -A
+  git -c user.name='Raaghav Arora' -c user.email='krisnaaroraa@gmail.com' commit -m 'Portfolio site'
+  git remote add origin https://github.com/krisnaaroraa-cpu/krisnaaroraa-cpu.github.io.git
+  git push -u origin main
+
+Then repo Settings, Pages, Source "Deploy from a branch", branch main, folder / (root).
+The site appears at https://krisnaaroraa-cpu.github.io/ within a minute or two.
+
+Verified before packaging: gate layout 36/36 and gate interact 33/33 on this exact folder, loaded over a local HTTP server.

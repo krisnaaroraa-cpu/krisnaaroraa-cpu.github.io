@@ -1,0 +1,827 @@
+/* ══════════════════════════════════════════════════════════
+   RAAGHAV ARORA — site behaviour
+   ══════════════════════════════════════════════════════════ */
+(function () {
+  "use strict";
+
+  var DATA = window.WORKS || { pieces: [] };
+  var PIECES = (DATA.pieces || []).slice();
+  var CAT = { edit: "Edit", motion: "Motion", "3d": "3D", web: "Web" };
+  var SCENE_IDS = ["signal-loss", "kadak", "armillary", "roblox"];
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var touch = window.matchMedia("(hover:none)").matches;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function byId(id) { return document.getElementById(id); }
+  function piece(id) {
+    for (var i = 0; i < PIECES.length; i++) if (PIECES[i].id === id) return PIECES[i];
+    return null;
+  }
+  function isWide(p) { return /^(16:9|16:10|3:2|4:3)$/.test(p.ratio || ""); }
+
+  function mediaFor(p, opts) {
+    opts = opts || {};
+    var node;
+    if (p.kind === "video") {
+      node = document.createElement("video");
+      node.muted = opts.muted !== false;
+      node.loop = true;
+      node.playsInline = true;
+      node.setAttribute("playsinline", "");
+      node.preload = opts.preload || "none";
+      if (p.poster) node.poster = p.poster;
+      var s = document.createElement("source");
+      s.src = p.src; s.type = "video/mp4";
+      node.appendChild(s);
+    } else {
+      node = document.createElement("img");
+      node.src = p.poster || p.src;
+      node.alt = p.title;
+      node.loading = "lazy";
+    }
+    return node;
+  }
+
+  /* ── scenes ───────────────────────────────────────────────── */
+  var scenesWrap = byId("scenes");
+  if (scenesWrap) {
+    SCENE_IDS.forEach(function (id, i) {
+      var p = piece(id);
+      if (!p) return;
+      var art = el("article", "scene reveal");
+      var top = el("div", "scene-top");
+      top.appendChild(el("span", "scene-num", ("0" + (i + 1)).slice(-2)));
+      top.appendChild(el("span", "scene-kind", (CAT[p.category] || "Work") + " · " + (p.tools || []).join(" / ")));
+      art.appendChild(top);
+
+      var wide = isWide(p);
+      var box = el("div", "scene-media" + (wide ? "" : " tall"));
+      box.appendChild(mediaFor(p, { muted: true }));
+      var tag = /spec ad/i.test(p.note || "") ? "SPEC AD"
+              : /stock/i.test(p.note || "") ? "STOCK FOOTAGE" : "";
+      if (tag) box.appendChild(el("span", "tagline-tag", tag));
+
+      var body = el("div", "scene-body");
+      var left = el("div");
+      left.appendChild(el("h3", "scene-title", p.title));
+      if (p.blurb) left.appendChild(el("p", "scene-blurb", p.blurb));
+      body.appendChild(left);
+
+      var side = el("div", "scene-side");
+      var role = p.category === "3d" ? "Model, light, render"
+               : p.category === "motion" ? "Design, animate, sound"
+               : "Edit, grade, sound";
+      var rows = [
+        ["ROLE", role],
+        ["TOOLS", (p.tools || []).join(" · ")],
+        ["FORMAT", (p.ratio || "9:16") + " · 2026"],
+        ["STATUS", p.kind === "video" ? "Delivered" : "Still"]
+      ];
+      rows.forEach(function (r) {
+        var row = el("div", "row");
+        row.appendChild(el("b", null, r[0]));
+        row.appendChild(el("span", null, r[1]));
+        side.appendChild(row);
+      });
+      if (p.note) side.appendChild(el("p", "scene-note", p.note));
+      body.appendChild(side);
+
+      if (wide) {
+        art.appendChild(box);
+        art.appendChild(body);
+      } else {
+        // portrait pieces sit beside their notes, like a print on a wall
+        var split = el("div", "scene-split");
+        split.appendChild(box);
+        split.appendChild(body);
+        art.appendChild(split);
+      }
+
+      art.addEventListener("click", function () { openLightbox(p); });
+      art.setAttribute("role", "button");
+      art.setAttribute("tabindex", "0");
+      art.setAttribute("aria-label", p.title + " — open the piece");
+      art.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLightbox(p); }
+      });
+      art.style.cursor = "pointer";
+      scenesWrap.appendChild(art);
+    });
+  }
+
+  /* ── range: web builds ────────────────────────────────────── */
+  var strip = byId("webStrip");
+  var webPieces = PIECES.filter(function (p) { return p.category === "web"; });
+  if (strip) {
+    webPieces.forEach(function (p) {
+      var a = el("a", "webtile reveal");
+      a.href = p.href || "#";
+      a.target = "_blank";
+      a.rel = "noopener";
+      var chrome = el("div", "webchrome");
+      chrome.appendChild(el("i")); chrome.appendChild(el("i")); chrome.appendChild(el("i"));
+      chrome.appendChild(el("span", "url", "krisnaaroraa-cpu.github.io/" + (p.href || "")));
+      a.appendChild(chrome);
+      var im = document.createElement("img");
+      im.src = p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
+      a.appendChild(im);
+      var b = el("div", "webtile-body");
+      var l = el("div");
+      l.appendChild(el("h3", null, p.title));
+      l.appendChild(el("p", null, p.meta || "Demo website"));
+      b.appendChild(l);
+      b.appendChild(el("span", "webtile-open", "OPEN ↗"));
+      a.appendChild(b);
+      strip.appendChild(a);
+    });
+  }
+
+  /* ── index grid ───────────────────────────────────────────── */
+  var grid = byId("grid");
+  var filters = byId("filters");
+  var active = "all";
+
+  function cardFor(p) {
+    var card = el("article", "card" + (isWide(p) ? " wide" : " tall"));
+    card.id = "piece-" + p.id;
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-label", p.title);
+
+    var thumb = el("div", "thumb");
+    thumb.appendChild(el("span", "cat", CAT[p.category] || "Work"));
+    var m = mediaFor(p, { muted: true, preload: "none" });
+    // a banded piece must be shown whole: cropping it would cut the bands
+    if (p.fit === "contain") { m.style.objectFit = "contain"; thumb.classList.add("fit"); }
+    thumb.appendChild(m);
+    card.appendChild(thumb);
+
+    var info = el("div", "info");
+    info.appendChild(el("h3", "t", p.title));
+    info.appendChild(el("p", "m", p.meta || ""));
+    card.appendChild(info);
+
+    if (p.kind === "video") {
+      card.addEventListener("mouseenter", function () {
+        var pr = m.play(); if (pr && pr.catch) pr.catch(function () {});
+      });
+      card.addEventListener("mouseleave", function () {
+        m.pause();
+        try { m.currentTime = 0; } catch (e) {}
+      });
+    }
+    card.addEventListener("click", function () { openLightbox(p); });
+    card.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); openLightbox(p); }
+    });
+    card.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLightbox(p); }
+    });
+    return card;
+  }
+
+  function renderGrid() {
+    grid.innerHTML = "";
+    PIECES.filter(function (p) { return active === "all" || p.category === active; })
+      .forEach(function (p) { grid.appendChild(cardFor(p)); });
+  }
+
+  var counts = { all: PIECES.length };
+  PIECES.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; });
+
+  function buildFilters() {
+    var list = [["all", "All"]];
+    ["edit", "motion", "3d", "web"].forEach(function (k) {
+      if (counts[k]) list.push([k, CAT[k]]);
+    });
+    list.forEach(function (f) {
+      var b = el("button", "filter" + (f[0] === active ? " on" : ""), f[1]);
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", f[0] === active ? "true" : "false");
+      b.tabIndex = f[0] === active ? 0 : -1;
+      b.addEventListener("click", function () {
+        active = f[0];
+        [].forEach.call(filters.children, function (c) {
+          c.classList.remove("on");
+          c.setAttribute("aria-selected", "false");
+          c.tabIndex = -1;
+        });
+        b.classList.add("on");
+        b.setAttribute("aria-selected", "true");
+        b.tabIndex = 0;
+        renderGrid();
+        observeReveals();
+  // Safety net: whatever has not revealed itself by the time the page has
+  // settled is shown anyway. Nothing on this site may depend on an observer.
+  setTimeout(function () {
+    [].forEach.call(document.querySelectorAll(".reveal:not(.in), .reveal-clip:not(.in)"), function (n) {
+      var r = n.getBoundingClientRect();
+      if (r.top < window.innerHeight * 1.2) n.classList.add("in");
+    });
+  }, 2500);
+      });
+      b.addEventListener("keydown", function (e) {
+        var kids = [].slice.call(filters.children);
+        var i = kids.indexOf(b), next = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") next = kids[(i + 1) % kids.length];
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = kids[(i - 1 + kids.length) % kids.length];
+        if (e.key === "Home") next = kids[0];
+        if (e.key === "End") next = kids[kids.length - 1];
+        if (next) { e.preventDefault(); next.focus(); next.click(); }
+      });
+      filters.appendChild(b);
+    });
+  }
+
+  if (grid) { buildFilters(); renderGrid(); }
+
+  /* ── lightbox ─────────────────────────────────────────────── */
+  var lb = byId("lightbox");
+  var lbMedia = byId("lbMedia");
+  var lbKicker = byId("lbKicker");
+  var lbTitle = byId("lbTitle");
+  var lbMeta = byId("lbMeta");
+  var lbBlurb = byId("lbBlurb");
+
+  /* ── the cutting room: a piece hands you the next takes ────── */
+  function chain() {
+    var out = [];
+    var idx = window.__log;
+    if (idx && idx.days) {
+      idx.days.slice().reverse().forEach(function (e) {
+        if (e.hasPiece) out.push({ date: e.date, title: e.title, poster: e.poster, day: e.day, meta: e.meta });
+      });
+    }
+    var dated = {};
+    out.forEach(function (e) { dated[e.title] = 1; });
+    PIECES.forEach(function (p) {
+      // a piece that already has a day belongs to the log, not to both lists
+      if (dated[p.title]) return;
+      out.push({ id: p.id, title: p.title, poster: p.poster || p.src, meta: p.meta, piece: p });
+    });
+    return out;
+  }
+  function loadTake(entry) {
+    if (entry.piece) { openLightbox(entry.piece); return; }
+    fetch("days/" + entry.date + ".json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("gone"); return r.json(); })
+      .then(function (d) { openLightbox(dayPiece(d)); })
+      .catch(function () {});
+  }
+  function renderTakes(p) {
+    var old = lb.querySelector(".takes"); if (old) old.remove();
+    var list = chain();
+    var here = -1;
+    list.forEach(function (e, i) {
+      if (p.id && p.id.indexOf("day-") === 0) { if (e.date && "day-" + e.date === p.id) here = i; }
+      else if (e.piece && e.piece.id === p.id) here = i;
+    });
+    if (here < 0 || list.length < 2) return;
+    var next = [];
+    for (var k = 1; k <= 3 && here + k < list.length; k++) next.push(list[here + k]);
+    if (!next.length) return;
+    var wrap = el("div", "takes");
+    wrap.appendChild(el("p", "takes-lab", "Next takes"));
+    var row = el("div", "takes-row");
+    next.forEach(function (e) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "take";
+      b.setAttribute("aria-label", "Next take: " + e.title);
+      if (e.poster) { var im = document.createElement("img"); im.src = e.poster; im.alt = ""; im.loading = "lazy"; b.appendChild(im); }
+      b.appendChild(el("span", "take-t", e.title));
+      b.addEventListener("click", function () { loadTake(e); });
+      row.appendChild(b);
+    });
+    wrap.appendChild(row);
+    var body = lb.querySelector(".lb-body") || lbBlurb.parentNode;
+    body.appendChild(wrap);
+  }
+
+  function openLightbox(p) {
+    lbMedia.innerHTML = "";
+    if (p.kind === "video") {
+      var v = document.createElement("video");
+      v.src = p.src; v.poster = p.poster || ""; v.controls = true; v.autoplay = true;
+      v.playsInline = true; v.loop = true;
+      lbMedia.appendChild(v);
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+    } else {
+      var im = document.createElement("img");
+      im.src = p.poster || p.src; im.alt = p.title;
+      lbMedia.appendChild(im);
+    }
+    var kick = (CAT[p.category] || "WORK").toUpperCase();
+    var tk = (p.tools || []).join(" / ").toUpperCase();
+    lbKicker.textContent = tk ? kick + " · " + tk : kick;
+    lbTitle.textContent = p.title;
+    lbMeta.textContent = p.meta || "";
+    lbBlurb.textContent = p.blurb || "";
+
+    var old = lb.querySelector(".lb-note"); if (old) old.remove();
+    if (p.note) {
+      var nt = el("p", "lb-note", p.note);
+      lbBlurb.parentNode.appendChild(nt);
+    }
+    var oldOpen = lb.querySelector(".lb-open"); if (oldOpen) oldOpen.remove();
+    if (p.kind === "site" && p.href) {
+      var a = el("a", "lb-open", "OPEN THE LIVE SITE ↗");
+      a.href = p.href; a.target = "_blank"; a.rel = "noopener";
+      lbBlurb.parentNode.appendChild(a);
+    }
+    renderTakes(p);
+    lb.hidden = false;
+    document.body.classList.add("lb-open");
+    var closer = byId("lbClose");
+    if (closer) { lbLastFocus = document.activeElement; setTimeout(function () { closer.focus(); }, 40); }
+    document.body.classList.add("locked");
+  }
+
+  var lbLastFocus = null;
+  function closeLightbox() {
+    lb.hidden = true;
+    document.body.classList.remove("lb-open");
+    if (lbLastFocus && lbLastFocus.focus) { try { lbLastFocus.focus(); } catch (e) {} }
+    lbMedia.innerHTML = "";
+    document.body.classList.remove("locked");
+  }
+
+  if (lb) {
+    byId("lbClose").addEventListener("click", closeLightbox);
+    lb.addEventListener("click", function (e) { if (e.target === lb) closeLightbox(); });
+    document.addEventListener("keydown", function (e) {
+      if (lb.hidden) return;
+      if (e.key === "Escape") { closeLightbox(); return; }
+      if (e.key === "ArrowRight") {
+        var b = lb.querySelector(".take");
+        if (b) { e.preventDefault(); b.click(); }
+      }
+    });
+  }
+
+  /* ── the front: today's piece ─────────────────────────────── */
+  var reelVideo = byId("reelVideo");
+  var soundBtn = byId("soundBtn");
+  var soundTxt = byId("soundTxt");
+  var reelPlay = byId("reelPlay");
+  var reelProgress = byId("reelProgress");
+
+  var frontMedia = byId("frontMedia"), frontDayEl = byId("frontDay"),
+      frontTitleEl = byId("frontTitle"), frontLineEl = byId("frontLine"),
+      frontPending = byId("frontPending"), frontOpen = byId("frontOpen"),
+      frontWeek = byId("frontWeek");
+  var frontVideo = null, frontPiece = null;
+
+  function istToday() {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Calcutta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function prettyDate(iso) {
+    var M = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    var p = iso.split("-");
+    return p[2] + " " + M[parseInt(p[1], 10) - 1] + " " + p[0];
+  }
+  function dayPiece(d) {
+    return {
+      id: "day-" + d.date, title: d.title, category: d.category, kind: d.kind,
+      src: d.src, poster: d.poster, ratio: d.ratio || "16:9", fit: d.fit,
+      meta: d.meta, blurb: d.blurb, note: d.note, tools: d.tools || [], href: d.href,
+      anchor: "days/" + d.date + ".json"
+    };
+  }
+  function paintFront(d, idx, todayIso) {
+    frontPiece = d ? dayPiece(d) : null;
+    // the cover mount rotates with the day, so the front is never the same two
+    // days running. ?treat=1..3 is for testing a mount before its day.
+    (function () {
+      var front = byId("top"); if (!front) return;
+      var n = d && d.day ? Number(d.day) : 1;
+      var forced = null;
+      try { forced = new URLSearchParams(location.search).get("treat"); } catch (e) {}
+      var t = forced && /^[123]$/.test(forced) ? Number(forced) : ((n - 1) % 3) + 1;
+      front.className = "front t" + t;
+    })();
+    if (frontMedia) {
+      frontMedia.innerHTML = "";
+      frontVideo = null;
+      if (frontMedia) frontMedia.className = "front-media" + (d && d.ratio === "9:16" ? " tall" : "");
+      if (d && d.kind === "video" && d.src) {
+        var v = document.createElement("video");
+        v.src = d.src; v.poster = d.poster || ""; v.muted = true; v.loop = true;
+        v.playsInline = true; v.autoplay = true; v.preload = "auto";
+        v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+        frontMedia.appendChild(v);
+        frontVideo = v;
+        if (reduced) { v.removeAttribute("autoplay"); v.pause(); }
+        else { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      } else if (d && (d.poster || d.src)) {
+        var im = document.createElement("img");
+        im.src = d.poster || d.src; im.alt = d.title;
+        frontMedia.appendChild(im);
+      }
+    }
+    var entry = null;
+    (idx.days || []).forEach(function (e) { if (e.date === (d && d.date)) entry = e; });
+    var gapToday = idx.days && idx.days.some(function (e) { return e.date === todayIso && !e.hasPiece; });
+    if (d) {
+      if (frontDayEl) frontDayEl.textContent = "DAY " + String(d.day || entry && entry.day || "").padStart(2, "0") + " · " + prettyDate(d.date);
+      if (frontTitleEl) frontTitleEl.textContent = d.title;
+      if (frontLineEl) frontLineEl.textContent = d.blurb || d.meta || "";
+      if (frontOpen) frontOpen.hidden = false;
+      if (frontPending) {
+        if (d.date !== todayIso) {
+          frontPending.hidden = false;
+          frontPending.textContent = "Day " + (entry && entry.day) + " is the latest. Nothing posted for today yet.";
+        } else { frontPending.hidden = true; frontPending.textContent = ""; }
+      }
+    } else {
+      if (frontDayEl) frontDayEl.textContent = "";
+      if (frontLineEl) frontLineEl.textContent = "The log starts today.";
+      if (frontOpen) frontOpen.hidden = true;
+      if (frontPending) { frontPending.hidden = true; }
+    }
+    if (frontWeek && idx.days) {
+      frontWeek.innerHTML = "";
+      var todayIdx = -1;
+      idx.days.forEach(function (e, i) { if (e.date === todayIso) todayIdx = i; });
+      var endI = todayIdx >= 0 ? todayIdx : idx.days.length - 1;
+      var startI = Math.max(0, endI - 6);
+      for (var i = startI; i <= endI; i++) {
+        var e = idx.days[i];
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "wk" + (e.hasPiece ? "" : " empty") + (e.date === todayIso ? " now" : "");
+        b.setAttribute("data-date", e.date);
+        b.setAttribute("aria-label", e.hasPiece ? ("Day " + e.day + ", " + prettyDate(e.date) + ": " + e.title) : ("Day " + e.day + ", " + prettyDate(e.date) + ": nothing posted"));
+        if (e.hasPiece && e.poster) {
+          var im2 = document.createElement("img");
+          im2.src = e.poster; im2.alt = ""; im2.loading = "lazy";
+          b.appendChild(im2);
+        }
+        var lab = document.createElement("span");
+        lab.className = "wk-n";
+        lab.textContent = "D" + String(e.day).padStart(2, "0");
+        b.appendChild(lab);
+        if (!e.hasPiece) b.disabled = true;
+        b.addEventListener("click", function (ev) {
+          var date = ev.currentTarget.getAttribute("data-date");
+          fetchDay(date, idx, todayIso);
+        });
+        frontWeek.appendChild(b);
+      }
+    }
+  }
+  function fetchDay(date, idx, todayIso) {
+    fetch("days/" + date + ".json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("no day file"); return r.json(); })
+      .then(function (d) { paintFront(d, idx, todayIso); })
+      .catch(function () { /* a gap stays a gap */ });
+  }
+  if (frontWeek) {
+    fetch("days/index.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("no manifest"); return r.json(); })
+      .then(function (idx) {
+        var todayIso = istToday();
+        var todays = (idx.days || []).filter(function (e) { return e.date === todayIso; })[0];
+        var pick = null;
+        for (var i = (idx.days || []).length - 1; i >= 0; i--) { if (idx.days[i].hasPiece) { pick = idx.days[i]; break; } }
+        if (todays && todays.hasPiece) pick = todays;
+        if (pick) fetchDay(pick.date, idx, todayIso); else paintFront(null, idx, todayIso);
+        window.__log = idx;
+        renderLog(idx);
+      })
+      .catch(function () {
+        // no manifest yet: the front falls back to the newest piece in the index
+        if (PIECES && PIECES.length) paintFront({ date: "", title: PIECES[0].title, category: PIECES[0].category, kind: PIECES[0].kind, src: PIECES[0].src, poster: PIECES[0].poster, meta: PIECES[0].meta, blurb: PIECES[0].blurb, tools: PIECES[0].tools }, { days: [] }, istToday());
+      });
+  }
+  /* ── the log, in the archive ──────────────────────────────── */
+  function renderLog(idx) {
+    var wrap = byId("logDays");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    var days = (idx.days || []).slice().reverse();
+    if (!days.length) return;
+    days.forEach(function (e) {
+      var card = document.createElement("article");
+      card.className = "logcard" + (e.hasPiece ? "" : " gap");
+      card.setAttribute("data-date", e.date);
+      var n = document.createElement("p");
+      n.className = "log-n";
+      n.textContent = "DAY " + String(e.day).padStart(2, "0") + " · " + prettyDate(e.date);
+      card.appendChild(n);
+      if (e.hasPiece) {
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-label", "Day " + e.day + ", " + prettyDate(e.date) + ": " + e.title);
+        var thumb = document.createElement("div");
+        thumb.className = "log-thumb";
+        if (e.ratio && /^\d+:\d+$/.test(e.ratio)) {
+          var rp = e.ratio.split(":");
+          thumb.style.aspectRatio = rp[0] + " / " + rp[1];
+        }
+        if (e.poster) { var im = document.createElement("img"); im.src = e.poster; im.alt = ""; im.loading = "lazy"; thumb.appendChild(im); }
+        card.appendChild(thumb);
+        var t = document.createElement("h3");
+        t.className = "log-t";
+        t.textContent = e.title;
+        card.appendChild(t);
+        var m = document.createElement("p");
+        m.className = "log-m";
+        m.textContent = e.meta || "";
+        card.appendChild(m);
+        var open = function () {
+          fetch("days/" + e.date + ".json", { cache: "no-store" })
+            .then(function (r) { if (!r.ok) throw new Error("gone"); return r.json(); })
+            .then(function (d) { openLightbox(dayPiece(d)); })
+            .catch(function () {});
+        };
+        card.addEventListener("click", open);
+        card.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); open(); }
+        });
+      } else {
+        card.setAttribute("aria-label", "Day " + e.day + ", " + prettyDate(e.date) + ": nothing posted");
+        var g = document.createElement("div");
+        g.className = "log-thumb gap-thumb";
+        card.appendChild(g);
+        var gm = document.createElement("p");
+        gm.className = "log-m";
+        gm.textContent = "Nothing posted";
+        card.appendChild(gm);
+      }
+      wrap.appendChild(card);
+    });
+    var line = byId("logLine");
+    if (line && idx.posted) {
+      line.textContent = idx.posted + (idx.posted === 1 ? " piece" : " pieces") + " across " + idx.span +
+        (idx.span === 1 ? " day" : " days") + ", from " + prettyDate(idx.start) + ". Newest first; gaps are days with nothing on them.";
+    }
+  }
+
+  if (frontOpen) {
+    frontOpen.addEventListener("click", function () {
+      if (!frontPiece) return;
+      openLightbox(frontPiece);
+    });
+  }
+  if (soundBtn) {
+    soundBtn.addEventListener("click", function () {
+      var on = soundBtn.getAttribute("aria-pressed") === "true";
+      on = !on;
+      if (frontVideo) {
+        frontVideo.muted = !on;
+        if (on) { var p2 = frontVideo.play(); if (p2 && p2.catch) p2.catch(function () {}); }
+      }
+      soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (soundTxt) soundTxt.textContent = on ? "SOUND ON" : "SOUND OFF";
+      if (on && reelVideo) reelVideo.muted = false;
+    });
+  }
+
+  if (reelVideo) {
+    if (reelPlay) {
+      var askForSound = function () {
+        reelVideo.muted = false;
+        var p = reelVideo.play();
+        if (p && p.catch) p.catch(function () { reelVideo.muted = true; reelVideo.play(); });
+      };
+      reelPlay.addEventListener("click", function () {
+        reelVideo.muted = false;
+        reelVideo.currentTime = 0;
+        var pr = reelVideo.play();
+        if (pr && pr.catch) pr.catch(function () {
+          // the browser refused sound on this gesture: keep the picture running
+          // and take the next deliberate touch as the permission.
+          reelVideo.muted = true;
+          reelVideo.play();
+          var frame = reelVideo.parentNode;
+          frame.classList.add("muted-now");
+          frame.addEventListener("pointerdown", function once() {
+            frame.removeEventListener("pointerdown", once);
+            frame.classList.remove("muted-now");
+            askForSound();
+          }, { once: true });
+        });
+        reelPlay.classList.add("hide");
+      });
+    }
+    reelVideo.addEventListener("click", function () {
+      if (reelVideo.paused) { reelVideo.play(); reelPlay.classList.add("hide"); }
+      else { reelVideo.pause(); reelPlay.classList.remove("hide"); }
+    });
+    reelVideo.addEventListener("timeupdate", function () {
+      if (!reelProgress || !reelVideo.duration) return;
+      reelProgress.style.width = (reelVideo.currentTime / reelVideo.duration * 100) + "%";
+    });
+    reelVideo.addEventListener("ended", function () {
+      if (reelPlay) reelPlay.classList.remove("hide");
+      if (reelProgress) reelProgress.style.width = "0%";
+    });
+  }
+
+  /* ── lazy video play in view ──────────────────────────────── */
+  var vids = document.querySelectorAll("video[data-autoplay], .scene-media video, .card .thumb video");
+  if ("IntersectionObserver" in window) {
+    var vio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var v = en.target;
+        if (en.isIntersecting) {
+          if (v.preload === "none") { try { v.load(); } catch (e) {} }
+          var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+        } else {
+          v.pause();
+        }
+      });
+    }, { rootMargin: "150px 0px", threshold: 0.15 });
+    [].forEach.call(vids, function (v) { vio.observe(v); });
+  }
+
+  /* ── reveals ──────────────────────────────────────────────── */
+  var io = null;
+  function observeReveals() {
+    var targets = document.querySelectorAll(".reveal:not(.in), .reveal-clip:not(.in)");
+    if (!("IntersectionObserver" in window)) {
+      [].forEach.call(targets, function (t) { t.classList.add("in"); });
+      return;
+    }
+    if (!io) {
+      io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+        });
+      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    }
+    [].forEach.call(targets, function (t) { io.observe(t); });
+  }
+
+  // section heads wipe in. The clip lives on the child, so the element the
+  // observer watches is never the clipped one (a clipped element reports no
+  // intersection and would never fire).
+  (function () {
+    var clipped = [].slice.call(document.querySelectorAll(".band-head, .cinema, .gamecard"));
+    clipped.forEach(function (n) { n.classList.add("reveal-clip"); });
+    var parents = [];
+    clipped.forEach(function (n) {
+      var par = n.parentElement;
+      if (par && parents.indexOf(par) === -1) parents.push(par);
+    });
+    if (!("IntersectionObserver" in window)) {
+      clipped.forEach(function (n) { n.classList.add("in"); });
+      return;
+    }
+    var wio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        [].forEach.call(en.target.querySelectorAll(".reveal-clip:not(.in)"), function (c) { c.classList.add("in"); });
+        wio.unobserve(en.target);
+      });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.02 });
+    parents.forEach(function (p) { wio.observe(p); });
+  })();
+
+  observeReveals();
+
+  /* ── nav + progress ───────────────────────────────────────── */
+  var nav = byId("nav");
+  var lastY = -1;
+  function onScroll() {
+    var y = window.scrollY || window.pageYOffset;
+    if (y !== lastY) {
+      lastY = y;
+      if (nav) nav.classList.toggle("solid", y > 60);
+    }
+  }
+  window.addEventListener("scroll", function () {
+    if (window.requestAnimationFrame) requestAnimationFrame(onScroll); else onScroll();
+  }, { passive: true });
+  onScroll();
+
+  /* ── transport ────────────────────────────────────────────────
+     The site runs on a clock and a playhead, the way an edit does.
+     The timecode is real: it counts the time you have actually spent
+     on the page, at the 25fps his footage is cut at. The playhead is
+     your position in the page, and you can drag it. */
+  (function () {
+    var SECS = [["top", "OVERTURE"], ["reel", "REEL"], ["selected", "SELECTED"],
+                ["range", "RANGE"], ["index", "INDEX"], ["about", "ABOUT"], ["contact", "CONTACT"]];
+    var bar = el("div", "transport");
+    bar.setAttribute("aria-hidden", "false");
+    var tc = el("span", "tc", "TC 00:00:00:00");
+    var sec = el("span", "sec", "SC 01 · OVERTURE");
+    var track = document.createElement("input");
+    track.type = "range"; track.min = "0"; track.max = "1000"; track.value = "0"; track.step = "1";
+    track.className = "track";
+    track.setAttribute("aria-label", "Position in the page");
+    bar.appendChild(tc); bar.appendChild(track); bar.appendChild(sec);
+    document.body.appendChild(bar);
+    document.body.classList.add("has-transport");
+
+    function maxScroll() { return Math.max(1, document.body.scrollHeight - window.innerHeight); }
+    var dragging = false;
+    function paint() {
+      if (!dragging) track.value = String(Math.round((window.scrollY || 0) / maxScroll() * 1000));
+      var y = (window.scrollY || 0) + window.innerHeight * 0.35, cur = SECS[0];
+      for (var i = 0; i < SECS.length; i++) {
+        var n = document.getElementById(SECS[i][0]);
+        if (n && n.offsetTop <= y) cur = SECS[i];
+      }
+      var idx = SECS.indexOf(cur) + 1;
+      sec.textContent = "SC " + (idx < 10 ? "0" : "") + idx + " · " + cur[1];
+    }
+    track.addEventListener("input", function () {
+      dragging = true;
+      window.scrollTo(0, Math.round(track.value / 1000 * maxScroll()));
+    });
+    ["change", "blur"].forEach(function (ev) { track.addEventListener(ev, function () { dragging = false; }); });
+
+    var t0 = null;
+    function frame() {
+      if (t0 === null) t0 = performance.now();
+      var ms = performance.now() - t0;
+      var f = Math.floor(ms / 40) % 25, secs = Math.floor(ms / 1000);
+      var hh = Math.floor(secs / 3600), mm = Math.floor(secs / 60) % 60, ss = secs % 60;
+      var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+      tc.textContent = "TC " + pad(hh) + ":" + pad(mm) + ":" + pad(ss) + ":" + pad(f);
+      requestAnimationFrame(frame);
+    }
+    window.addEventListener("scroll", function () { requestAnimationFrame(paint); }, { passive: true });
+    window.addEventListener("resize", paint);
+    paint();
+    if (!reduced && window.requestAnimationFrame) requestAnimationFrame(frame);
+  })();
+
+  /* ── parallax ─────────────────────────────────────────────── */
+  if (!reduced && !touch) {
+    var pxItems = [].slice.call(document.querySelectorAll("[data-parallax]"));
+    var ticking = false;
+    function parallax() {
+      ticking = false;
+      var vh = window.innerHeight;
+      pxItems.forEach(function (n) {
+        var r = n.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > vh + 200) return;
+        var f = parseFloat(n.getAttribute("data-parallax")) || 0.05;
+        var off = (r.top + r.height / 2 - vh / 2) * f;
+        n.style.transform = "translate3d(0," + off.toFixed(2) + "px,0)";
+      });
+      var hero = document.querySelector(".ov-media");
+      if (hero) {
+        var y = window.scrollY || 0;
+        if (y < vh) hero.style.transform = "translate3d(0," + (y * 0.18).toFixed(1) + "px,0) scale(" + (1 + y / (vh * 8)).toFixed(3) + ")";
+      }
+    }
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(parallax); }
+    }, { passive: true });
+    parallax();
+  }
+
+  /* ── custom cursor ────────────────────────────────────────── */
+  var cur = byId("cursor");
+  if (cur && !touch) {
+    var dot = cur.querySelector(".cur-dot");
+    var ring = cur.querySelector(".cur-ring");
+    var label = byId("curLabel");
+    var mx = window.innerWidth / 2, my = window.innerHeight / 2;
+    var rx = mx, ry = my;
+    window.addEventListener("mousemove", function (e) {
+      mx = e.clientX; my = e.clientY;
+      cur.classList.add("on");
+      dot.style.transform = "translate(" + mx + "px," + my + "px) translate(-50%,-50%)";
+    }, { passive: true });
+    (function loop() {
+      rx += (mx - rx) * 0.16;
+      ry += (my - ry) * 0.16;
+      ring.style.transform = "translate(" + rx.toFixed(1) + "px," + ry.toFixed(1) + "px) translate(-50%,-50%)";
+      label.style.transform = "translate(" + rx.toFixed(1) + "px," + (ry + 46).toFixed(1) + "px) translate(-50%,-50%)";
+      requestAnimationFrame(loop);
+    })();
+    document.addEventListener("mouseover", function (e) {
+      var t = e.target.closest ? e.target.closest("a,button,.card,.scene,.webtile") : null;
+      var isPlay = e.target.closest ? e.target.closest("video,.cinema-frame,.scene-media") : null;
+      cur.classList.toggle("hover", !!t && !isPlay);
+      cur.classList.toggle("play", !!isPlay);
+      if (label) label.textContent = isPlay ? "PLAY" : (t ? "OPEN" : "");
+    });
+    document.addEventListener("mouseleave", function () { cur.classList.remove("on"); });
+  }
+
+  /* ── deep link from the world: #piece-<id> ────────────────── */
+  (function () {
+    var h = location.hash || "";
+    if (h.indexOf("#piece-") !== 0) return;
+    var p = piece(h.slice(7));
+    if (p) setTimeout(function () { openLightbox(p); }, 150);
+  })();
+
+  /* ── misc ─────────────────────────────────────────────────── */
+  var y = byId("year");
+  if (y) y.textContent = new Date().getFullYear();
+})();

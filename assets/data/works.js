@@ -1,0 +1,173 @@
+/* ─────────────────────────────────────────────────────────────
+   THE WORK — one entry per piece.
+   Adding a piece: drop <slug>.mp4 + <slug>-poster.jpg (or <slug>.jpg)
+   into assets/media/, then append an object to PIECES below.
+   Nothing else on the site needs touching.
+   ───────────────────────────────────────────────────────────── */
+window.WORKS = {
+  updated: "18 December 2026",
+  reel: {
+    src: "assets/media/reel.mp4",
+    poster: "assets/media/reel-poster.jpg",
+    meta: "REEL 2026 · 0:18 · CUT FROM THE PIECES BELOW"
+  },
+  pieces: [
+    {
+      id: "kadak", title: "Kadak (spec ad)", category: "edit", kind: "video",
+      src: "assets/media/kadak.mp4", poster: "assets/media/kadak-poster.jpg",
+      ratio: "9:16", tools: ["Python", "ffmpeg"],
+      meta: "Spec ad · invented brand · 0:21 · vertical",
+      blurb: "A 21-second spec ad for an espresso bar that does not exist: pour, pull and beans cut to a hard beat, kinetic captions, warm filmic grade, original score and sound design. Made as a sample, not for a client.",
+      note: "Kadak is an invented brand made up for this sample, not a client. Footage is free-licence stock; the cut, captions, grade, transitions and all sound are mine."
+    },
+    {
+      id: "signal-loss", title: "Signal Loss", category: "motion", kind: "video",
+      src: "assets/media/signal-loss.mp4", poster: "assets/media/signal-loss-poster.jpg",
+      ratio: "9:16", featured: true,
+      meta: "Motion design · instrument study · 0:20 · vertical",
+      blurb: "A sonar study. Concentric range rings and a sweep, with the readouts a machine would show while it loses a lock: frame, depth, loss, all ticking under the type. Single words land on the beat until the end card.",
+      note: "Original build, not client work: the corridor, the ring tunnel, the grid floor, the fog, the dust, the type stack and the signal equaliser were all generated in code, one frame at a time, and the 128 bpm score was synthesised from oscillators and noise rather than sampled. The only third-party elements are two open-licence typefaces, Anton and JetBrains Mono. No stock footage, no third-party models, no downloaded textures, no HDRI."
+    },
+    {
+      id: "one-job", title: "One Job", category: "motion", kind: "video",
+      src: "assets/media/one-job.mp4", poster: "assets/media/one-job-poster.jpg",
+      ratio: "9:16", featured: true,
+      meta: "Motion · paper collage · 0:24 · vertical · sound",
+      blurb: "A clockmaker's cicada gets the one gear it was missing, and its wings open on the new tick. Paper cut-outs, brass and bench dust, built frame by frame.",
+      note: "Original build, not client work: the paper cut-outs, the bench, the lamp, the cicada, the gears and the wings were all generated in code, with synthesised sound. No stock footage, no third-party assets, no scanned textures."
+    },
+    {
+      id: "cut-clean", title: "Cut Clean", category: "motion", kind: "video",
+      src: "assets/media/cut-clean.mp4", poster: "assets/media/cut-clean-poster.jpg",
+      ratio: "9:16",
+      meta: "Motion · paper collage · 0:22 · vertical · sound",
+      blurb: "A bar of lavender soap loses its plain face to a knife, and the shavings fall as a carved scallop opens. Paper cut-outs on a work bench, built frame by frame.",
+      note: "Original build, not client work: every element, the slab, the bar, the knife, the hand, the shavings and the carved scallop, was generated in code, and the sound is synthesised rather than recorded. The reference was one of his own Drive clips, used as a design reference only, and nothing from it appears. No stock footage, no third-party assets."
+    },
+    {
+      id: "kadak-bottle", title: "Kadak Bottle", category: "3d", kind: "image",
+      src: "assets/media/kadak-bottle.jpg", ratio: "4:5", featured: true,
+      tools: ["Blender", "Cycles", "Python"],
+      meta: "Product visualisation · Blender · still",
+      blurb: "The Kadak cold brew bottle as a product hero: glass and liquid with real wall thickness, a printed label built as a curved mesh with true UVs, wet asphalt with puddles, scattered beans, one warm back light and a cool edge.",
+      note: "Everything in the shot was modelled, textured and lit here. It also replaces the stock insert in the Kadak ad."
+    },
+    /* ── featured ─────────────────────────────────────────── */
+    {
+      id: "roblox", title: "Cursed Voyage", category: "edit", kind: "video",
+      src: "assets/media/roblox.mp4", poster: "assets/media/roblox-poster.jpg",
+      ratio: "9:16", featured: true, tools: ["Premiere Pro", "After Effects"],
+      meta: "Roblox campaign footage · captions & type · 0:09 · vertical · not a commissioned job",
+      blurb: "A nine-second vertical cut built on supplied Roblox campaign footage: the hook lands in the first frame, captions punch with the action, and the payoff is held for exactly as long as it needs.",
+      note: "Cut from supplied campaign footage for a per-view clipping programme. Not a commissioned job. The footage was supplied by the campaign; the edit, captions, sound and motion are mine.",
+      breakdown: {
+        type: "strip", src: "assets/media/strip-roblox.jpg",
+        caption: "Six frames from the cut: hook, caption hit, punch-in, payoff."
+      }
+    },
+    {
+      id: "windmill", title: "Windmill River", category: "3d", kind: "image",
+      src: "assets/media/windmill.jpg", ratio: "3:2", tools: ["Blender"],
+      meta: "His render · Blender, AI-assisted build · low-poly diorama",
+      blurb: "A low-poly island with a windmill and a river running through it: 157 mesh objects, 2,840 triangles, flat-colour materials, lit and rendered in Blender.",
+      note: "His render, made in an AI-assisted Blender build; original geometry, flat-colour materials, no downloaded models or textures; a study, not a built client project. From his Blender portfolio folder of 14 Dec. A low-poly diorama: 157 mesh objects, 2,840 triangles, flat-colour materials. His own README calls it environment art, not a playable game, and notes there is no UV or texture baking, rigging or engine setup. No third-party assets are used, so none are credited."
+    },
+    {
+      id: "speaker", title: "Retro Speaker", category: "3d", kind: "image",
+      src: "assets/media/speaker.jpg", ratio: "3:2", tools: ["Blender"],
+      meta: "His render · Blender 4.05 · product render",
+      blurb: "A catalogue-style product render of a retro speaker, rendered in Blender 4.05 from his own scene file.",
+      note: "His render, made in an AI-assisted Blender build; original geometry, flat-colour materials, no downloaded models or textures; a study, not a built client project. From the same folder, with front and rear renders and the source scene in Blender 4.05. Original scene, and no third-party assets are recorded anywhere in the file."
+    },
+    {
+      id: "bust", title: "Character Bust", category: "3d", kind: "image",
+      src: "assets/media/bust.jpg", ratio: "16:9", tools: ["Blender"],
+      meta: "His render · Blender 4.3.2 · stylized character study",
+      blurb: "A stylised low-poly bust, surfaces authored from scratch with scripted mesh building. Unrigged and not animation-ready; the portable file carries flat-colour textures rather than painted skin.",
+      note: "His render, made in an AI-assisted Blender build; original geometry, flat-colour materials, no downloaded models or textures; a study, not a built client project. From a documented delivery titled as an original stylised bust, native Blender 4.3.2. The character surfaces were authored from scratch with scripted mesh building, no premade or scanned head. Unrigged and not animation-ready, and the portable file carries flat-colour textures rather than painted skin."
+    },
+    {
+      id: "props", title: "Game Props", category: "3d", kind: "image",
+      src: "assets/media/props.jpg", ratio: "3:2", tools: ["Blender"],
+      meta: "His render · Blender, AI-assisted build · prop sample",
+      blurb: "A cedar supply crate, a twelve-stave barrel and a teal camp lantern: 2,180 triangles, flat-colour materials with no UV texture maps. An original prop sample, not client work.",
+      note: "His render, made in an AI-assisted Blender build; original geometry, flat-colour materials, no downloaded models or textures; a study, not a built client project. From the same folder. An original campsite prop sample, not client work: a cedar supply crate, a twelve-stave barrel and a teal camp lantern, 2,180 triangles, flat-colour materials with no UV texture maps, source and GLB included."
+    },
+    {
+      id: "interior-living", title: "Living & Dining", category: "3d", kind: "image",
+      src: "assets/media/interior-000.jpg", ratio: "3:2", tools: ["Blender"],
+      meta: "His render · Blender, assistant-led workflow · stock furniture, CC credits",
+      blurb: "Room composition, material selection, lighting and render for a living and dining space. Concept visualisation, not a photograph.",
+      note: "His own render, from his interior concept portfolio. A study of room composition, material selection, lighting and render in an assistant-led Blender workflow. The sofa is GlamVelvetSofa (Wayfair LLC, Eric Chadwick, CC BY 4.0, with scale, placement and material variants changed), the seating includes SheenChair (same authors, CC0), and the plants, vases and scanned surface textures are Poly Haven CC0."
+    },
+    {
+      id: "interior-bedroom", title: "Bedroom Concept", category: "3d", kind: "image",
+      src: "assets/media/interior-001.jpg", ratio: "3:2", tools: ["Blender"],
+      meta: "His render · Blender, assistant-led workflow · stock furniture, CC credits",
+      blurb: "A bedroom concept built around one palette: warm timber, soft textiles, low contrast light.",
+      note: "His own render, from the same portfolio. Same assistant-led Blender workflow and the same collective credit block. The portfolio does not say which specific stock model appears in this room."
+    },
+    {
+      id: "interior-kitchen", title: "Kitchen Concept", category: "3d", kind: "image",
+      src: "assets/media/interior-002.jpg", ratio: "3:2", tools: ["Blender"],
+      meta: "His render · Blender, assistant-led workflow · stock furniture, CC credits",
+      blurb: "A galley kitchen concept: green cabinetry, warm worktop, daylight through the far window.",
+      note: "His own render, from the same portfolio. Same workflow and credits. Note that this one is upscaled about 1.25x from the resolution his portfolio carries, so it may look softer than the others at full size."
+    },
+    {
+      id: "interior-lounge", title: "Lounge Concept", category: "3d", kind: "image",
+      src: "assets/media/interior-003.jpg", ratio: "3:2", tools: ["Blender"],
+      meta: "His render · Blender, assistant-led workflow · stock furniture, CC credits",
+      blurb: "A lounge concept with a curved sofa and a lit cove ceiling, set up to test how the room reads at eye level.",
+      note: "His own render, from the same portfolio. Same workflow, and this page carries the credits: GlamVelvetSofa (Wayfair LLC, Eric Chadwick, CC BY 4.0), SheenChair (CC0), and Poly Haven CC0 for armchairs, plants, vases and scanned surface textures. The furniture is not all modelled from scratch."
+    },
+    {
+      id: "armillary", title: "Armillary", category: "3d", kind: "image",
+      src: "assets/media/armillary.jpg", ratio: "4:5",
+      tools: ["Blender", "Cycles", "Python"],
+      meta: "3D render · procedural brass · still",
+      blurb: "A brass armillary cut out of a dark room by one hard light, a warm core glowing at its centre. Four nested rings with riveted bands and tick marks, anisotropic metal with noise-driven roughness, three-light rig, shallow depth of field.",
+      note: "Original build, not client work: the room, the rings, the riveted bands, the horizon ring with its sixty ticks, the stand and the dust were modelled, lit and rendered from code in Blender with Cycles, and nothing was imported. The brass is a procedural anisotropic metal with noise-driven roughness, and the room and floor are procedural too, so no scanned textures, no HDRI, no purchased model. The live version is a still render and carries no sound."
+    },
+    {
+      id: "web-lohavira", title: "Lohavira", category: "web", kind: "site",
+      href: "web/lohavira/", poster: "assets/media/web-lohavira.jpg", ratio: "16:9",
+      tools: ["HTML", "CSS", "JavaScript"],
+      meta: "Demo website · strength studio · Kanpur",
+      blurb: "A strength and conditioning studio site: programmes, timetable, coaches and a free-trial sign-up flow, with a motion layer that reacts to scroll.",
+      note: "Demo site, not client work. Lohavira is an invented brand; the forms are mock-ups and do not send or book anything."
+    },
+    {
+      id: "web-bhunno", title: "Bhunno", category: "web", kind: "site",
+      href: "web/bhunno/", poster: "assets/media/web-bhunno.jpg", ratio: "16:9",
+      tools: ["HTML", "CSS", "JavaScript"],
+      meta: "Demo website · restaurant & terrace · Kanpur",
+      blurb: "A restaurant and terrace site built around the menu, private dining and table requests, with a warm room-at-night palette.",
+      note: "Demo site, not client work. Bhunno is an invented brand; the forms are mock-ups and do not send or book anything."
+    },
+    {
+      id: "web-aalind", title: "Aalind Studio", category: "web", kind: "site",
+      href: "web/aalind-studio/", poster: "assets/media/web-aalind.jpg", ratio: "16:9",
+      tools: ["HTML", "CSS", "JavaScript"],
+      meta: "Demo website · architecture & interiors · Kanpur",
+      blurb: "An architecture and interiors site built around a project gallery and a four-stage process, with a bone and cobalt palette.",
+      note: "Demo site, not client work. Aalind Studio is an invented brand; the forms are mock-ups and do not send or book anything."
+    },
+    {
+      id: "web-chhaon", title: "Chhaon", category: "web", kind: "site",
+      href: "web/chhaon/", poster: "assets/media/web-chhaon.jpg", ratio: "16:9",
+      tools: ["HTML", "CSS", "JavaScript"],
+      meta: "Demo website · car & two-wheeler detailing · Kanpur",
+      blurb: "A detailing site with an interactive paint comparison, priced packages and a vehicle enquiry form, built to sell a premium service in one scroll.",
+      note: "Demo site, not client work. Chhaon is an invented brand; the forms are mock-ups and do not send or book anything."
+    },
+    {
+      id: "web-shikshavira", title: "Shikshavira", category: "web", kind: "site",
+      href: "web/shikshavira/", poster: "assets/media/web-shikshavira.jpg", ratio: "16:9",
+      tools: ["HTML", "CSS", "JavaScript"],
+      meta: "Demo website · JEE and NEET coaching · Kanpur",
+      blurb: "A coaching institute site that sells the test series rather than a topper: batch sizes, the week hour by hour, how the Sunday paper is set and marked, and a diagnostic-test booking flow.",
+      note: "Demo site, not client work. Shikshavira is an invented brand; the forms are mock-ups and do not send or book anything."
+    }
+  ]
+};

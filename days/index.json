@@ -1,0 +1,39 @@
+{
+ "start": "2026-12-18",
+ "last": "2026-12-19",
+ "days": [
+  {
+   "date": "2026-12-18",
+   "day": 1,
+   "hasPiece": true,
+   "title": "Kadak (spec ad)",
+   "category": "edit",
+   "kind": "video",
+   "poster": "assets/media/kadak-poster.jpg",
+   "src": "assets/media/kadak.mp4",
+   "href": null,
+   "ratio": "9:16",
+   "meta": "Spec ad \u00b7 invented brand \u00b7 0:21 \u00b7 vertical"
+  },
+  {
+   "date": "2026-12-19",
+   "day": 2,
+   "hasPiece": true,
+   "title": "High Volume",
+   "category": "edit",
+   "kind": "video",
+   "poster": "assets/media/high-volume-poster.jpg",
+   "src": "assets/media/high-volume.mp4",
+   "href": null,
+   "ratio": "9:16",
+   "meta": "Lyric cut \u00b7 word-by-word captions \u00b7 0:12 \u00b7 vertical"
+  }
+ ],
+ "posted": 2,
+ "span": 2,
+ "gaps": 0,
+ "counts": {
+  "edit": 2
+ },
+ "generated": "2026-12-19T15:34:35"
+}
