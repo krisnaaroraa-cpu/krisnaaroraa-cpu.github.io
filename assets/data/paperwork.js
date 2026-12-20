@@ -1,5 +1,5 @@
 window.PAPERWORK = {
-  "standfirst": "Twenty-one short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Twenty-two short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -357,6 +357,23 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/strike.mp4",
       "blurb": "A match head drags along the striker, catches, and the room changes colour around it.",
       "note": "built from scratch in Python/PIL, no stock, no footage. The flame is four torn paper bodies nested and wavering out of step, the light spill is a gradient thrown from the head, and the stick throws its shadow away from the flame as it grows."
+    },
+    {
+      "slot": 22,
+      "num": 61,
+      "title": "DOMINO",
+      "slug": "domino",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "14:57",
+      "dur": "7.00",
+      "mb": "3.40",
+      "poster": "/assets/media/paperwork/domino-poster.jpg",
+      "thumb": "/assets/media/paperwork/domino-296.jpg",
+      "preview": "/assets/media/paperwork/domino-720.mp4",
+      "full": "/assets/media/paperwork/domino.mp4",
+      "blurb": "One block goes over and the rest of the row has no choice.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. Straight cuts and flat colour with no torn paper anywhere, each block pivoting on its own base corner so the fall is carried by the geometry rather than by a fade, and the whole row framed so the last block goes down inside the frame."
     }
   ],
   "archive": [
