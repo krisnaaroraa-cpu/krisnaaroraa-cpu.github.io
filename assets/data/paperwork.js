@@ -1,6 +1,5 @@
-/* PAPERWORK — series and archive. Built from series.txt and archive.txt, verbatim. */
 window.PAPERWORK = {
-  "standfirst": "Eighteen short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Nineteen short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -307,6 +306,23 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/snap.mp4",
       "blurb": "A paper mousetrap goes off. The cheese does not move.",
       "note": "built from scratch in Python/PIL, no stock, no footage. The kill bar is a steel U on a coiled spring, the catch is a brass wire, and the sound is synthesised: room tone, a tension rise with a tick, the snap, a steel ring and a paper rustle."
+    },
+    {
+      "slot": 19,
+      "num": 58,
+      "title": "FOUNTAIN",
+      "slug": "fountain",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "14:33",
+      "dur": "7.00",
+      "mb": "11.10",
+      "poster": "/assets/media/paperwork/fountain-poster.jpg",
+      "thumb": "/assets/media/paperwork/fountain-296.jpg",
+      "preview": "/assets/media/paperwork/fountain-720.mp4",
+      "full": "/assets/media/paperwork/fountain.mp4",
+      "blurb": "One nib, one stroke, and the ink that keeps going after the hand stops.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. The nib is a paper-and-metal cutout with a punched breather hole and a real split down to the tip, the ink is one curved stroke with a wet bead at the working end, and the drop falls from the tip when it lifts."
     }
   ],
   "archive": [
