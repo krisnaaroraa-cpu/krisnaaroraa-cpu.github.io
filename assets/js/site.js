@@ -444,7 +444,12 @@
       if (frontMedia) frontMedia.className = "front-media" + (d && d.ratio === "9:16" ? " tall" : "");
       if (d && d.kind === "video" && d.src) {
         var v = document.createElement("video");
-        v.src = d.src; v.poster = d.poster || ""; v.muted = true; v.loop = true;
+        // the front cover is a still-sized moment, not a screening: use the 960 px
+        // web encode, and fall back to the full file if that one is missing
+        var webSrc = String(d.src || "").replace(/\.mp4$/, "-web.mp4");
+        v.src = webSrc || d.src;
+        v.onerror = function () { if (String(v.src).indexOf("-web.mp4") !== -1) v.src = d.src; };
+        v.poster = d.poster || ""; v.muted = true; v.loop = true;
         v.playsInline = true; v.autoplay = true; v.preload = "auto";
         v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
         frontMedia.appendChild(v);
