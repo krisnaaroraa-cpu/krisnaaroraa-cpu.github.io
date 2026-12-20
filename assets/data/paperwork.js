@@ -1,5 +1,5 @@
 window.PAPERWORK = {
-  "standfirst": "Twenty-five short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Twenty-six short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -425,6 +425,23 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/loom.mp4",
       "blurb": "A shuttle crosses a warp of a hundred threads and the cloth builds a pass at a time.",
       "note": "built from scratch in Python/PIL, no stock, no footage. Every warp thread is its own line and bends around the shuttle as it passes, and the woven band is drawn weft by weft, so the cloth grows one pass at a time instead of fading in."
+    },
+    {
+      "slot": 26,
+      "num": 65,
+      "title": "PRESS",
+      "slug": "press",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "16:08",
+      "dur": "7.00",
+      "mb": "0.62",
+      "poster": "/assets/media/paperwork/press-poster.jpg",
+      "thumb": "/assets/media/paperwork/press-296.jpg",
+      "preview": "/assets/media/paperwork/press-720.mp4",
+      "full": "/assets/media/paperwork/press.mp4",
+      "blurb": "A screw press, four quarter turns, and a stack of paper that has nowhere to go but flat.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. The bar turns in a horizontal plane so it foreshortens and its ends rise and fall, the thread on the screw travels down the shaft as it turns, and the stack bows out wider under the platen before it gives way."
     }
   ],
   "archive": [
