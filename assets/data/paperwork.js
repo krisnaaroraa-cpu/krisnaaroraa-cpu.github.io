@@ -1,5 +1,5 @@
 window.PAPERWORK = {
-  "standfirst": "Twenty-four short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Twenty-five short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -408,6 +408,23 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/haul.mp4",
       "blurb": "One man, one rope, and five tugs he does not get back.",
       "note": "built from scratch in Python/PIL, no stock, no footage. The figure is a cut silhouette with its arms drawn to the hands every frame so the grip always connects, and the rope is drawn in by five tugs that move the body as much as the line."
+    },
+    {
+      "slot": 25,
+      "num": 64,
+      "title": "LOOM",
+      "slug": "loom",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "15:58",
+      "dur": "7.00",
+      "mb": "0.71",
+      "poster": "/assets/media/paperwork/loom-poster.jpg",
+      "thumb": "/assets/media/paperwork/loom-296.jpg",
+      "preview": "/assets/media/paperwork/loom-720.mp4",
+      "full": "/assets/media/paperwork/loom.mp4",
+      "blurb": "A shuttle crosses a warp of a hundred threads and the cloth builds a pass at a time.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. Every warp thread is its own line and bends around the shuttle as it passes, and the woven band is drawn weft by weft, so the cloth grows one pass at a time instead of fading in."
     }
   ],
   "archive": [
