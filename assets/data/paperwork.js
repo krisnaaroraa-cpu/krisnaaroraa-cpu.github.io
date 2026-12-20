@@ -1,5 +1,5 @@
 window.PAPERWORK = {
-  "standfirst": "Twenty-two short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Twenty-three short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -374,6 +374,23 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/domino.mp4",
       "blurb": "One block goes over and the rest of the row has no choice.",
       "note": "built from scratch in Python/PIL, no stock, no footage. Straight cuts and flat colour with no torn paper anywhere, each block pivoting on its own base corner so the fall is carried by the geometry rather than by a fade, and the whole row framed so the last block goes down inside the frame."
+    },
+    {
+      "slot": 23,
+      "num": 62,
+      "title": "MURMURATION",
+      "slug": "murmur",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "15:22",
+      "dur": "7.00",
+      "mb": "1.20",
+      "poster": "/assets/media/paperwork/murmur-poster.jpg",
+      "thumb": "/assets/media/paperwork/murmur-296.jpg",
+      "preview": "/assets/media/paperwork/murmur-720.mp4",
+      "full": "/assets/media/paperwork/murmur.mp4",
+      "blurb": "Ninety-two birds, one shape, and no one leading it.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. Every bird is a folded paper cutout with its own flap rate and its own place in the band, so the shape of the flock comes out of ninety-two separate decisions rather than a path."
     }
   ],
   "archive": [
