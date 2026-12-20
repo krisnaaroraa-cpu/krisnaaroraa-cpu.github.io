@@ -47,8 +47,17 @@
       node.preload = opts.preload || "none";
       if (opts.poster || p.poster) node.poster = opts.poster || p.poster;
       var s = document.createElement("source");
-      s.src = p.src; s.type = "video/mp4";
+      // the card and the scene draw this small: use the 720 px encode, and if it
+      // is missing or broken fall straight back to the full file, never a dead tile
+      var useSrc = opts.src || p.preview || p.src;
+      s.src = useSrc; s.type = "video/mp4";
       node.appendChild(s);
+      if (p.preview && useSrc === p.preview) {
+        s.addEventListener("error", function () {
+          s.src = p.src; node.load();
+          var q = node.play(); if (q && q.catch) q.catch(function () {});
+        });
+      }
     } else {
       node = document.createElement("img");
       node.src = opts.poster || p.poster || p.src;
@@ -139,7 +148,7 @@
       chrome.appendChild(el("span", "url", "krisnaaroraa-cpu.github.io/" + (p.href || "")));
       a.appendChild(chrome);
       var im = document.createElement("img");
-      im.src = p.thumb || p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
+      im.src = p.thumb1000 || p.thumb || p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
       a.appendChild(im);
       var b = el("div", "webtile-body");
       var l = el("div");
@@ -460,9 +469,11 @@
         var webSrc = String(d.src || "").replace(/\.mp4$/, "-web.mp4");
         v.src = webSrc || d.src;
         v.onerror = function () { if (String(v.src).indexOf("-web.mp4") !== -1) v.src = d.src; };
-        var p600 = null;
-        for (var pi = 0; pi < PIECES.length; pi++) { if (PIECES[pi].src === d.src && PIECES[pi].poster600) { p600 = PIECES[pi].poster600; break; } }
-        v.poster = p600 || d.poster || ""; v.muted = true; v.loop = true;
+        var p600 = null, pBig = null;
+        for (var pi = 0; pi < PIECES.length; pi++) {
+          if (PIECES[pi].src === d.src) { pBig = PIECES[pi].poster1000 || null; p600 = PIECES[pi].poster600 || null; break; }
+        }
+        v.poster = pBig || p600 || d.poster || ""; v.muted = true; v.loop = true;
         v.playsInline = true; v.autoplay = true; v.preload = "auto";
         v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
         frontMedia.appendChild(v);

@@ -312,3 +312,57 @@ window.WORKS = {
   (window.WORKS.pieces || []).forEach(function (p) { if (P600[p.id]) p.poster600 = P600[p.id]; });
 })();
 })();
+
+
+// previews and large stills: the card and the cover draw these, the lightbox keeps the full file
+(function () {
+  var PREVIEW = {
+    "whole-symphony": "/assets/media/whole-symphony-720.mp4",
+    "perfect-ten": "/assets/media/perfect-ten-720.mp4",
+    "high-volume": "/assets/media/high-volume-720.mp4",
+    "apex": "/assets/media/apex-720.mp4",
+    "one-more-hour": "/assets/media/one-more-hour-720.mp4",
+    "air-support": "/assets/media/air-support-720.mp4",
+    "kadak": "/assets/media/kadak-720.mp4",
+    "signal-loss": "/assets/media/signal-loss-720.mp4",
+    "one-job": "/assets/media/one-job-720.mp4",
+    "cut-clean": "/assets/media/cut-clean-720.mp4",
+    "roblox": "/assets/media/roblox-720.mp4",
+    "armillary-teaser": "/assets/media/armillary-teaser-720.mp4",
+  };
+  var T1000 = {
+    "apex": "/assets/media/apex-poster-1000.jpg",
+    "armillary-teaser": "/assets/media/armillary-teaser-poster-1000.jpg",
+    "web-lohavira": "/assets/media/web-lohavira-1000.jpg",
+    "web-bhunno": "/assets/media/web-bhunno-1000.jpg",
+    "web-aalind": "/assets/media/web-aalind-1000.jpg",
+    "web-chhaon": "/assets/media/web-chhaon-1000.jpg",
+    "web-shwetdant": "/assets/media/web-shwetdant-1000.jpg",
+    "web-shikshavira": "/assets/media/web-shikshavira-1000.jpg",
+  };
+  var P1000 = {
+    "whole-symphony": "/assets/media/whole-symphony-poster-1000.jpg",
+    "perfect-ten": "/assets/media/perfect-ten-poster-1000.jpg",
+    "high-volume": "/assets/media/high-volume-poster-1000.jpg",
+    "apex": "/assets/media/apex-poster-1000.jpg",
+    "one-more-hour": "/assets/media/one-more-hour-poster-1000.jpg",
+    "air-support": "/assets/media/air-support-poster-1000.jpg",
+    "kadak": "/assets/media/kadak-poster-1000.jpg",
+    "signal-loss": "/assets/media/signal-loss-poster-1000.jpg",
+    "one-job": "/assets/media/one-job-poster-1000.jpg",
+    "cut-clean": "/assets/media/cut-clean-poster-1000.jpg",
+    "roblox": "/assets/media/roblox-poster-1000.jpg",
+    "armillary-teaser": "/assets/media/armillary-teaser-poster-1000.jpg",
+    "web-lohavira": "/assets/media/web-lohavira-1000.jpg",
+    "web-bhunno": "/assets/media/web-bhunno-1000.jpg",
+    "web-aalind": "/assets/media/web-aalind-1000.jpg",
+    "web-chhaon": "/assets/media/web-chhaon-1000.jpg",
+    "web-shwetdant": "/assets/media/web-shwetdant-1000.jpg",
+    "web-shikshavira": "/assets/media/web-shikshavira-1000.jpg",
+  };
+  (window.WORKS.pieces || []).forEach(function (p) {
+    if (PREVIEW[p.id]) p.preview = PREVIEW[p.id];
+    if (T1000[p.id]) p.thumb1000 = T1000[p.id];
+    if (P1000[p.id]) p.poster1000 = P1000[p.id];
+  });
+})();
