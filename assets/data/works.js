@@ -5,7 +5,7 @@
    Nothing else on the site needs touching.
    ───────────────────────────────────────────────────────────── */
 window.WORKS = {
-  updated: "19 December 2026",
+  updated: "20 December 2026",
   reel: {
     src: "assets/media/reel.mp4",
     poster: "assets/media/reel-poster.jpg",
@@ -13,20 +13,57 @@ window.WORKS = {
   },
   pieces: [
     {
-      id: "perfect-ten", title: "A Perfect Ten", category: "motion", kind: "video",
-      src: "assets/media/perfect-ten.mp4", poster: "assets/media/perfect-ten-poster.jpg",
-      ratio: "9:16", tools: ["Python 3", "Pillow", "FFmpeg"],
-      meta: "1080x1920 · 20.0 s · vertical 9:16 · 30 fps · 2.5 MB · audio included",
-      blurb: "A penguin commits to the dive of its life, and two seals hold up the scores. Paper ice, paper water, paper judges.",
-      note: "All art and sound are an original build made in code (Python/Pillow paper cut-outs, synthesised audio). No stock or client footage, nothing from the Drive. The reference was a Drive clip used as a design reference only; nothing from it appears. The animals are illustrative characters, not measured figures."
+      id: "whole-symphony", title: "Whole Symphony", category: "motion", kind: "video",
+      src: "assets/media/whole-symphony.mp4", poster: "assets/media/whole-symphony-poster.jpg", ratio: "9:16",
+      meta: "Motion · built in code · 0:20 · vertical · sound",
+      blurb: "He sits on the counter doing nothing at all, and then the coil goes orange and the whole body starts to hum. By the time the steam finds the spout he is not a kettle any more, he is an orchestra with a lid.",
+      note: "Built from scratch: every frame drawn in Python, no footage of his, nothing from a client, nothing from a campaign. The kettle is a silhouette drawn by hand as one outline, with the lid, handle and spout keyed to it. Bubbles, steam and the water line are drawn, not filmed. Sound is synthesised: room tone, the coil switching on, bubbles coming up to the boil, the lid rattling, the whistle into steam. Nothing here is measured or filmed, it is all built.",
+      tools: ["Python 3", "Pillow", "NumPy", "FFmpeg"],
+      queued: "2026-12-20"
     },
     {
       id: "high-volume", title: "High Volume", category: "edit", kind: "video",
-      src: "assets/media/high-volume.mp4", poster: "assets/media/high-volume-poster.jpg",
-      ratio: "9:16", tools: ["Python", "FFmpeg"],
+      src: "assets/media/high-volume.mp4", poster: "assets/media/high-volume-poster.jpg", ratio: "9:16",
       meta: "Lyric cut · word-by-word captions · 0:12 · vertical",
       blurb: "His lyric cut with word-by-word captions over Donn Perignon footage.",
-      note: "Edit, captions and type by Raaghav Arora, cut in Python and FFmpeg. The footage belongs to Donn Perignon. Re-presented at true size from a 576x1024 render, so the picture is upscaled rather than native 1080 detail."
+      note: "Edit, captions and type by Raaghav Arora, cut in Python and FFmpeg. The footage belongs to Donn Perignon. Re-presented at true size from a 576x1024 render, so the picture is upscaled rather than native 1080 detail.",
+      tools: ["Python", "FFmpeg"],
+      queued: "2026-12-19"
+    },
+    {
+      id: "perfect-ten", title: "A Perfect Ten", category: "motion", kind: "video",
+      src: "assets/media/perfect-ten.mp4", poster: "assets/media/perfect-ten-poster.jpg", ratio: "9:16",
+      meta: "1080x1920 · 20.0 s · vertical 9:16 · 30 fps · 2.5 MB · audio included",
+      blurb: "A penguin commits to the dive of its life, and two seals hold up the scores. Paper ice, paper water, paper judges.",
+      note: "All art and sound are an original build made in code (Python/Pillow paper cut-outs, synthesised audio). No stock or client footage, nothing from the Drive. The reference was a Drive clip used as a design reference only; nothing from it appears. The animals are illustrative characters, not measured figures.",
+      tools: ["Python 3", "Pillow", "FFmpeg"]
+    },
+    {
+      id: "apex", title: "Apex", category: "logo", kind: "video",
+      src: "assets/media/apex.mp4", poster: "assets/media/apex-poster.jpg", ratio: "9:16",
+      meta: "Logo animation · invented mark · 0:07 · vertical · sound",
+      blurb: "Two strips swing in, the crossbar snaps, the cap drops into the apex. Then the frame stamps down and the mark locks up as an icon. Cut paper, layered, nothing printed.",
+      note: "The mark is invented for this piece: it is not a client's logo and not his existing one, so nothing here claims a real brand. Every shape is drawn in code: two paper legs, an orange crossbar, a cap, and a rounded frame, each with a torn edge, paper grain and a hard offset shadow on a deep green field. No footage, no stock, no foundry type. Sound is synthesised: two paper whooshes, a click and low thump on the crossbar, a tick for the cap, a thud and a short metal ring for the frame, then a warm chord and a light shimmer as the highlight crosses the mark.",
+      tools: ["Python 3", "Pillow", "NumPy", "FFmpeg"],
+      queued: "2027-01-07"
+    },
+    {
+      id: "one-more-hour", title: "One More Hour", category: "motion", kind: "video",
+      src: "assets/media/one-more-hour.mp4", poster: "assets/media/one-more-hour-poster.jpg", ratio: "9:16",
+      meta: "Motion · built in code · 0:20 · vertical · sound",
+      blurb: "The room gives up on the day and the only thing still working is one small flame. It leans, it steadies, and it keeps the hour for itself.",
+      note: "Built from scratch: every frame drawn in Python, nothing of his, no client or campaign material. The candle, wick, flame and saucer are drawn shapes on paper texture; the light on the wall is a drawn glow, not a real light. Sound is synthesised: a quiet dark room, a match scrape and flare, the wick catching, the flame breathing, a low warm chord underneath. Nothing measured or filmed.",
+      tools: ["Python 3", "Pillow", "NumPy", "FFmpeg"],
+      queued: "2027-01-06"
+    },
+    {
+      id: "air-support", title: "Air Support", category: "motion", kind: "video",
+      src: "assets/media/air-support.mp4", poster: "assets/media/air-support-poster.jpg", ratio: "9:16",
+      meta: "Motion · built in code · 0:20 · vertical · sound",
+      blurb: "He sits on the desk all afternoon with his blades folded, doing nothing but holding the light. One click and he becomes the only thing in the room that is actually working.",
+      note: "Built from scratch: every frame drawn in Python, nothing of his, no client or campaign material. The fan is a silhouette drawn by hand (cage, blades, foot), the face is on the hub. Blades are drawn at successive angles so the turn reads as paper motion, not a filmed fan. Sound is synthesised: room tone, the switch clicking twice, a motor climbing in pitch, air through the cage, the cage shivering when the head swings. Nothing measured or filmed, it is all built.",
+      tools: ["Python 3", "Pillow", "NumPy", "FFmpeg"],
+      queued: "2027-01-05"
     },
     {
       id: "kadak", title: "Kadak (spec ad)", category: "edit", kind: "video",
@@ -144,6 +181,14 @@ window.WORKS = {
       meta: "3D render · procedural brass · still",
       blurb: "A brass armillary cut out of a dark room by one hard light, a warm core glowing at its centre. Four nested rings with riveted bands and tick marks, anisotropic metal with noise-driven roughness, three-light rig, shallow depth of field.",
       note: "Original build, not client work: the room, the rings, the riveted bands, the horizon ring with its sixty ticks, the stand and the dust were modelled, lit and rendered from code in Blender with Cycles, and nothing was imported. The brass is a procedural anisotropic metal with noise-driven roughness, and the room and floor are procedural too, so no scanned textures, no HDRI, no purchased model. The live version is a still render and carries no sound."
+    },
+    {
+      id: "armillary-teaser", title: "Armillary (teaser)", category: "3d", kind: "video",
+      src: "assets/media/armillary-teaser.mp4", poster: "assets/media/armillary-teaser-poster.jpg",
+      ratio: "4:5",
+      meta: "3D · teaser · 0:06 · 4:5 · sound",
+      blurb: "A six-second teaser, not the finished film: four shots of a brass armillary in a dark room, one hard light behind an aperture, the beam landing on the wall while the rings turn. Cut to a synthesised score.",
+      note: "Original build, not client work: a brass armillary sphere modelled, lit and rendered from code in Blender (headless, Cycles CPU), with procedural rings, riveted bands and anisotropic brass. No stock footage, no third-party assets, no scanned textures, no HDRI: the room, the light and the dust are all built in the scene. The light is one hard source behind an aperture in the wall; the shaft is implied by the beam's landing on the wall rather than drawn in the air, which is the honest description of how these frames are lit. The score is synthesised here in NumPy, not sourced. Type is JetBrains Mono, Instrument Serif and SpaceGrotesk, all open-licence. Nothing is reused from an earlier piece."
     },
     {
       id: "web-lohavira", title: "Lohavira", category: "web", kind: "site",

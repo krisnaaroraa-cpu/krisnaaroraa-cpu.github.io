@@ -6,7 +6,7 @@
 
   var DATA = window.WORKS || { pieces: [] };
   var PIECES = (DATA.pieces || []).slice();
-  var CAT = { edit: "Edit", motion: "Motion", "3d": "3D", web: "Web" };
+  var CAT = { edit: "Edit", motion: "Motion", "3d": "3D", web: "Web", logo: "Logo animation" };
   var SCENE_IDS = ["signal-loss", "kadak", "armillary", "roblox"];
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var touch = window.matchMedia("(hover:none)").matches;
@@ -401,7 +401,15 @@
     // days running. ?treat=1..3 is for testing a mount before its day.
     (function () {
       var front = byId("top"); if (!front) return;
-      var n = d && d.day ? Number(d.day) : 1;
+      // the day number lives on the index entry, not in the day file, so look it
+      // up by date: without this the mount never rotated off t1
+      var n = 1;
+      if (d && d.day) { n = Number(d.day); }
+      else if (d && d.date && idx && idx.days) {
+        for (var di = 0; di < idx.days.length; di++) {
+          if (idx.days[di].date === d.date && idx.days[di].day) { n = Number(idx.days[di].day); break; }
+        }
+      }
       var forced = null;
       try { forced = new URLSearchParams(location.search).get("treat"); } catch (e) {}
       var t = forced && /^[123]$/.test(forced) ? Number(forced) : ((n - 1) % 3) + 1;
@@ -497,8 +505,19 @@
         renderLog(idx);
       })
       .catch(function () {
-        // no manifest yet: the front falls back to the newest piece in the index
-        if (PIECES && PIECES.length) paintFront({ date: "", title: PIECES[0].title, category: PIECES[0].category, kind: PIECES[0].kind, src: PIECES[0].src, poster: PIECES[0].poster, meta: PIECES[0].meta, blurb: PIECES[0].blurb, tools: PIECES[0].tools }, { days: [] }, istToday());
+        // no manifest yet: fall back to the newest archive piece that is NOT dated
+        // in the future. A piece finished early lives in the archive straight away
+        // but must never front the page before its day, so anything carrying a
+        // future "queued" date is skipped here; with nothing safe to show, the
+        // front stays empty rather than guessing.
+        var t = istToday();
+        var safe = null;
+        for (var i = 0; i < (PIECES || []).length; i++) {
+          var q = PIECES[i].queued;
+          if (!q || q <= t) { safe = PIECES[i]; break; }
+        }
+        if (safe) paintFront({ date: "", title: safe.title, category: safe.category, kind: safe.kind, src: safe.src, poster: safe.poster, meta: safe.meta, blurb: safe.blurb, tools: safe.tools }, { days: [] }, t);
+        else paintFront(null, { days: [] }, t);
       });
   }
   /* ── the log, in the archive ──────────────────────────────── */

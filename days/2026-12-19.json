@@ -1,17 +1,16 @@
 {
  "date": "2026-12-19",
- "title": "A Perfect Ten",
- "category": "motion",
+ "title": "High Volume",
+ "category": "edit",
  "kind": "video",
- "src": "assets/media/perfect-ten.mp4",
- "poster": "assets/media/perfect-ten-poster.jpg",
+ "src": "assets/media/high-volume.mp4",
+ "poster": "assets/media/high-volume-poster.jpg",
  "ratio": "9:16",
- "meta": "1080x1920 \u00b7 20.0 s \u00b7 vertical 9:16 \u00b7 30 fps \u00b7 2.5 MB \u00b7 audio included",
- "blurb": "A penguin commits to the dive of its life, and two seals hold up the scores. Paper ice, paper water, paper judges.",
+ "meta": "Lyric cut \u00b7 word-by-word captions \u00b7 0:12 \u00b7 vertical",
+ "blurb": "His lyric cut with word-by-word captions over Donn Perignon footage.",
  "tools": [
-  "Python 3",
-  "Pillow",
+  "Python",
   "FFmpeg"
  ],
- "note": "All art and sound are an original build made in code (Python/Pillow paper cut-outs, synthesised audio). No stock or client footage, nothing from the Drive. The reference was a Drive clip used as a design reference only; nothing from it appears. The animals are illustrative characters, not measured figures."
+ "note": "Edit, captions and type by Raaghav Arora, cut in Python and FFmpeg. The footage belongs to Donn Perignon. Re-presented at true size from a 576x1024 render, so the picture is upscaled rather than native 1080 detail."
 }

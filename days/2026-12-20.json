@@ -1,0 +1,18 @@
+{
+ "date": "2026-12-20",
+ "title": "Whole Symphony",
+ "category": "motion",
+ "kind": "video",
+ "src": "assets/media/whole-symphony.mp4",
+ "poster": "assets/media/whole-symphony-poster.jpg",
+ "ratio": "9:16",
+ "meta": "Motion · built in code · 0:20 · vertical · sound",
+ "blurb": "He sits on the counter doing nothing at all, and then the coil goes orange and the whole body starts to hum. By the time the steam finds the spout he is not a kettle any more, he is an orchestra with a lid.",
+ "note": "Built from scratch: every frame drawn in Python, no footage of his, nothing from a client, nothing from a campaign. The kettle is a silhouette drawn by hand as one outline, with the lid, handle and spout keyed to it. Bubbles, steam and the water line are drawn, not filmed. Sound is synthesised: room tone, the coil switching on, bubbles coming up to the boil, the lid rattling, the whistle into steam. Nothing here is measured or filmed, it is all built.",
+ "tools": [
+  "Python 3",
+  "Pillow",
+  "NumPy",
+  "FFmpeg"
+ ]
+}
