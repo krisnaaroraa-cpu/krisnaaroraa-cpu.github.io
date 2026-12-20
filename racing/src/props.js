@@ -1,0 +1,601 @@
+// Scenery: forest, rocks, the festival at the start line, the summit shrine,
+// roadside furniture and the waterfall under the viaduct.
+import * as THREE from 'three';
+import { clamp, lerp, smoothstep, fbm, noise2, mulberry32, TAU } from './util.js';
+import { textTexture, rockTexture } from './textures.js';
+
+const dummy = new THREE.Object3D();
+const col = new THREE.Color();
+
+function groundSlope(track, x, z) {
+  const h = track.groundHeight(x, z);
+  const hx = track.groundHeight(x + 2, z), hz = track.groundHeight(x, z + 2);
+  return Math.hypot((hx - h) / 2, (hz - h) / 2);
+}
+
+function makeConifer() {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.28, 3.2, 6),
+    new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.95 })
+  );
+  trunk.position.y = 1.6;
+  g.add(trunk);
+  const needle = new THREE.MeshStandardMaterial({ color: 0x3d5c30, roughness: 0.92, flatShading: true });
+  for (let i = 0; i < 3; i++) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(2.6 - i * 0.6, 3.4 - i * 0.5, 7), needle);
+    c.position.y = 3.4 + i * 1.9;
+    c.rotation.y = i * 0.7;
+    g.add(c);
+  }
+  return g;
+}
+
+function makeBroadleaf() {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.34, 3.4, 6),
+    new THREE.MeshStandardMaterial({ color: 0x4b3a2a, roughness: 0.95 })
+  );
+  trunk.position.y = 1.7;
+  g.add(trunk);
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x466b34, roughness: 0.94, flatShading: true });
+  const blobs = [[0, 4.4, 0, 2.5], [1.2, 3.9, 0.5, 1.8], [-1.1, 4.0, -0.6, 1.7], [0.2, 5.4, -0.4, 1.6]];
+  for (const [x, y, z, r] of blobs) {
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), leafMat);
+    m.position.set(x, y, z);
+    m.rotation.set(x, y, z);
+    g.add(m);
+  }
+  return g;
+}
+
+function makePalm() {
+  const g = new THREE.Group();
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.95 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.3, 7.5, 6), trunkMat);
+  trunk.position.y = 3.75;
+  trunk.rotation.z = 0.08;
+  g.add(trunk);
+  const frondMat = new THREE.MeshStandardMaterial({ color: 0x4e7038, roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU;
+    const frond = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9, 3, 1), frondMat);
+    const pos = frond.geometry.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v);
+      pos.setY(v, pos.getY(v) - Math.pow(Math.abs(x) / 1.8, 2) * 1.1);
+      pos.setZ(v, Math.pow(Math.abs(x) / 1.8, 2) * 0.2);
+    }
+    frond.geometry.computeVertexNormals();
+    frond.position.set(Math.cos(a) * 1.5, 7.4, Math.sin(a) * 1.5);
+    frond.rotation.set(-0.25, -a, 0.1);
+    g.add(frond);
+  }
+  return g;
+}
+
+export class Props {
+  constructor(track, scene, opts = {}) {
+    this.track = track;
+    this.scene = scene;
+    this.density = opts.density ?? 1;
+    this.group = new THREE.Group();
+    this.group.name = 'props';
+    this.time = 0;
+    this.animated = [];
+    scene.add(this.group);
+    this._forest();
+    this._scrub();
+    this._rocks();
+    this._roadside();
+    this._festival();
+    this._summitShrine();
+    this._waterfall();
+  }
+
+  _place(mesh, x, z, scale = 1, rotY = 0, sink = 0) {
+    const y = this.track.groundHeight(x, z);
+    mesh.position.set(x, y - sink, z);
+    mesh.scale.setScalar(scale);
+    mesh.rotation.y = rotY;
+    return mesh;
+  }
+
+  _forest() {
+    const track = this.track;
+    const rnd = mulberry32(4242);
+    const b = track.bbox;
+    const species = [
+      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.75, 1.5], tint: [0x3a5c2e, 0x4d7038] },
+      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.7, 1.4], tint: [0x446a34, 0x5b8040] },
+      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.7, 1.2], tint: [0x4e7038, 0x62854a] },
+    ];
+    for (const sp of species) {
+      const proto = sp.make();
+      const meshes = [];
+      proto.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      const inst = [];
+      for (const m of meshes) {
+        const im = new THREE.InstancedMesh(m.geometry, m.material, sp.count);
+        im.castShadow = true;
+        im.receiveShadow = true;
+        im.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(sp.count * 3), 3);
+        inst.push({ mesh: im, base: m.position.clone(), proto: m });
+      }
+      let placed = 0, tries = 0;
+      while (placed < sp.count && tries < sp.count * 30) {
+        tries++;
+        const x = lerp(b.minX - 380, b.maxX + 380, rnd());
+        const z = lerp(b.minZ - 380, b.maxZ + 380, rnd());
+        const n = track.nearestCoarse(x, z);
+        if (n.distance < 9) continue;
+        const h = track.groundHeight(x, z);
+        if (h < sp.minAlt || h > sp.maxAlt) continue;
+        if (groundSlope(track, x, z) > 0.85) continue;
+        // forest clumps
+        const dens = fbm(x * 0.006, z * 0.006, 3);
+        if (rnd() > dens * 1.35) continue;
+        if (track.viaduct[n.index] > 0.2 && n.distance < 60) continue;
+        const s = lerp(sp.size[0], sp.size[1], rnd());
+        const rot = rnd() * TAU;
+        col.setHex(sp.tint[0]).lerp(new THREE.Color(sp.tint[1]), rnd());
+        for (const { mesh, base } of inst) {
+          dummy.position.set(x + base.x * s, h + base.y * s, z + base.z * s);
+          dummy.rotation.set(0, rot, 0);
+          dummy.scale.setScalar(s);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(placed, dummy.matrix);
+          mesh.setColorAt(placed, col);
+        }
+        placed++;
+      }
+      for (const { mesh } of inst) {
+        mesh.count = placed;
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        this.group.add(mesh);
+      }
+    }
+  }
+
+
+  // Low scrub hugging the road: the 9 m margin the forest leaves bare is what
+  // made the verge read as an empty green strip.
+  _scrub() {
+    const track = this.track;
+    const rnd = mulberry32(777);
+    const geo = new THREE.IcosahedronGeometry(1, 1);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const s2 = 0.72 + rnd() * 0.55;
+      pos.setXYZ(i, pos.getX(i) * s2, pos.getY(i) * s2 * 0.62, pos.getZ(i) * s2);
+    }
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x3d5530, roughness: 0.96, flatShading: true });
+    const count = Math.round(1800 * this.density);
+    const im = new THREE.InstancedMesh(geo, mat, count);
+    im.castShadow = true;
+    im.receiveShadow = true;
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+    let placed = 0;
+    for (let n = 0; n < count * 3 && placed < count; n++) {
+      const k = Math.floor(rnd() * track.count);
+      if (track.viaduct[k] > 0.2) continue;
+      const side = rnd() < 0.5 ? -1 : 1;
+      const lat = side * (track.width[k] * 0.5 + 2.4 + Math.pow(rnd(), 1.7) * 17);
+      const x = track.px[k] + track.rx[k] * lat + (rnd() - 0.5) * 3.5;
+      const z = track.pz[k] + track.rz[k] * lat + (rnd() - 0.5) * 3.5;
+      if (track.nearestCoarse(x, z).distance < 3.0) continue;
+      const h = track.groundHeight(x, z);
+      const s = 0.34 + Math.pow(rnd(), 1.6) * 1.55;
+      dummy.position.set(x, h + s * 0.30, z);
+      dummy.rotation.set(0, rnd() * TAU, 0);
+      dummy.scale.set(s, s * (0.62 + rnd() * 0.55), s);
+      dummy.updateMatrix();
+      im.setMatrixAt(placed, dummy.matrix);
+      col.setHex(0x3d5530).lerp(new THREE.Color(0x5d7340), rnd());
+      im.setColorAt(placed, col);
+      placed++;
+    }
+    im.count = placed;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    this.group.add(im);
+  }
+
+  _rocks() {
+    const track = this.track;
+    const rnd = mulberry32(99);
+    const b = track.bbox;
+    const geo = new THREE.DodecahedronGeometry(1, 0);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x6d6862, roughness: 0.95, flatShading: true, map: rockTexture() });
+    const count = Math.round(700 * this.density);
+    const im = new THREE.InstancedMesh(geo, mat, count);
+    im.castShadow = true; im.receiveShadow = true;
+    let placed = 0, tries = 0;
+    while (placed < count && tries < count * 20) {
+      tries++;
+      const x = lerp(b.minX - 300, b.maxX + 300, rnd());
+      const z = lerp(b.minZ - 300, b.maxZ + 300, rnd());
+      const n = track.nearestCoarse(x, z);
+      if (n.distance < 7) continue;
+      const slope = groundSlope(track, x, z);
+      if (slope < 0.35 && rnd() > 0.25) continue;
+      const h = track.groundHeight(x, z);
+      const s = 0.5 + Math.pow(rnd(), 2.4) * 5.5;
+      dummy.position.set(x, h + s * 0.25, z);
+      dummy.rotation.set(rnd() * TAU, rnd() * TAU, rnd() * TAU);
+      dummy.scale.set(s, s * (0.6 + rnd() * 0.5), s);
+      dummy.updateMatrix();
+      im.setMatrixAt(placed++, dummy.matrix);
+    }
+    im.count = placed;
+    im.instanceMatrix.needsUpdate = true;
+    this.group.add(im);
+  }
+
+  // chevron boards, warning signs, marker posts, utility poles
+  _roadside() {
+    const track = this.track;
+    const signs = new THREE.Group();
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x8d9196, roughness: 0.6, metalness: 0.5 });
+    const chevronTex = textTexture('>>>', { w: 256, h: 128, bg: '#b8111a', color: '#ffffff', size: 92 });
+    const warnTex = textTexture('GHAT SECTION', { w: 512, h: 256, bg: '#f0c419', color: '#181818', size: 58 });
+    const chevMat = new THREE.MeshStandardMaterial({ map: chevronTex, roughness: 0.5, side: THREE.DoubleSide });
+    const warnMat = new THREE.MeshStandardMaterial({ map: warnTex, roughness: 0.6, side: THREE.DoubleSide });
+    for (let i = 0; i < track.count; i += 4) {
+      const k = i % track.count;
+      const curv = track.curvSmooth[k];
+      if (Math.abs(curv) > 1 / 60) {
+        const side = Math.sign(curv) > 0 ? 1 : -1;
+        const half = track.width[k] * 0.5;
+        // 4.2 m off the edge still let the chase camera clip a pale 1.5 m post
+        const lat = side * (half + 6.5);
+        const x = track.px[k] + track.rx[k] * lat, z = track.pz[k] + track.rz[k] * lat;
+        const y = track.py[k] + track.ry[k] * lat;
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 5), postMat);
+        post.position.set(x, y + 0.75, z);
+        const board = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), chevMat);
+        board.position.set(x, y + 1.45, z);
+        board.lookAt(new THREE.Vector3(track.px[k], y + 1.45, track.pz[k]));
+        signs.add(post, board);
+      }
+    }
+    for (const f of [0.24, 0.42, 0.66, 0.78]) {
+      const k = Math.round(f * track.count) % track.count;
+      const half = track.width[k] * 0.5;
+      const lat = half + 3.6;
+      const x = track.px[k] + track.rx[k] * lat, z = track.pz[k] + track.rz[k] * lat;
+      const y = track.py[k] + track.ry[k] * lat;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 5), postMat);
+      post.position.set(x, y + 1.2, z);
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), warnMat);
+      board.position.set(x, y + 2.3, z);
+      board.lookAt(new THREE.Vector3(track.px[k], y + 2.3, track.pz[k]));
+      signs.add(post, board);
+    }
+    // marker posts every 100 m
+    const markerGeo = new THREE.BoxGeometry(0.12, 1.0, 0.12);
+    const markerMat = new THREE.MeshStandardMaterial({ color: 0xcfccc2, roughness: 0.8 });
+    // capacity bug: the loop runs floor(count/50)+1 times per side, so the old
+    // floor(count/50)*2 allocation was short by two instances. markers.count was then
+    // set past the buffer, and the GPU read uninitialised matrices for the last
+    // instances - which is the pale sail that hung over the start straight.
+    const markerCap = (Math.floor(track.count / 50) + 2) * 2;
+    const markers = new THREE.InstancedMesh(markerGeo, markerMat, markerCap);
+    let q = 0;
+    for (let i = 0; i < track.count; i += 50) {
+      for (const side of [-1, 1]) {
+        const half = track.width[i] * 0.5;
+        // 1.9 m off the edge put these white posts inside the chase camera's
+        // path, where one fills a third of the frame as a pale sail shape
+        const lat = side * (half + 3.4);
+        dummy.position.set(track.px[i] + track.rx[i] * lat, track.py[i] + track.ry[i] * lat + 0.5, track.pz[i] + track.rz[i] * lat);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        markers.setMatrixAt(q++, dummy.matrix);
+      }
+    }
+    markers.count = Math.min(q, markerCap);
+    signs.add(markers);
+
+    // utility poles with sagging wires on the outside of the climb
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: 0.95 });
+    const poleGeo = new THREE.CylinderGeometry(0.12, 0.18, 9, 6);
+    const armGeo = new THREE.BoxGeometry(2.2, 0.12, 0.12);
+    const wireMat = new THREE.LineBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.65 });
+    let prev = null;
+    for (let i = 0; i < track.count; i += 34) {
+      const k = i % track.count;
+      const f = track.sArr[k] / track.length;
+      if (f < 0.2 || f > 0.68) continue;
+      const side = -1;
+      const half = track.width[k] * 0.5;
+      const lat = side * (half + 5.5);
+      const x = track.px[k] + track.rx[k] * lat, z = track.pz[k] + track.rz[k] * lat;
+      const y = track.groundHeight(x, z);
+      const pole = new THREE.Mesh(poleGeo, poleMat);
+      pole.position.set(x, y + 4.5, z);
+      const arm = new THREE.Mesh(armGeo, poleMat);
+      arm.position.set(x, y + 8.2, z);
+      arm.rotation.y = Math.atan2(track.tx[k], track.tz[k]);
+      signs.add(pole, arm);
+      if (prev) {
+        for (const off of [-0.9, 0.9]) {
+          const pts = [];
+          for (let s = 0; s <= 8; s++) {
+            const t = s / 8;
+            const px = lerp(prev.x, x, t) + off * Math.cos(prev.rot);
+            const pz = lerp(prev.z, z, t) + off * Math.sin(prev.rot);
+            const py = lerp(prev.y, y, t) + 8.2 - Math.sin(t * Math.PI) * 1.1;
+            pts.push(new THREE.Vector3(px, py, pz));
+          }
+          signs.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
+        }
+      }
+      prev = { x, y, z, rot: Math.atan2(track.tx[k], track.tz[k]) };
+    }
+    this.group.add(signs);
+  }
+
+  _festival() {
+    const track = this.track;
+    const k = track.startIndex;
+    const half = track.width[k] * 0.5;
+    const g = new THREE.Group();
+
+    // start gantry
+    const steel = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.4, metalness: 0.8 });
+    const bannerTex = textTexture('KAALI GHAT', { w: 1024, h: 192, bg: '#12161a', color: '#f4f1e8', size: 118, letterSpacing: '10px' });
+    const span = half * 2 + 5.6;
+    for (const side of [-1, 1]) {
+      // stood 1 m off the road edge, which reads as a white pillar flashing past
+      const lat = side * (half + 2.8);
+      const px = track.px[k] + track.rx[k] * lat, pz = track.pz[k] + track.rz[k] * lat;
+      const py = track.py[k] + track.ry[k] * lat;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.7, 7.4, 0.7), steel);
+      tower.position.set(px, py + 3.7, pz);
+      g.add(tower);
+    }
+    const banner = new THREE.Mesh(new THREE.BoxGeometry(span, 1.7, 0.35),
+      [steel, steel, steel, steel,
+        new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.5, emissive: 0x111111 }),
+        new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.5, emissive: 0x111111 })]);
+    banner.position.set(track.px[k], track.py[k] + 6.4, track.pz[k]);
+    banner.rotation.y = Math.atan2(track.tx[k], track.tz[k]) + Math.PI / 2;
+    g.add(banner);
+
+    // grandstand on the outside of the straight
+    const standX = track.px[k] + track.rx[k] * (half + 16);
+    const standZ = track.pz[k] + track.rz[k] * (half + 16);
+    const standY = track.groundHeight(standX, standZ);
+    const stand = new THREE.Group();
+    const concrete = new THREE.MeshStandardMaterial({ color: 0x6e6b66, roughness: 0.95 });
+    for (let row = 0; row < 7; row++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(60, 0.9 + row * 0.55, 1.5), concrete);
+      step.position.set(0, (0.9 + row * 0.55) / 2, -row * 1.5);
+      stand.add(step);
+    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(62, 0.35, 12), new THREE.MeshStandardMaterial({ color: 0x8d9298, roughness: 0.7, metalness: 0.25 }));
+    roof.position.set(0, 9.2, -5);
+    roof.rotation.x = -0.06;
+    stand.add(roof);
+    // dark fascia along the front edge: a bare pale roof reads as a wall from the road
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(62, 0.9, 0.25), new THREE.MeshStandardMaterial({ color: 0x23262a, roughness: 0.8 }));
+    fascia.position.set(0, 8.75, 0.9);
+    stand.add(fascia);
+    for (const x of [-30, 0, 30]) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 9.2, 6), steel);
+      p.position.set(x, 4.6, 1.2);
+      stand.add(p);
+    }
+    // crowd
+    const crowdGeo = new THREE.BoxGeometry(0.42, 0.62, 0.42);
+    const crowdMat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
+    const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, 900);
+    crowd.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(900 * 3), 3);
+    const rnd = mulberry32(7);
+    let cq = 0;
+    for (let row = 0; row < 7; row++) {
+      for (let s = 0; s < 120 && cq < 900; s++) {
+        if (rnd() > 0.72) continue;
+        dummy.position.set(-29 + s * 0.49, 0.9 + row * 0.55 + 0.31, -row * 1.5 + (rnd() - 0.5) * 0.3);
+        dummy.rotation.set(0, rnd() * 0.4 - 0.2, 0);
+        dummy.scale.setScalar(0.9 + rnd() * 0.3);
+        dummy.updateMatrix();
+        crowd.setMatrixAt(cq, dummy.matrix);
+        col.setHSL(rnd(), 0.45 + rnd() * 0.3, 0.35 + rnd() * 0.35);
+        crowd.setColorAt(cq, col);
+        cq++;
+      }
+    }
+    crowd.count = cq;
+    crowd.instanceMatrix.needsUpdate = true;
+    crowd.instanceColor.needsUpdate = true;
+    stand.add(crowd);
+    stand.position.set(standX, standY, standZ);
+    stand.rotation.y = Math.atan2(track.tx[k], track.tz[k]) + Math.PI;
+    g.add(stand);
+
+    // pit garages on the inside
+    const pit = new THREE.Group();
+    const pitWall = new THREE.Mesh(new THREE.BoxGeometry(58, 1.1, 0.6), new THREE.MeshStandardMaterial({ color: 0x8e8a83, roughness: 0.85 }));
+    pitWall.position.set(0, 0.55, 0);
+    pit.add(pitWall);
+    for (let i = 0; i < 6; i++) {
+      const garage = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 9), new THREE.MeshStandardMaterial({ color: 0x76726c, roughness: 0.92 }));
+      garage.position.set(-24 + i * 9.6, 2.1, -5.5);
+      pit.add(garage);
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 3.2), new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.6 }));
+      door.position.set(-24 + i * 9.6, 1.8, -0.95);
+      pit.add(door);
+    }
+    const pitX = track.px[k] - track.rx[k] * (half + 7);
+    const pitZ = track.pz[k] - track.rz[k] * (half + 7);
+    pit.position.set(pitX, track.groundHeight(pitX, pitZ), pitZ);
+    pit.rotation.y = Math.atan2(track.tx[k], track.tz[k]) + Math.PI / 2;
+    g.add(pit);
+
+    // festival tents + flags behind the grandstand
+    const tentColors = [0xd8442f, 0x1f6feb, 0xf0b429, 0x2fa36b];
+    for (let i = 0; i < 7; i++) {
+      const ang = -0.9 + i * 0.3;
+      const dist = 34 + (i % 3) * 12;
+      const tx = standX + Math.cos(ang) * dist * 0.6;
+      const tz = standZ + Math.sin(ang) * dist;
+      const ty = this.track.groundHeight(tx, tz);
+      const tent = new THREE.Group();
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.2, 4), new THREE.MeshStandardMaterial({ color: tentColors[i % 4], roughness: 0.75 }));
+      canopy.position.y = 3.1;
+      canopy.rotation.y = Math.PI / 4;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.2, 5.4), new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.85 }));
+      body.position.y = 1.1;
+      tent.add(canopy, body);
+      tent.position.set(tx, ty, tz);
+      tent.rotation.y = i * 0.7;
+      g.add(tent);
+    }
+    // flag poles along the straight
+    for (let i = 0; i < 12; i++) {
+      const kk = (track.startIndex + Math.floor((i - 6) * 8)) % track.count;
+      const side = i % 2 ? 1 : -1;
+      const lat = side * (track.width[kk] * 0.5 + 5.5);
+      const x = track.px[kk] + track.rx[kk] * lat, z = track.pz[kk] + track.rz[kk] * lat;
+      const y = track.groundHeight(x, z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 5), steel);
+      pole.position.set(x, y + 3, z);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0, 6, 1),
+        new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0xd8442f : i % 3 === 1 ? 0xf0b429 : 0xf2efe6, side: THREE.DoubleSide, roughness: 0.8 }));
+      flag.position.set(x, y + 5.4, z);
+      flag.rotation.y = Math.atan2(track.tx[kk], track.tz[kk]);
+      this.animated.push({ obj: flag, kind: 'flag', base: flag.rotation.y, seed: i });
+      g.add(pole, flag);
+    }
+    this.group.add(g);
+  }
+
+  _summitShrine() {
+    const track = this.track;
+    // find the highest ground near the summit section
+    let best = null;
+    for (let i = 0; i < track.count; i += 6) {
+      const f = track.sArr[i] / track.length;
+      if (f < 0.5 || f > 0.64) continue;
+      const lat = -(track.width[i] * 0.5 + 26);
+      const x = track.px[i] + track.rx[i] * lat, z = track.pz[i] + track.rz[i] * lat;
+      const y = track.groundHeight(x, z);
+      if (!best || y > best.y) best = { x, y, z, i };
+    }
+    if (!best) return;
+    const g = new THREE.Group();
+    const stone = new THREE.MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.92 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(9, 1.2, 9), stone);
+    base.position.y = 0.6;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(6, 4.2, 6), stone);
+    body.position.y = 3.3;
+    const tower = new THREE.Mesh(new THREE.ConeGeometry(3.6, 7.5, 4), new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.8 }));
+    tower.position.y = 9.1;
+    tower.rotation.y = Math.PI / 4;
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd8b24a, metalness: 0.9, roughness: 0.25 }));
+    finial.position.y = 13.1;
+    g.add(base, body, tower, finial);
+    // saffron flags
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.5, 4), new THREE.MeshStandardMaterial({ color: 0x6b5a45 }));
+      pole.position.set(Math.cos(a) * 7, 2.25, Math.sin(a) * 7);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8),
+        new THREE.MeshStandardMaterial({ color: 0xe07b1f, side: THREE.DoubleSide, roughness: 0.85 }));
+      flag.position.set(Math.cos(a) * 7 + 0.6, 3.9, Math.sin(a) * 7);
+      this.animated.push({ obj: flag, kind: 'flag', base: 0, seed: i * 2 });
+      g.add(pole, flag);
+    }
+    g.position.set(best.x, best.y - 0.4, best.z);
+    this.group.add(g);
+    this.shrinePos = new THREE.Vector3(best.x, best.y, best.z);
+  }
+
+  _waterfall() {
+    const track = this.track;
+    // place in the gorge, upstream of the viaduct
+    let i0 = 0;
+    for (let i = 0; i < track.count; i++) if (track.viaduct[i] > 0.6) { i0 = i; break; }
+    const lat = 70;
+    const x = track.px[i0] + track.rx[i0] * lat, z = track.pz[i0] + track.rz[i0] * lat;
+    const top = track.py[i0] - 3;
+    const bottom = this.track.groundHeight(x, z);
+    const h = clamp(top - bottom, 8, 26);
+    const canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(128, 512);
+    for (let y = 0; y < 512; y++) for (let x2 = 0; x2 < 128; x2++) {
+      const n = noise2(x2 * 0.2, y * 0.06) * 0.6 + noise2(x2 * 0.5, y * 0.2) * 0.4;
+      const edge = smoothstep(0, 18, x2) * smoothstep(0, 18, 127 - x2);
+      const v = 200 + n * 55;
+      const p = (y * 128 + x2) * 4;
+      img.data[p] = v; img.data[p + 1] = v + 5; img.data[p + 2] = v + 12;
+      // vertical gradient: fade the lip at the top and the base into the mist,
+      // so the sheet never presents a straight hard cut against the sky
+      const vy = y / 512;
+      const vfade = smoothstep(0.0, 0.20, vy) * smoothstep(1.0, 0.74, vy);
+      img.data[p + 3] = 255 * edge * (0.55 + n * 0.45) * vfade;
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    // spray, not a white sail: rock-adjacent tint at low opacity, and a hard
+    // distance fade so it is invisible from the start line and reads only as the
+    // player drives past the viaduct
+    const BASE_OP = 0.35;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: BASE_OP, depthWrite: false, side: THREE.DoubleSide, color: 0x8d8f86 });
+    const fade = (obj, base) => {
+      obj.onBeforeRender = (_r, _s, cam) => {
+        const d = cam.position.distanceTo(obj.position);
+        const k = clamp((80 - d) / 50, 0, 1);
+        obj.material.opacity = base * k;
+        obj.visible = k > 0.004;
+      };
+    };
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(7, h), mat);
+    plane.position.set(x, bottom + h / 2, z);
+    plane.name = 'waterfall';
+    plane.lookAt(new THREE.Vector3(track.px[i0], bottom + h / 2, track.pz[i0]));
+    fade(plane, BASE_OP);
+    this.group.add(plane);
+    this.animated.push({ obj: tex, kind: 'water', speed: 1.4 });
+
+    // mist at the base
+    const mistTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g2 = c.getContext('2d');
+      const grd = g2.createRadialGradient(64, 64, 2, 64, 64, 62);
+      grd.addColorStop(0, 'rgba(255,255,255,0.9)');
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g2.fillStyle = grd; g2.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    const mistMat = new THREE.SpriteMaterial({ map: mistTex, transparent: true, opacity: 0.35, depthWrite: false, color: 0xdfeaf2 });
+    for (let i = 0; i < 8; i++) {
+      const s = new THREE.Sprite(mistMat.clone());
+      s.position.set(x + (Math.random() - 0.5) * 14, bottom + 2 + Math.random() * 6, z + (Math.random() - 0.5) * 14);
+      s.scale.setScalar(10 + Math.random() * 14);
+      fade(s, 0.35);
+      this.group.add(s);
+    }
+  }
+
+  update(dt, t) {
+    for (const a of this.animated) {
+      if (a.kind === 'flag') {
+        a.obj.rotation.y = a.base + Math.sin(t * 2.1 + a.seed) * 0.22;
+      } else if (a.kind === 'water') {
+        a.obj.offset.y = (a.obj.offset.y + dt * a.speed) % 1;
+      }
+    }
+  }
+}

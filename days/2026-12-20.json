@@ -239,7 +239,20 @@
    "time": "10:23",
    "series": "paperwork",
    "order": 16
+  },
+  {
+   "title": "IRIS",
+   "category": "3d",
+   "kind": "video",
+   "src": "assets/media/iris.mp4",
+   "poster": "assets/media/iris-poster.jpg",
+   "ratio": "4:5",
+   "meta": "3D · Blender · 3.9 s · 4:5 · sound",
+   "blurb": "A twelve-blade aperture opening on its own light. Modelled, lit, scored and cut in-house; nothing borrowed.",
+   "note": "Built from scratch in Blender: no footage and no third-party assets, the sound synthesised, the effects from the repo library. Modelled, lit, scored and cut here.",
+   "time": "20:30",
+   "order": 17
   }
  ],
- "count": 16
+ "count": 17
 }

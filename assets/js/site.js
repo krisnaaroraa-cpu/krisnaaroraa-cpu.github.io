@@ -24,17 +24,6 @@
   }
   function isWide(p) { return /^(16:9|16:10|3:2|4:3)$/.test(p.ratio || ""); }
 
-  // the day strip and the log draw a poster 66-165 px wide: the 600 px version
-  // is the same crop, so swap it in and keep the full one only as a fallback
-  function poster600For(o) {
-    if (!o) return null;
-    for (var i = 0; i < PIECES.length; i++) {
-      var p = PIECES[i];
-      if (o.src && p.src === o.src) return p.poster600 || null;
-      if (o.poster && p.poster === o.poster) return p.poster600 || null;
-    }
-    return null;
-  }
   function mediaFor(p, opts) {
     opts = opts || {};
     var node;
@@ -46,21 +35,18 @@
       node.setAttribute("playsinline", "");
       node.preload = opts.preload || "none";
       if (opts.poster || p.poster) node.poster = opts.poster || p.poster;
-      var s = document.createElement("source");
-      // the card and the scene draw this small: use the 720 px encode, and if it
-      // is missing or broken fall straight back to the full file, never a dead tile
-      var useSrc = opts.src || p.preview || p.src;
-      s.src = useSrc; s.type = "video/mp4";
-      node.appendChild(s);
-      if (p.preview && useSrc === p.preview) {
-        s.addEventListener("error", function () {
-          s.src = p.src; node.load();
-          var q = node.play(); if (q && q.catch) q.catch(function () {});
-        });
+      if (opts.lazySrc) {
+        // the grid shows the poster until someone actually wants it to move:
+        // no source is attached, so no first frame can paint over the poster
+        node.dataset.src = p.src;
+      } else {
+        var s = document.createElement("source");
+        s.src = p.src; s.type = "video/mp4";
+        node.appendChild(s);
       }
     } else {
       node = document.createElement("img");
-      node.src = opts.poster || p.poster || p.src;
+      node.src = p.poster || p.src;
       node.alt = p.title;
       node.loading = "lazy";
     }
@@ -81,7 +67,7 @@
 
       var wide = isWide(p);
       var box = el("div", "scene-media" + (wide ? "" : " tall"));
-      box.appendChild(mediaFor(p, { muted: true, poster: p.poster600 || p.poster || (p.kind === "video" ? null : p.thumb) }));
+      box.appendChild(mediaFor(p, { muted: true }));
       var tag = /spec ad/i.test(p.note || "") ? "SPEC AD"
               : /stock/i.test(p.note || "") ? "STOCK FOOTAGE" : "";
       if (tag) box.appendChild(el("span", "tagline-tag", tag));
@@ -148,7 +134,7 @@
       chrome.appendChild(el("span", "url", "krisnaaroraa-cpu.github.io/" + (p.href || "")));
       a.appendChild(chrome);
       var im = document.createElement("img");
-      im.src = p.thumb1000 || p.thumb || p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
+      im.src = p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
       a.appendChild(im);
       var b = el("div", "webtile-body");
       var l = el("div");
@@ -177,8 +163,7 @@
     thumb.appendChild(el("span", "cat", CAT[p.category] || "Work"));
     // the grid uses a 4:5 frame cut for the card; the piece keeps its own
     // poster for the lightbox and the front, so it is never cropped there
-    // the card is drawn small: use the 600 px thumb, then the 4:5 card crop, then the poster
-    var m = mediaFor(p, { muted: true, preload: "none", poster: p.thumb || p.cardPoster || p.poster });
+    var m = mediaFor(p, { muted: true, preload: "none", poster: p.cardPoster, lazySrc: true });
     // a banded piece must be shown whole: cropping it would cut the bands
     if (p.fit === "contain") { m.style.objectFit = "contain"; thumb.classList.add("fit"); }
     // the 4:5 card crop is centred by default, which cuts subjects that sit off
@@ -195,12 +180,17 @@
 
     if (p.kind === "video") {
       card.addEventListener("mouseenter", function () {
+        if (m.dataset && m.dataset.src && !m.src) m.src = m.dataset.src;
         var pr = m.play(); if (pr && pr.catch) pr.catch(function () {});
       });
       card.addEventListener("mouseleave", function () {
         m.pause();
         try { m.currentTime = 0; } catch (e) {}
       });
+      // a touch device never hovers: keep the poster, never paint a first frame
+      if (window.matchMedia && window.matchMedia("(hover:none)").matches) {
+        card.addEventListener("click", function () { /* the lightbox plays it */ }, { passive: true });
+      }
     }
     card.addEventListener("click", function () { openLightbox(p); });
     card.addEventListener("keydown", function (e) {
@@ -464,16 +454,7 @@
       if (frontMedia) frontMedia.className = "front-media" + (d && d.ratio === "9:16" ? " tall" : "");
       if (d && d.kind === "video" && d.src) {
         var v = document.createElement("video");
-        // the front cover is a still-sized moment, not a screening: use the 960 px
-        // web encode, and fall back to the full file if that one is missing
-        var webSrc = String(d.src || "").replace(/\.mp4$/, "-web.mp4");
-        v.src = webSrc || d.src;
-        v.onerror = function () { if (String(v.src).indexOf("-web.mp4") !== -1) v.src = d.src; };
-        var p600 = null, pBig = null;
-        for (var pi = 0; pi < PIECES.length; pi++) {
-          if (PIECES[pi].src === d.src) { pBig = PIECES[pi].poster1000 || null; p600 = PIECES[pi].poster600 || null; break; }
-        }
-        v.poster = pBig || p600 || d.poster || ""; v.muted = true; v.loop = true;
+        v.src = d.src; v.poster = d.poster || ""; v.muted = true; v.loop = true;
         v.playsInline = true; v.autoplay = true; v.preload = "auto";
         v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
         frontMedia.appendChild(v);
@@ -521,7 +502,7 @@
         b.setAttribute("aria-label", e.hasPiece ? ("Day " + e.day + ", " + prettyDate(e.date) + ": " + e.title) : ("Day " + e.day + ", " + prettyDate(e.date) + ": nothing posted"));
         if (e.hasPiece && e.poster) {
           var im2 = document.createElement("img");
-          im2.src = poster600For(e) || e.poster; im2.alt = ""; im2.loading = "lazy";
+          im2.src = e.poster; im2.alt = ""; im2.loading = "lazy";
           b.appendChild(im2);
         }
         var lab = document.createElement("span");
@@ -598,7 +579,7 @@
           var rp = e.ratio.split(":");
           thumb.style.aspectRatio = rp[0] + " / " + rp[1];
         }
-        if (e.poster) { var im = document.createElement("img"); im.src = poster600For(e) || e.poster; im.alt = ""; im.loading = "lazy"; thumb.appendChild(im); }
+        if (e.poster) { var im = document.createElement("img"); im.src = e.poster; im.alt = ""; im.loading = "lazy"; thumb.appendChild(im); }
         card.appendChild(thumb);
         var t = document.createElement("h3");
         t.className = "log-t";

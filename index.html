@@ -31,6 +31,27 @@
 </head>
 <body>
 
+
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <div class="gate-in">
+    <p class="slate gate-slate">00 · Opening</p>
+    <h1 class="gate-t" id="gateT">Cut <em>on the frame.</em></h1>
+    <p class="gate-p" id="gateP">Stop the playhead inside the lit range. Space, click or tap.</p>
+    <div class="gate-track" id="gateTrack" role="slider" tabindex="0" aria-label="Playhead position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span class="gate-range" id="gateRange"></span>
+      <span class="gate-head" id="gateHead"></span>
+      <span class="gate-flash" id="gateFlash"></span>
+    </div>
+    <div class="gate-row">
+      <button class="gate-btn" id="gateBtn" type="button">Cut</button>
+      <p class="gate-meta" id="gateMeta">Level 1 of 3 · 0 cleared</p>
+    </div>
+    <p class="gate-keys">Space, click or tap · three cuts and the site opens</p>
+    <p class="gate-skipwrap"><button class="gate-skip" id="gateSkip" type="button">Skip and go straight in</button></p>
+    <p class="gate-live" id="gateLive" aria-live="polite"></p>
+  </div>
+</div>
+
 <div id="grain" aria-hidden="true"></div>
 <div class="cursor" id="cursor" aria-hidden="true"><span class="cur-dot"></span><span class="cur-ring"></span><span class="cur-label" id="curLabel"></span></div>
 
@@ -52,10 +73,10 @@
 <!-- ─────────────────────────  TODAY  ───────────────────────── -->
 <!-- The front is the log, not a poster: it shows today's piece, yesterday
      beside it, and says so plainly when today has nothing yet. -->
-<section class="front" id="top">
+<section class="front" id="top" data-gate="1">
   <div class="front-media tall" id="frontMedia" aria-hidden="true">
     <!-- painted before any fetch: the day's poster, replaced when the log answers -->
-    <img src="assets/media/kadak-poster-600.jpg" alt="">
+    <img src="assets/media/kadak-poster.jpg" alt="">
   </div>
   <div class="front-scrim" aria-hidden="true"></div>
 
@@ -78,7 +99,7 @@
 </section>
 
 <!-- ─────────────────────────  REEL  ───────────────────────── -->
-<section class="band" id="reel">
+<section class="band" id="reel" data-gate="1">
   <header class="band-head">
     <p class="slate">01 · REEL</p>
     <h2 class="band-title">Forty-five seconds,<br><em>everything I do.</em></h2>
@@ -87,7 +108,7 @@
 
   <figure class="cinema" data-parallax="0.06">
     <div class="cinema-frame portrait">
-      <video id="reelVideo" muted playsinline preload="none" poster="assets/media/reel-poster-600.jpg?v=8" data-autoplay>
+      <video id="reelVideo" muted playsinline preload="none" poster="assets/media/reel-poster.jpg?v=8" data-autoplay>
         <source src="assets/media/reel.mp4?v=8" type="video/mp4">
       </video>
       <button class="playbtn" id="reelPlay" type="button" aria-label="Play the reel">
@@ -106,7 +127,7 @@
 </section>
 
 <!-- ─────────────────────────  SELECTED  ───────────────────────── -->
-<section class="band" id="selected">
+<section class="band" id="selected" data-gate="2">
   <header class="band-head">
     <p class="slate">02 · SELECTED</p>
     <h2 class="band-title">Four pieces,<br><em>start to finish.</em></h2>
@@ -115,7 +136,7 @@
 </section>
 
 <!-- ─────────────────────────  RANGE  ───────────────────────── -->
-<section class="band" id="range">
+<section class="band" id="range" data-gate="2">
   <header class="band-head">
     <p class="slate">03 · RANGE</p>
     <h2 class="band-title">Not only cuts.<br><em>Whole things.</em></h2>
@@ -127,7 +148,7 @@
 </section>
 
 <!-- ─────────────────────────  INDEX  ───────────────────────── -->
-<section class="band" id="index">
+<section class="band" id="index" data-gate="3">
   <header class="band-head">
     <p class="slate">04 · THE LOG</p>
     <h2 class="band-title">Every day,<br><em>in order.</em></h2>
@@ -149,7 +170,7 @@
 <!-- ─────────────────────────  LAB  ───────────────────────── -->
 <!-- Tools built to solve a real problem of his. Not portfolio work, not in
      the day queue, never on the front. Only things that actually run. -->
-<section class="band lab" id="lab">
+<section class="band lab" id="lab" data-gate="3">
   <header class="band-head">
     <p class="slate">05 · LAB</p>
     <h2 class="band-title">Tools I built<br><em>for myself.</em></h2>
@@ -166,7 +187,7 @@
 </section>
 
 <!-- ─────────────────────────  ABOUT  ───────────────────────── -->
-<section class="band about" id="about">
+<section class="band about" id="about" data-gate="3">
   <p class="slate">06 · ABOUT</p>
   <h2 class="about-title">Editor first,<br><em>3D when it needs building.</em></h2>
   <div class="about-grid">
@@ -199,7 +220,7 @@
 </section>
 
 <!-- ─────────────────────────  CONTACT  ───────────────────────── -->
-<section class="band contact" id="contact">
+<section class="band contact" id="contact" data-gate="3">
   <p class="slate">07 · CONTACT</p>
   <h2 class="contact-title">Have a cut<br><em>that needs making?</em></h2>
   <p class="contact-lede">Freelance and contract work, remote. Send the brief, the footage and the deadline.</p>
@@ -235,7 +256,8 @@
   </div>
 </div>
 
-<script src="assets/data/works.js?v=3"></script>
-<script src="assets/js/site.js?v=4"></script>
+<script src="assets/data/works.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/gate.js"></script>
 </body>
 </html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Kaali Ghat — Mountain Circuit</title>
+<link rel="stylesheet" href="./styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hud-tl">
+    <div class="panel lap-panel">
+      <div class="lap-line">
+        <span class="k">LAP</span>
+        <span class="v"><b id="lapNum">1</b><i>/</i><em id="lapTotal">3</em></span>
+      </div>
+      <div class="pos-line"><span class="k">POS</span><span class="v" id="posNum">1<i>/</i><em>1</em></span></div>
+    </div>
+    <div class="panel time-panel">
+      <div class="trow"><span class="k">CURRENT</span><b id="tCur">0:00.000</b></div>
+      <div class="trow best"><span class="k">BEST</span><b id="tBest">--:--.---</b></div>
+      <div class="trow"><span class="k">LAST</span><b id="tLast">--:--.---</b></div>
+    </div>
+  </div>
+
+  <div class="hud-tr">
+    <div class="panel map-panel">
+      <canvas id="minimap" width="260" height="200"></canvas>
+      <div class="map-meta"><span id="mapName">KAALI GHAT</span><span id="mapLen">2.41 KM</span></div>
+    </div>
+  </div>
+
+  <div class="hud-br">
+    <div class="cluster">
+      <svg class="rev-arc" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="revGrad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffb347" />
+            <stop offset="70%" stop-color="#ff7a2f" />
+            <stop offset="100%" stop-color="#ff3b30" />
+          </linearGradient>
+        </defs>
+        <path class="rev-bg" d="M 34 166 A 92 92 0 1 1 166 166" />
+        <path class="rev-fill" id="revFill" d="M 34 166 A 92 92 0 1 1 166 166" />
+      </svg>
+      <div class="spd"><b id="spd">0</b><span>KM/H</span></div>
+      <div class="gear"><span class="k">GEAR</span><b id="gear">N</b></div>
+      <div class="shift-lights" id="shiftLights">
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bl">
+    <div class="panel pedals">
+      <div class="pedal"><span class="k">THR</span><div class="bar"><i id="thrBar"></i></div></div>
+      <div class="pedal"><span class="k">BRK</span><div class="bar brk"><i id="brkBar"></i></div></div>
+    </div>
+    <div class="drift" id="driftBox">
+      <div class="dval"><b id="driftVal">0</b></div>
+      <div class="dlabel">DRIFT</div>
+      <div class="dcombo" id="driftCombo">x1.0</div>
+    </div>
+  </div>
+
+  <div class="center" id="centerMsg"></div>
+  <div class="sector-pop" id="sectorPop"></div>
+  <div class="wrong-way" id="wrongWay">WRONG WAY</div>
+</div>
+
+<div class="screen" id="menu">
+  <div class="menu-bg"></div>
+  <div class="menu-inner">
+    <div class="brand">
+      <div class="brand-kicker">MOUNTAIN CIRCUIT · 2.41 KM · 63 M OF CLIMB · 14 CORNERS</div>
+      <h1>KAALI <span>GHAT</span></h1>
+      <div class="brand-sub">A hill circuit carved into the ridge above the valley</div>
+    </div>
+    <div class="menu-cols">
+      <div class="col">
+        <div class="col-title">MODE</div>
+        <div class="opt-group" id="modeGroup">
+          <button class="opt sel" data-mode="race">RACE WEEKEND</button>
+          <button class="opt" data-mode="timetrial">TIME TRIAL</button>
+        </div>
+        <div class="col-title">LAPS</div>
+        <div class="opt-group" id="lapsGroup">
+          <button class="opt" data-laps="1">1</button>
+          <button class="opt sel" data-laps="3">3</button>
+          <button class="opt" data-laps="5">5</button>
+        </div>
+      </div>
+      <div class="col">
+        <div class="col-title">CAR</div>
+        <div class="car-name" id="carName">Rosso Corsa</div>
+        <div class="swatches" id="swatches"></div>
+        <div class="car-stats" id="carStats">
+          <div class="stat"><span>POWER</span><div class="sbar"><i style="width:78%"></i></div></div>
+          <div class="stat"><span>GRIP</span><div class="sbar"><i style="width:84%"></i></div></div>
+          <div class="stat"><span>TOP SPEED</span><div class="sbar"><i style="width:88%"></i></div></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="col-title">CONDITIONS</div>
+        <div class="opt-group wrap" id="timeGroup">
+          <button class="opt" data-time="dawn">DAWN</button>
+          <button class="opt" data-time="morning">MORNING</button>
+          <button class="opt" data-time="noon">MIDDAY</button>
+          <button class="opt sel" data-time="golden">GOLDEN</button>
+          <button class="opt" data-time="dusk">DUSK</button>
+          <button class="opt" data-time="night">NIGHT</button>
+        </div>
+        <div class="col-title">WEATHER</div>
+        <div class="opt-group" id="weatherGroup">
+          <button class="opt sel" data-weather="clear">CLEAR</button>
+          <button class="opt" data-weather="overcast">OVERCAST</button>
+          <button class="opt" data-weather="rain">RAIN</button>
+        </div>
+      </div>
+    </div>
+    <div class="menu-foot">
+      <button class="start" id="startBtn"><span>START ENGINE</span></button>
+      <div class="records" id="records"></div>
+      <div class="keys">WASD / ARROWS TO DRIVE · SPACE HANDBRAKE · C CAMERA · R RESTART · ESC PAUSE</div>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="results">
+  <div class="results-inner">
+    <div class="res-kicker">RACE COMPLETE</div>
+    <h2 id="resTitle">P1</h2>
+    <div class="res-grid" id="resGrid"></div>
+    <div class="res-medal" id="resMedal"></div>
+    <div class="res-actions">
+      <button class="start small" id="againBtn"><span>ONE MORE RUN</span></button>
+      <button class="ghost-btn" id="menuBtn">BACK TO MENU</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="pause">
+  <div class="pause-inner">
+    <h2>PAUSED</h2>
+    <button class="start small" id="resumeBtn"><span>RESUME</span></button>
+    <button class="ghost-btn" id="restartBtn">RESTART RACE</button>
+    <button class="ghost-btn" id="quitBtn">QUIT TO MENU</button>
+    <div class="keys">ESC TO RESUME</div>
+  </div>
+</div>
+
+<div id="touch">
+  <div class="tpad tleft">
+    <button class="tbtn" data-k="left" aria-label="Steer left">&#9664;</button>
+    <button class="tbtn" data-k="right" aria-label="Steer right">&#9654;</button>
+  </div>
+  <div class="tpad tright">
+    <button class="tbtn small" data-k="hb" aria-label="Handbrake">HB</button>
+    <button class="tbtn" data-k="down" aria-label="Brake">BRK</button>
+    <button class="tbtn big" data-k="up" aria-label="Accelerate">GAS</button>
+  </div>
+</div>
+
+<div id="loading">
+  <div class="load-inner">
+    <div class="load-title">KAALI GHAT</div>
+    <div class="load-bar"><i id="loadBar"></i></div>
+    <div class="load-step" id="loadStep">booting renderer</div>
+  </div>
+</div>
+
+<div id="fatal"></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

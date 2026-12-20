@@ -1,0 +1,173 @@
+// Chase camera with lag, swing, shake and FOV kick.
+import * as THREE from 'three';
+import { clamp, lerp, damp, smoothstep } from './util.js';
+
+function springStep(cur, vel, target, stiffness, damping, dt) {
+  const force = (target - cur) * stiffness - vel * damping;
+  vel += force * dt;
+  cur += vel * dt;
+  return [cur, vel];
+}
+
+export class ChaseCam {
+  constructor(camera, track) {
+    this.camera = camera;
+    this.track = track;
+    this.pos = new THREE.Vector3();
+    this.vel = new THREE.Vector3();
+    this.look = new THREE.Vector3();
+    this.lookVel = new THREE.Vector3();
+    this.fov = 62;
+    this.shake = 0;
+    this.mode = 'chase';
+    this.orbitAngle = 0;
+    this.initialised = false;
+    this.roll = 0;
+    this.time = 0;
+    this.aspectBoost = 0;
+    // camera offset in the car's frame, sprung (see _update)
+    this.off = new THREE.Vector3(0, 2.0, -6.0);
+    this.offVel = new THREE.Vector3();
+    this.lookOff = new THREE.Vector3(0, 1.15, 9);
+    this.lookOffVel = new THREE.Vector3();
+  }
+
+  snap(car) {
+    const p = car.physics;
+    const fwd = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw));
+    this.pos.copy(p.pos).addScaledVector(fwd, -7.2).add(new THREE.Vector3(0, 2.2, 0));
+    this.look.copy(p.pos).add(new THREE.Vector3(0, 1.1, 0));
+    this.vel.set(0, 0, 0);
+    this.lookVel.set(0, 0, 0);
+    this.off.set(0, 2.2, -7.2);
+    this.offVel.set(0, 0, 0);
+    this.lookOff.set(0, 1.1, 9);
+    this.lookOffVel.set(0, 0, 0);
+    this.initialised = true;
+    this.camera.position.copy(this.pos);
+    this.camera.lookAt(this.look);
+    // set the fov on the snap too, so the first countdown frame is already the
+    // framing the race uses instead of easing into it
+    this.fov = 58 * (1 + (this.aspectBoost || 0) * 0.10);
+    this.camera.fov = this.fov;
+    this.camera.updateProjectionMatrix();
+  }
+
+  update(dt, car, opts = {}) {
+    // keep the springs stable at low frame rates
+    if (dt > 1 / 50) {
+      const n = Math.ceil(dt / (1 / 60));
+      for (let i = 0; i < n; i++) this._update(dt / n, car, opts);
+      return;
+    }
+    this._update(dt, car, opts);
+  }
+
+  _update(dt, car, opts = {}) {
+    this.time += dt;
+    const p = car.physics;
+    const speed = Math.hypot(p.vLong, p.vLat);
+    const speedN = clamp(speed / 60, 0, 1);
+    const fwd = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw));
+    const velDir = speed > 1.2 ? new THREE.Vector3(p.vel.x, 0, p.vel.z).normalize() : fwd.clone();
+    // the camera trails the direction of travel, so drifts swing it wide
+    const swing = clamp(Math.abs(p.slipAngle) * 1.4, 0, 1);
+    const trailDir = fwd.clone().lerp(velDir, 0.45 + swing * 0.35).normalize();
+
+    if (this.mode === 'hood') {
+      const up = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw));
+      const target = p.pos.clone().addScaledVector(fwd, 0.35).add(new THREE.Vector3(0, 1.28, 0));
+      this.camera.position.lerp(target, 1 - Math.exp(-24 * dt));
+      const lookAt = target.clone().addScaledVector(fwd, 26);
+      this.camera.lookAt(lookAt);
+      this.camera.fov = lerp(this.camera.fov, 70 + speedN * 16, 1 - Math.exp(-6 * dt));
+      this.camera.updateProjectionMatrix();
+      this._applyShake(dt, p, speedN, 0.4);
+      return;
+    }
+
+    if (this.mode === 'cinematic') {
+      this.orbitAngle += dt * 0.18;
+      const r = 11 + Math.sin(this.time * 0.3) * 2;
+      const target = p.pos.clone().add(new THREE.Vector3(
+        Math.cos(this.orbitAngle) * r, 2.6 + Math.sin(this.time * 0.4) * 0.8, Math.sin(this.orbitAngle) * r));
+      this.camera.position.lerp(target, 1 - Math.exp(-3 * dt));
+      this.camera.lookAt(p.pos.clone().add(new THREE.Vector3(0, 0.9, 0)));
+      this.camera.fov = lerp(this.camera.fov, 42, 1 - Math.exp(-2 * dt));
+      this.camera.updateProjectionMatrix();
+      return;
+    }
+
+    if (this.mode === 'flyby') {
+      // slow drift past the car for menus
+      this.orbitAngle += dt * 0.12;
+      const r = 16;
+      this.camera.position.set(
+        p.pos.x + Math.cos(this.orbitAngle) * r,
+        p.pos.y + 3.2 + Math.sin(this.time * 0.25) * 0.6,
+        p.pos.z + Math.sin(this.orbitAngle) * r);
+      this.camera.lookAt(p.pos.clone().add(new THREE.Vector3(0, 0.8, 0)));
+      this.camera.fov = 45;
+      this.camera.updateProjectionMatrix();
+      return;
+    }
+
+    // ---- chase
+    const ab = this.aspectBoost || 0;
+    const dist = (7.2 + speedN * 1.5) * (1 + ab * 0.20);
+    const height = (2.20 + speedN * 0.35) * (1 + ab * 0.20);
+    // Spring the offset in the car's own frame, not the world position. A
+    // world-space spring tracking a target moving at v settles v*2z/w behind it:
+    // at 45 m/s that was 19 m, which dropped the camera inside the cars behind.
+    const stiffness = 42, damping = 12.5;
+    [this.off.x, this.offVel.x] = springStep(this.off.x, this.offVel.x, -trailDir.x * dist, stiffness, damping, dt);
+    [this.off.y, this.offVel.y] = springStep(this.off.y, this.offVel.y, height, stiffness * 0.9, damping, dt);
+    [this.off.z, this.offVel.z] = springStep(this.off.z, this.offVel.z, -trailDir.z * dist, stiffness, damping, dt);
+    this.pos.set(p.pos.x + this.off.x, p.pos.y + this.off.y, p.pos.z + this.off.z);
+    // keep the camera above the ground
+    // the terrain mesh is sampled coarsely, so the analytic height can sit below
+    // the rendered surface between vertices; keep a generous margin or the camera
+    // ends up inside a hillside when the car runs wide
+    const groundHere = this.track.groundHeight(this.pos.x, this.pos.z);
+    if (this.pos.y < groundHere + 1.8) this.pos.y = groundHere + 1.8;
+
+    // look target: ahead of the car, sprung in the car frame so it swings into
+    // corners without falling behind at speed
+    const ls = 26, ld = 11;
+    [this.lookOff.x, this.lookOffVel.x] = springStep(this.lookOff.x, this.lookOffVel.x, fwd.x * (9 + speedN * 7), ls, ld, dt);
+    [this.lookOff.y, this.lookOffVel.y] = springStep(this.lookOff.y, this.lookOffVel.y, 1.15, ls, ld, dt);
+    [this.lookOff.z, this.lookOffVel.z] = springStep(this.lookOff.z, this.lookOffVel.z, fwd.z * (9 + speedN * 7), ls, ld, dt);
+    this.look.set(p.pos.x + this.lookOff.x, p.pos.y + this.lookOff.y, p.pos.z + this.lookOff.z);
+
+    this.camera.position.copy(this.pos);
+    this.camera.lookAt(this.look);
+    // bank the horizon slightly with lateral load
+    this.roll = damp(this.roll, -p.lateralG * 0.030 - p.yawRate * 0.05, 5, dt);
+    this.camera.rotateZ(this.roll);
+
+    // FOV: speed + a kick on throttle
+    const targetFov = (58 + speedN * 18 + (p.throttle > 0.5 ? 2.5 : 0)) * (1 + ab * 0.10);
+    this.fov = damp(this.fov, targetFov, 3.5, dt);
+    this.camera.fov = this.fov;
+    this.camera.updateProjectionMatrix();
+
+    this._applyShake(dt, p, speedN, 1);
+  }
+
+  _applyShake(dt, p, speedN, mul) {
+    const kerb = p.onKerb ? 0.55 : 0;
+    const bump = p.airborne ? 0 : 0;
+    const collide = p.collisionImpulse || 0;
+    const target = (speedN * speedN * 0.35 + kerb + bump + collide * 1.6) * mul;
+    this.shake = damp(this.shake, target, 12, dt);
+    p.collisionImpulse *= Math.exp(-8 * dt);
+    const s = this.shake;
+    if (s > 0.001) {
+      const t = this.time * 42;
+      this.camera.position.x += Math.sin(t * 1.7) * 0.045 * s;
+      this.camera.position.y += Math.sin(t * 2.3 + 1.3) * 0.045 * s;
+      this.camera.position.z += Math.sin(t * 1.1 + 2.7) * 0.03 * s;
+      this.camera.rotateZ(Math.sin(t * 1.9) * 0.006 * s);
+    }
+  }
+}

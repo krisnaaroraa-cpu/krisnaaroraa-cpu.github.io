@@ -857,3 +857,109 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
 @media (max-width:520px){
   .cinema-frame.portrait{max-width:min(100%,380px)}
 }
+
+/* the header is fixed, so anything scrolled to must start below it:
+   an anchor jump or a scrollIntoView should never land a card under the nav */
+section[id], #grid, #logDays, #filters { scroll-margin-top: 74px; }
+@media (max-width:520px){ section[id], #grid, #logDays, #filters { scroll-margin-top: 66px; } }
+
+/* ── THE OPENING ──────────────────────────────────────────────
+   A three-level cut game that gates the portfolio. The playhead
+   runs the track; stop it inside the lit range and the site opens
+   a level at a time. Returning visitors are not asked twice. */
+body.is-gated{overflow:hidden}
+body.is-gated .nav,body.is-gated .foot,body.is-gated .transport{visibility:hidden}
+body.is-gated main>[data-gate]{display:none}
+.gate{
+  position:fixed;inset:0;z-index:120;display:grid;place-items:center;
+  background:var(--bg);padding:clamp(20px,5vw,48px);
+  transition:opacity .5s var(--ease);
+}
+.gate[hidden]{display:none}
+.gate::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(244,240,232,.05) 1px,transparent 1px);
+  background-size:3px 3px;
+}
+.gate-in{position:relative;z-index:1;width:min(760px,100%)}
+.gate-slate{margin:0 0 18px}
+.gate-t{
+  font-family:var(--serif);font-weight:400;margin:0;
+  font-size:clamp(38px,7.4vw,84px);line-height:.94;letter-spacing:-.03em;
+}
+.gate-t em{font-style:italic;color:var(--amber)}
+.gate-p{
+  margin:18px 0 0;max-width:44ch;font-size:clamp(14px,1.5vw,17px);line-height:1.6;
+  color:rgba(244,240,232,.72);
+}
+.gate-track{
+  position:relative;margin:clamp(22px,4vh,38px) 0 0;height:clamp(76px,12vh,104px);
+  border:1px solid var(--line);background:#0a0a0d;overflow:hidden;cursor:pointer;
+  touch-action:manipulation;
+}
+.gate-range{
+  position:absolute;top:0;bottom:0;background:rgba(255,179,71,.16);
+  border-left:1px solid rgba(255,179,71,.75);border-right:1px solid rgba(255,179,71,.75);
+}
+.gate-head{
+  position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);
+  box-shadow:0 0 18px rgba(244,240,232,.55);transform:translateX(-1px);
+}
+.gate-head::before{
+  content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);
+  border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--ink);
+}
+.gate-flash{
+  position:absolute;inset:0;background:rgba(255,179,71,.22);opacity:0;transition:opacity .18s ease;
+}
+.gate-flash.on{opacity:1}
+.gate-row{
+  display:flex;align-items:center;gap:clamp(14px,3vw,28px);flex-wrap:wrap;
+  margin:clamp(18px,3vh,26px) 0 0;
+}
+.gate-btn{
+  font-family:var(--mono);font-size:12px;letter-spacing:.28em;text-transform:uppercase;
+  color:#0a0a0d;background:var(--amber);border:1px solid var(--amber);
+  padding:16px 34px;cursor:pointer;transition:transform .12s ease,background .2s ease;
+}
+.gate-btn:hover{background:var(--ink);color:#0a0a0d}
+.gate-btn:active{transform:translateY(1px)}
+.gate-btn.open{background:var(--ink)}
+.gate-meta{
+  margin:0;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:rgba(244,240,232,.45);
+}
+.gate-keys{
+  margin:14px 0 0;font-family:var(--mono);font-size:9px;letter-spacing:.18em;
+  text-transform:uppercase;color:rgba(244,240,232,.3);
+}
+.gate-skipwrap{margin:clamp(20px,4vh,34px) 0 0}
+.gate-skip{
+  background:none;border:0;padding:0;cursor:pointer;
+  font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+  color:rgba(244,240,232,.34);border-bottom:1px solid rgba(244,240,232,.18);
+}
+.gate-skip:hover{color:var(--amber);border-bottom-color:var(--amber)}
+.gate-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.gate.gate-peek{opacity:.22;transition:opacity .26s ease}
+/* on a clear, the panel steps back to show what is underneath: the text goes with it,
+   so the site never shows through the gate's own type */
+.gate .gate-in{transition:opacity .22s ease}
+.gate.gate-peek .gate-in{opacity:0}
+.gate.gate-miss .gate-track{animation:gateShake .34s ease}
+.gate.gate-miss .gate-head{background:#e0574f;box-shadow:0 0 18px rgba(224,87,79,.6)}
+.gate.gate-lifting{opacity:0;transition:opacity .85s var(--ease)}
+@keyframes gateShake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}
+  45%{transform:translateX(5px)}
+  70%{transform:translateX(-3px)}
+}
+@media (max-width:520px){
+  .gate-btn{width:100%;justify-content:center;text-align:center}
+  .gate-row{gap:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .gate.gate-miss .gate-track{animation:none}
+  .gate.gate-peek{opacity:.45}
+}
