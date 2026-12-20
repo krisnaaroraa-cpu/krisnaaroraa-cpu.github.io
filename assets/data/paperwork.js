@@ -1,5 +1,5 @@
 window.PAPERWORK = {
-  "standfirst": "Twenty-three short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Twenty-four short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -391,6 +391,23 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/murmur.mp4",
       "blurb": "Ninety-two birds, one shape, and no one leading it.",
       "note": "built from scratch in Python/PIL, no stock, no footage. Every bird is a folded paper cutout with its own flap rate and its own place in the band, so the shape of the flock comes out of ninety-two separate decisions rather than a path."
+    },
+    {
+      "slot": 24,
+      "num": 63,
+      "title": "HAUL",
+      "slug": "haul",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "15:54",
+      "dur": "7.00",
+      "mb": "0.80",
+      "poster": "/assets/media/paperwork/haul-poster.jpg",
+      "thumb": "/assets/media/paperwork/haul-296.jpg",
+      "preview": "/assets/media/paperwork/haul-720.mp4",
+      "full": "/assets/media/paperwork/haul.mp4",
+      "blurb": "One man, one rope, and five tugs he does not get back.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. The figure is a cut silhouette with its arms drawn to the hands every frame so the grip always connects, and the rope is drawn in by five tugs that move the body as much as the line."
     }
   ],
   "archive": [
