@@ -24,6 +24,17 @@
   }
   function isWide(p) { return /^(16:9|16:10|3:2|4:3)$/.test(p.ratio || ""); }
 
+  // the day strip and the log draw a poster 66-165 px wide: the 600 px version
+  // is the same crop, so swap it in and keep the full one only as a fallback
+  function poster600For(o) {
+    if (!o) return null;
+    for (var i = 0; i < PIECES.length; i++) {
+      var p = PIECES[i];
+      if (o.src && p.src === o.src) return p.poster600 || null;
+      if (o.poster && p.poster === o.poster) return p.poster600 || null;
+    }
+    return null;
+  }
   function mediaFor(p, opts) {
     opts = opts || {};
     var node;
@@ -61,7 +72,7 @@
 
       var wide = isWide(p);
       var box = el("div", "scene-media" + (wide ? "" : " tall"));
-      box.appendChild(mediaFor(p, { muted: true, poster: p.poster600 || p.poster }));
+      box.appendChild(mediaFor(p, { muted: true, poster: p.poster600 || p.poster || (p.kind === "video" ? null : p.thumb) }));
       var tag = /spec ad/i.test(p.note || "") ? "SPEC AD"
               : /stock/i.test(p.note || "") ? "STOCK FOOTAGE" : "";
       if (tag) box.appendChild(el("span", "tagline-tag", tag));
@@ -499,7 +510,7 @@
         b.setAttribute("aria-label", e.hasPiece ? ("Day " + e.day + ", " + prettyDate(e.date) + ": " + e.title) : ("Day " + e.day + ", " + prettyDate(e.date) + ": nothing posted"));
         if (e.hasPiece && e.poster) {
           var im2 = document.createElement("img");
-          im2.src = e.poster; im2.alt = ""; im2.loading = "lazy";
+          im2.src = poster600For(e) || e.poster; im2.alt = ""; im2.loading = "lazy";
           b.appendChild(im2);
         }
         var lab = document.createElement("span");
@@ -576,7 +587,7 @@
           var rp = e.ratio.split(":");
           thumb.style.aspectRatio = rp[0] + " / " + rp[1];
         }
-        if (e.poster) { var im = document.createElement("img"); im.src = e.poster; im.alt = ""; im.loading = "lazy"; thumb.appendChild(im); }
+        if (e.poster) { var im = document.createElement("img"); im.src = poster600For(e) || e.poster; im.alt = ""; im.loading = "lazy"; thumb.appendChild(im); }
         card.appendChild(thumb);
         var t = document.createElement("h3");
         t.className = "log-t";
