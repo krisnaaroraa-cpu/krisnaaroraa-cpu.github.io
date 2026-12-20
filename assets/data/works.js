@@ -286,4 +286,29 @@ window.WORKS = {
     "armillary": "/assets/media/armillary-600.jpg",
   };
   (window.WORKS.pieces || []).forEach(function (p) { if (THUMBS[p.id]) p.thumb = THUMBS[p.id]; });
+
+// poster-sized versions for the blocks that draw a piece large: same crop, 600 px wide
+(function () {
+  var P600 = {
+    "whole-symphony": "/assets/media/whole-symphony-poster-600.jpg",
+    "perfect-ten": "/assets/media/perfect-ten-poster-600.jpg",
+    "high-volume": "/assets/media/high-volume-poster-600.jpg",
+    "apex": "/assets/media/apex-poster-600.jpg",
+    "one-more-hour": "/assets/media/one-more-hour-poster-600.jpg",
+    "air-support": "/assets/media/air-support-poster-600.jpg",
+    "kadak": "/assets/media/kadak-poster-600.jpg",
+    "signal-loss": "/assets/media/signal-loss-poster-600.jpg",
+    "one-job": "/assets/media/one-job-poster-600.jpg",
+    "cut-clean": "/assets/media/cut-clean-poster-600.jpg",
+    "roblox": "/assets/media/roblox-poster-600.jpg",
+    "armillary-teaser": "/assets/media/armillary-teaser-poster-600.jpg",
+    "web-lohavira": "/assets/media/web-lohavira-600.jpg",
+    "web-bhunno": "/assets/media/web-bhunno-600.jpg",
+    "web-aalind": "/assets/media/web-aalind-600.jpg",
+    "web-chhaon": "/assets/media/web-chhaon-600.jpg",
+    "web-shwetdant": "/assets/media/web-shwetdant-600.jpg",
+    "web-shikshavira": "/assets/media/web-shikshavira-600.jpg",
+  };
+  (window.WORKS.pieces || []).forEach(function (p) { if (P600[p.id]) p.poster600 = P600[p.id]; });
+})();
 })();

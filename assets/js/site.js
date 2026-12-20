@@ -61,7 +61,7 @@
 
       var wide = isWide(p);
       var box = el("div", "scene-media" + (wide ? "" : " tall"));
-      box.appendChild(mediaFor(p, { muted: true }));
+      box.appendChild(mediaFor(p, { muted: true, poster: p.poster600 || p.poster }));
       var tag = /spec ad/i.test(p.note || "") ? "SPEC AD"
               : /stock/i.test(p.note || "") ? "STOCK FOOTAGE" : "";
       if (tag) box.appendChild(el("span", "tagline-tag", tag));
@@ -128,7 +128,7 @@
       chrome.appendChild(el("span", "url", "krisnaaroraa-cpu.github.io/" + (p.href || "")));
       a.appendChild(chrome);
       var im = document.createElement("img");
-      im.src = p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
+      im.src = p.thumb || p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
       a.appendChild(im);
       var b = el("div", "webtile-body");
       var l = el("div");
@@ -449,7 +449,9 @@
         var webSrc = String(d.src || "").replace(/\.mp4$/, "-web.mp4");
         v.src = webSrc || d.src;
         v.onerror = function () { if (String(v.src).indexOf("-web.mp4") !== -1) v.src = d.src; };
-        v.poster = d.poster || ""; v.muted = true; v.loop = true;
+        var p600 = null;
+        for (var pi = 0; pi < PIECES.length; pi++) { if (PIECES[pi].src === d.src && PIECES[pi].poster600) { p600 = PIECES[pi].poster600; break; } }
+        v.poster = p600 || d.poster || ""; v.muted = true; v.loop = true;
         v.playsInline = true; v.autoplay = true; v.preload = "auto";
         v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
         frontMedia.appendChild(v);
