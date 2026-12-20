@@ -9,7 +9,7 @@ window.WORKS = {
   reel: {
     src: "assets/media/reel.mp4",
     poster: "assets/media/reel-poster.jpg",
-    meta: "REEL 2026 · 0:18 · CUT FROM THE PIECES BELOW"
+    meta: "REEL 2026 · 0:45 · CUT FROM THE PIECES BELOW"
   },
   pieces: [
     {
