@@ -1,6 +1,6 @@
 /* PAPERWORK — series and archive. Built from series.txt and archive.txt, verbatim. */
 window.PAPERWORK = {
-  "standfirst": "Fifteen short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Eighteen short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -256,6 +256,57 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/seal.mp4",
       "blurb": "A brass stamp comes down on a blob of wax, the wax gives under it, and the stamp lifts to leave a seal pressed across the fold of a letter.",
       "note": "built from scratch in Python/PIL, no stock, no footage. The wax is drawn as a soft body that deforms under the die, the stamp is a paper-and-metal cutout, the press is synthesised."
+    },
+    {
+      "slot": 16,
+      "num": 55,
+      "title": "STAIRWELL",
+      "slug": "stairwell",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "14:24",
+      "dur": "7.00",
+      "mb": "6.03",
+      "poster": "/assets/media/paperwork/stairwell-poster.jpg",
+      "thumb": "/assets/media/paperwork/stairwell-296.jpg",
+      "preview": "/assets/media/paperwork/stairwell-720.mp4",
+      "full": "/assets/media/paperwork/stairwell.mp4",
+      "blurb": "A lone figure climbs a paper staircase toward a doorway that is the only light in the shaft, and the wall above him stays empty.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. The stair is one torn sawtooth mass rather than floating planks, the rail sits on the step noses, and the door light is the only source in the frame."
+    },
+    {
+      "slot": 17,
+      "num": 56,
+      "title": "TRIM",
+      "slug": "trim",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "14:22",
+      "dur": "7.00",
+      "mb": "1.29",
+      "poster": "/assets/media/paperwork/trim-poster.jpg",
+      "thumb": "/assets/media/paperwork/trim-296.jpg",
+      "preview": "/assets/media/paperwork/trim-720.mp4",
+      "full": "/assets/media/paperwork/trim.mp4",
+      "blurb": "A blade comes down on a red sheet and opens a cut across it, and the tear runs ahead of the blade the whole way.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. The sheet is one torn paper body, the cut is a real gap with a cream deckle edge, and the blade has a side face so it reads as metal rather than a shape."
+    },
+    {
+      "slot": 18,
+      "num": 57,
+      "title": "SNAP",
+      "slug": "snap",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "14:20",
+      "dur": "7.00",
+      "mb": "7.89",
+      "poster": "/assets/media/paperwork/snap-poster.jpg",
+      "thumb": "/assets/media/paperwork/snap-296.jpg",
+      "preview": "/assets/media/paperwork/snap-720.mp4",
+      "full": "/assets/media/paperwork/snap.mp4",
+      "blurb": "A paper mousetrap goes off. The cheese does not move.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. The kill bar is a steel U on a coiled spring, the catch is a brass wire, and the sound is synthesised: room tone, a tension rise with a tick, the snap, a steel ring and a paper rustle."
     }
   ],
   "archive": [
