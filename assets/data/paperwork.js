@@ -1,5 +1,5 @@
 window.PAPERWORK = {
-  "standfirst": "Nineteen short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Twenty short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -323,6 +323,23 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/fountain.mp4",
       "blurb": "One nib, one stroke, and the ink that keeps going after the hand stops.",
       "note": "built from scratch in Python/PIL, no stock, no footage. The nib is a paper-and-metal cutout with a punched breather hole and a real split down to the tip, the ink is one curved stroke with a wet bead at the working end, and the drop falls from the tip when it lifts."
+    },
+    {
+      "slot": 20,
+      "num": 59,
+      "title": "TEAR",
+      "slug": "tear",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "14:39",
+      "dur": "7.00",
+      "mb": "11.90",
+      "poster": "/assets/media/paperwork/tear-poster.jpg",
+      "thumb": "/assets/media/paperwork/tear-296.jpg",
+      "preview": "/assets/media/paperwork/tear-720.mp4",
+      "full": "/assets/media/paperwork/tear.mp4",
+      "blurb": "A rip runs the width of a sheet, and the top half lifts away from what was underneath it.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. The sheet is one torn paper body split along a jagged line, the tear front is a bright fibre edge that travels with the rip, and the halves separate with a cast shadow falling into the gap."
     }
   ],
   "archive": [
