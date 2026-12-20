@@ -1,5 +1,5 @@
 window.PAPERWORK = {
-  "standfirst": "Twenty short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
+  "standfirst": "Twenty-one short pieces, built frame by frame in code. Paper, cut and lit by hand. No footage, no stock, no client material.",
   "series": [
     {
       "slot": 1,
@@ -340,6 +340,23 @@ window.PAPERWORK = {
       "full": "/assets/media/paperwork/tear.mp4",
       "blurb": "A rip runs the width of a sheet, and the top half lifts away from what was underneath it.",
       "note": "built from scratch in Python/PIL, no stock, no footage. The sheet is one torn paper body split along a jagged line, the tear front is a bright fibre edge that travels with the rip, and the halves separate with a cast shadow falling into the gap."
+    },
+    {
+      "slot": 21,
+      "num": 60,
+      "title": "STRIKE",
+      "slug": "strike",
+      "date": "20 December 2026",
+      "dateLabel": "20 Dec 2026",
+      "time": "14:42",
+      "dur": "7.00",
+      "mb": "2.40",
+      "poster": "/assets/media/paperwork/strike-poster.jpg",
+      "thumb": "/assets/media/paperwork/strike-296.jpg",
+      "preview": "/assets/media/paperwork/strike-720.mp4",
+      "full": "/assets/media/paperwork/strike.mp4",
+      "blurb": "A match head drags along the striker, catches, and the room changes colour around it.",
+      "note": "built from scratch in Python/PIL, no stock, no footage. The flame is four torn paper bodies nested and wavering out of step, the light spill is a gradient thrown from the head, and the stick throws its shadow away from the flame as it grows."
     }
   ],
   "archive": [
