@@ -5,7 +5,7 @@
    Nothing else on the site needs touching.
    ───────────────────────────────────────────────────────────── */
 window.WORKS = {
-  updated: "20 December 2026",
+  updated: "18 December 2026",
   reel: {
     src: "assets/media/reel.mp4",
     poster: "assets/media/reel-poster.jpg",
@@ -19,7 +19,18 @@ window.WORKS = {
       blurb: "He sits on the counter doing nothing at all, and then the coil goes orange and the whole body starts to hum. By the time the steam finds the spout he is not a kettle any more, he is an orchestra with a lid.",
       note: "Built from scratch: every frame drawn in Python, no footage of his, nothing from a client, nothing from a campaign. The kettle is a silhouette drawn by hand as one outline, with the lid, handle and spout keyed to it. Bubbles, steam and the water line are drawn, not filmed. Sound is synthesised: room tone, the coil switching on, bubbles coming up to the boil, the lid rattling, the whistle into steam. Nothing here is measured or filmed, it is all built.",
       tools: ["Python 3", "Pillow", "NumPy", "FFmpeg"],
-      queued: "2026-12-20"
+      queued: "2026-12-20",
+      cardPoster: "assets/media/whole-symphony-card.jpg"
+    },
+    {
+      id: "perfect-ten", title: "A Perfect Ten", category: "motion", kind: "video",
+      src: "assets/media/perfect-ten.mp4", poster: "assets/media/perfect-ten-poster.jpg", ratio: "9:16",
+      meta: "Motion · built in code · 0:20 · vertical · sound",
+      blurb: "A penguin commits to the dive of its life, and two seals hold up the scores. Paper ice, paper water, paper judges.",
+      note: "Original build in code: Python and Pillow paper cut-outs with synthesised audio. Nothing stock and nothing from the Drive; the Drive clip was a design reference only.",
+      tools: ["Python", "Pillow", "FFmpeg"],
+      queued: "2027-01-08",
+      cardPoster: "assets/media/perfect-ten-card.jpg"
     },
     {
       id: "high-volume", title: "High Volume", category: "edit", kind: "video",
@@ -28,15 +39,8 @@ window.WORKS = {
       blurb: "His lyric cut with word-by-word captions over Donn Perignon footage.",
       note: "Edit, captions and type by Raaghav Arora, cut in Python and FFmpeg. The footage belongs to Donn Perignon. Re-presented at true size from a 576x1024 render, so the picture is upscaled rather than native 1080 detail.",
       tools: ["Python", "FFmpeg"],
-      queued: "2026-12-19"
-    },
-    {
-      id: "perfect-ten", title: "A Perfect Ten", category: "motion", kind: "video",
-      src: "assets/media/perfect-ten.mp4", poster: "assets/media/perfect-ten-poster.jpg", ratio: "9:16",
-      meta: "1080x1920 · 20.0 s · vertical 9:16 · 30 fps · 2.5 MB · audio included",
-      blurb: "A penguin commits to the dive of its life, and two seals hold up the scores. Paper ice, paper water, paper judges.",
-      note: "All art and sound are an original build made in code (Python/Pillow paper cut-outs, synthesised audio). No stock or client footage, nothing from the Drive. The reference was a Drive clip used as a design reference only; nothing from it appears. The animals are illustrative characters, not measured figures.",
-      tools: ["Python 3", "Pillow", "FFmpeg"]
+      queued: "2026-12-19",
+      cardPoster: "assets/media/high-volume-card.jpg"
     },
     {
       id: "apex", title: "Apex", category: "logo", kind: "video",
@@ -54,7 +58,8 @@ window.WORKS = {
       blurb: "The room gives up on the day and the only thing still working is one small flame. It leans, it steadies, and it keeps the hour for itself.",
       note: "Built from scratch: every frame drawn in Python, nothing of his, no client or campaign material. The candle, wick, flame and saucer are drawn shapes on paper texture; the light on the wall is a drawn glow, not a real light. Sound is synthesised: a quiet dark room, a match scrape and flare, the wick catching, the flame breathing, a low warm chord underneath. Nothing measured or filmed.",
       tools: ["Python 3", "Pillow", "NumPy", "FFmpeg"],
-      queued: "2027-01-06"
+      queued: "2027-01-06",
+      cardPoster: "assets/media/one-more-hour-card.jpg"
     },
     {
       id: "air-support", title: "Air Support", category: "motion", kind: "video",
@@ -63,7 +68,8 @@ window.WORKS = {
       blurb: "He sits on the desk all afternoon with his blades folded, doing nothing but holding the light. One click and he becomes the only thing in the room that is actually working.",
       note: "Built from scratch: every frame drawn in Python, nothing of his, no client or campaign material. The fan is a silhouette drawn by hand (cage, blades, foot), the face is on the hub. Blades are drawn at successive angles so the turn reads as paper motion, not a filmed fan. Sound is synthesised: room tone, the switch clicking twice, a motor climbing in pitch, air through the cage, the cage shivering when the head swings. Nothing measured or filmed, it is all built.",
       tools: ["Python 3", "Pillow", "NumPy", "FFmpeg"],
-      queued: "2027-01-05"
+      queued: "2027-01-05",
+      cardPoster: "assets/media/air-support-card.jpg"
     },
     {
       id: "kadak", title: "Kadak (spec ad)", category: "edit", kind: "video",
@@ -71,7 +77,8 @@ window.WORKS = {
       ratio: "9:16", tools: ["Python", "ffmpeg"],
       meta: "Spec ad · invented brand · 0:21 · vertical",
       blurb: "A 21-second spec ad for an espresso bar that does not exist: pour, pull and beans cut to a hard beat, kinetic captions, warm filmic grade, original score and sound design. Made as a sample, not for a client.",
-      note: "Kadak is an invented brand made up for this sample, not a client. Footage is free-licence stock; the cut, captions, grade, transitions and all sound are mine."
+      note: "Kadak is an invented brand made up for this sample, not a client. Footage is free-licence stock; the cut, captions, grade, transitions and all sound are mine.",
+      cardPoster: "assets/media/kadak-card.jpg"
     },
     {
       id: "signal-loss", title: "Signal Loss", category: "motion", kind: "video",
@@ -79,7 +86,8 @@ window.WORKS = {
       ratio: "9:16", featured: true,
       meta: "Motion design · instrument study · 0:20 · vertical",
       blurb: "A sonar study. Concentric range rings and a sweep, with the readouts a machine would show while it loses a lock: frame, depth, loss, all ticking under the type. Single words land on the beat until the end card.",
-      note: "Original build, not client work: the corridor, the ring tunnel, the grid floor, the fog, the dust, the type stack and the signal equaliser were all generated in code, one frame at a time, and the 128 bpm score was synthesised from oscillators and noise rather than sampled. The only third-party elements are two open-licence typefaces, Anton and JetBrains Mono. No stock footage, no third-party models, no downloaded textures, no HDRI."
+      note: "Original build, not client work: the corridor, the ring tunnel, the grid floor, the fog, the dust, the type stack and the signal equaliser were all generated in code, one frame at a time, and the 128 bpm score was synthesised from oscillators and noise rather than sampled. The only third-party elements are two open-licence typefaces, Anton and JetBrains Mono. No stock footage, no third-party models, no downloaded textures, no HDRI.",
+      cardPoster: "assets/media/signal-loss-card.jpg"
     },
     {
       id: "one-job", title: "One Job", category: "motion", kind: "video",
@@ -87,7 +95,8 @@ window.WORKS = {
       ratio: "9:16", featured: true,
       meta: "Motion · paper collage · 0:24 · vertical · sound",
       blurb: "A clockmaker's cicada gets the one gear it was missing, and its wings open on the new tick. Paper cut-outs, brass and bench dust, built frame by frame.",
-      note: "Original build, not client work: the paper cut-outs, the bench, the lamp, the cicada, the gears and the wings were all generated in code, with synthesised sound. No stock footage, no third-party assets, no scanned textures."
+      note: "Original build, not client work: the paper cut-outs, the bench, the lamp, the cicada, the gears and the wings were all generated in code, with synthesised sound. No stock footage, no third-party assets, no scanned textures.",
+      cardPoster: "assets/media/one-job-card.jpg"
     },
     {
       id: "cut-clean", title: "Cut Clean", category: "motion", kind: "video",
@@ -95,7 +104,8 @@ window.WORKS = {
       ratio: "9:16",
       meta: "Motion · paper collage · 0:22 · vertical · sound",
       blurb: "A bar of lavender soap loses its plain face to a knife, and the shavings fall as a carved scallop opens. Paper cut-outs on a work bench, built frame by frame.",
-      note: "Original build, not client work: every element, the slab, the bar, the knife, the hand, the shavings and the carved scallop, was generated in code, and the sound is synthesised rather than recorded. The reference was one of his own Drive clips, used as a design reference only, and nothing from it appears. No stock footage, no third-party assets."
+      note: "Original build, not client work: every element, the slab, the bar, the knife, the hand, the shavings and the carved scallop, was generated in code, and the sound is synthesised rather than recorded. The reference was one of his own Drive clips, used as a design reference only, and nothing from it appears. No stock footage, no third-party assets.",
+      cardPoster: "assets/media/cut-clean-card.jpg"
     },
     {
       id: "kadak-bottle", title: "Kadak Bottle", category: "3d", kind: "image",
@@ -116,7 +126,8 @@ window.WORKS = {
       breakdown: {
         type: "strip", src: "assets/media/strip-roblox.jpg",
         caption: "Six frames from the cut: hook, caption hit, punch-in, payoff."
-      }
+      },
+      cardPoster: "assets/media/roblox-card.jpg"
     },
     {
       id: "windmill", title: "Windmill River", category: "3d", kind: "image",
@@ -221,6 +232,14 @@ window.WORKS = {
       meta: "Demo website · car & two-wheeler detailing · Kanpur",
       blurb: "A detailing site with an interactive paint comparison, priced packages and a vehicle enquiry form, built to sell a premium service in one scroll.",
       note: "Demo site, not client work. Chhaon is an invented brand; the forms are mock-ups and do not send or book anything."
+    },
+    {
+      id: "web-shwetdant", title: "Shwetdant", category: "web", kind: "site",
+      href: "web/shwetdant/", poster: "assets/media/web-shwetdant.jpg", ratio: "16:9",
+      meta: "Web · dental studio · single file, no framework",
+      blurb: "A dental studio site built around the two things patients actually want answered: will it hurt, and what will it cost. Prices on the page, four steps of a visit, and a list of what the practice does not do.",
+      note: "Original build: designed and coded by Raaghav Arora for this portfolio. Invented brand for a demo; no client, no brief, no campaign. Stock photographs from Pexels, licensed for reuse, inlined as base64 and labelled as stock on the page.",
+      tools: ["HTML", "CSS", "Python", "Pillow"]
     },
     {
       id: "web-shikshavira", title: "Shikshavira", category: "web", kind: "site",

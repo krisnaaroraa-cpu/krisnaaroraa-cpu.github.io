@@ -13,7 +13,8 @@
    "src": "assets/media/kadak.mp4",
    "href": null,
    "ratio": "9:16",
-   "meta": "Spec ad \u00b7 invented brand \u00b7 0:21 \u00b7 vertical"
+   "meta": "Spec ad · invented brand · 0:21 · vertical",
+   "count": 1
   },
   {
    "date": "2026-12-19",
@@ -26,7 +27,8 @@
    "src": "assets/media/high-volume.mp4",
    "href": null,
    "ratio": "9:16",
-   "meta": "Lyric cut \u00b7 word-by-word captions \u00b7 0:12 \u00b7 vertical"
+   "meta": "Lyric cut · word-by-word captions · 0:12 · vertical",
+   "count": 1
   },
   {
    "date": "2026-12-20",
@@ -39,15 +41,34 @@
    "src": "assets/media/whole-symphony.mp4",
    "href": null,
    "ratio": "9:16",
-   "meta": "Motion \u00b7 built in code \u00b7 0:20 \u00b7 vertical \u00b7 sound"
+   "meta": "Motion · built in code · 0:20 · vertical · sound",
+   "count": 16,
+   "titles": [
+    "FIREFLIES",
+    "INSTANT",
+    "ONEMOREGO",
+    "PASSINGTHROUGH",
+    "OFFCUT",
+    "SPLICE",
+    "ONE MORE TAKE",
+    "METRONOME",
+    "SKIP",
+    "REDACTION",
+    "Whole Symphony",
+    "SEAL",
+    "LONG SHADOW",
+    "LAST TRAIN",
+    "SOMEWHERE",
+    "GIANT"
+   ]
   }
  ],
- "posted": 3,
+ "posted": 18,
  "span": 3,
  "gaps": 0,
  "counts": {
   "edit": 2,
-  "motion": 1
+  "motion": 16
  },
- "generated": "2026-12-20T08:08:49"
+ "generated": "2026-12-20T11:25:00"
 }

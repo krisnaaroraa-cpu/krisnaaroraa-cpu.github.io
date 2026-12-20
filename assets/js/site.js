@@ -34,7 +34,7 @@
       node.playsInline = true;
       node.setAttribute("playsinline", "");
       node.preload = opts.preload || "none";
-      if (p.poster) node.poster = p.poster;
+      if (opts.poster || p.poster) node.poster = opts.poster || p.poster;
       var s = document.createElement("source");
       s.src = p.src; s.type = "video/mp4";
       node.appendChild(s);
@@ -155,9 +155,15 @@
 
     var thumb = el("div", "thumb");
     thumb.appendChild(el("span", "cat", CAT[p.category] || "Work"));
-    var m = mediaFor(p, { muted: true, preload: "none" });
+    // the grid uses a 4:5 frame cut for the card; the piece keeps its own
+    // poster for the lightbox and the front, so it is never cropped there
+    var m = mediaFor(p, { muted: true, preload: "none", poster: p.cardPoster });
     // a banded piece must be shown whole: cropping it would cut the bands
     if (p.fit === "contain") { m.style.objectFit = "contain"; thumb.classList.add("fit"); }
+    // the 4:5 card crop is centred by default, which cuts subjects that sit off
+    // centre in a 9:16 frame. focus is the vertical position of the crop.
+    if (p.focus) { m.style.objectPosition = "50% " + p.focus; }
+
     thumb.appendChild(m);
     card.appendChild(thumb);
 
@@ -255,7 +261,23 @@
     var idx = window.__log;
     if (idx && idx.days) {
       idx.days.slice().reverse().forEach(function (e) {
-        if (e.hasPiece) out.push({ date: e.date, title: e.title, poster: e.poster, day: e.day, meta: e.meta });
+        if (!e.hasPiece) return;
+        if (e.pieces && e.pieces.length > 1) {
+          // a day that holds more than one piece: each piece is a take of its own
+          e.pieces.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }).forEach(function (q) {
+            out.push({
+              date: e.date, day: e.day, title: q.title, poster: q.poster, meta: q.meta,
+              piece: {
+                id: "day-" + e.date + "-" + String(q.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+                title: q.title, category: q.category || e.category, kind: q.kind || "video",
+                src: q.src, poster: q.poster, ratio: q.ratio || e.ratio, meta: q.meta,
+                blurb: q.blurb, note: q.note, tools: q.tools
+              }
+            });
+          });
+        } else {
+          out.push({ date: e.date, title: e.title, poster: e.poster, day: e.day, meta: e.meta });
+        }
       });
     }
     var dated = {};
@@ -533,7 +555,8 @@
       card.setAttribute("data-date", e.date);
       var n = document.createElement("p");
       n.className = "log-n";
-      n.textContent = "DAY " + String(e.day).padStart(2, "0") + " · " + prettyDate(e.date);
+      n.textContent = "DAY " + String(e.day).padStart(2, "0") + " · " + prettyDate(e.date) +
+        (e.count > 1 ? " · " + e.count + " PIECES" : "");
       card.appendChild(n);
       if (e.hasPiece) {
         card.setAttribute("role", "button");
@@ -555,6 +578,12 @@
         m.className = "log-m";
         m.textContent = e.meta || "";
         card.appendChild(m);
+        if (e.count > 1 && e.titles && e.titles.length) {
+          var more = document.createElement("p");
+          more.className = "log-more";
+          more.textContent = "Also that day: " + e.titles.filter(function (t) { return t !== e.title; }).join(" · ");
+          card.appendChild(more);
+        }
         var open = function () {
           fetch("days/" + e.date + ".json", { cache: "no-store" })
             .then(function (r) { if (!r.ok) throw new Error("gone"); return r.json(); })

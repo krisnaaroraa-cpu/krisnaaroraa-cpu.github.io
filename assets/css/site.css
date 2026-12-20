@@ -409,7 +409,7 @@ button{font:inherit;color:inherit}
   .ov-inner{padding-bottom:clamp(24px,4vh,38px)}
   .title{text-shadow:0 10px 40px rgba(0,0,0,.7)}
 
-  .nav-links a:nth-child(2),.nav-links a:nth-child(3),.nav-links a:nth-child(4){display:none}
+  .nav-links a.sm-hide{display:none}
   .webstrip{grid-template-columns:minmax(0,1fr)}
   .gamecard{grid-template-columns:minmax(0,1fr)}
   .scene-media.tall video,.scene-media.tall img{height:min(64vh,560px)}
@@ -753,3 +753,98 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
 .cred-open{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,240,232,.8);margin-top:4px}
 .cred-empty{opacity:.45;border-style:dashed;pointer-events:none}
 @media (max-width:720px){.cred-list{grid-template-columns:1fr}}
+
+/* ── PAPERWORK ───────────────────────────────────────────────
+   The series page. Fifteen pieces as a sequence, not a grid:
+   poster first, the loop plays only while it is on screen, and
+   the full file opens on click. Nothing is cropped. */
+.pw-hero{
+  padding:clamp(110px,16vh,190px) var(--pad) clamp(30px,5vh,60px);
+  max-width:1400px;
+}
+.pw-name{
+  font-family:var(--serif);font-weight:400;margin:16px 0 0;
+  font-size:clamp(54px,13.5vw,190px);line-height:.86;letter-spacing:-.035em;
+}
+.pw-stand{
+  max-width:44ch;margin:clamp(22px,3vh,34px) 0 0;
+  font-size:clamp(16px,1.7vw,21px);line-height:1.55;color:rgba(244,240,232,.8);
+}
+.pw-facts{
+  display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:clamp(20px,3vh,30px);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,240,232,.42);
+}
+.pw-facts span{display:inline-flex;align-items:center;gap:8px}
+.pw-facts span::before{content:"";width:5px;height:5px;background:var(--amber);display:inline-block}
+.pw-honest{
+  margin:clamp(20px,3vh,28px) 0 0;max-width:52ch;
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;line-height:1.9;color:rgba(244,240,232,.38);
+}
+.pw-series{
+  padding:clamp(30px,6vh,70px) var(--pad) clamp(40px,8vh,90px);
+  max-width:1400px;display:flex;flex-direction:column;gap:clamp(60px,10vh,130px);
+}
+.pw-item{
+  display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);
+  gap:clamp(24px,4vw,72px);align-items:center;
+}
+.pw-item:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,340px)}
+.pw-item:nth-child(even) .pw-media{order:2}
+.pw-item:nth-child(even) .pw-body{order:1;justify-self:end}
+.pw-media{
+  position:relative;margin:0;width:100%;aspect-ratio:9/16;
+  background:#000;border:1px solid var(--line);overflow:hidden;
+}
+.pw-media video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.pw-media .pw-open{
+  position:absolute;left:10px;bottom:10px;z-index:2;
+  font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--amber);background:rgba(6,6,8,.74);border:1px solid rgba(255,179,71,.45);
+  padding:8px 10px;cursor:pointer;transition:background .2s ease,color .2s ease;
+}
+.pw-media .pw-open:hover{background:var(--amber);color:#0a0a0d}
+.pw-media .pw-play{
+  position:absolute;inset:0;z-index:1;display:grid;place-items:center;
+  background:none;border:0;cursor:pointer;color:rgba(244,240,232,.9);
+}
+.pw-media .pw-play svg{width:46px;height:46px;fill:currentColor;opacity:.9;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+.pw-media .pw-play[hidden]{display:none}
+.pw-body{max-width:56ch}
+.pw-num{font-family:var(--serif);font-size:clamp(30px,3.6vw,52px);line-height:1;color:rgba(244,240,232,.22);margin:0}
+.pw-title{font-family:var(--serif);font-weight:400;margin:6px 0 0;font-size:clamp(30px,4.6vw,62px);line-height:.98;letter-spacing:-.02em}
+.pw-meta{margin:10px 0 0;font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,240,232,.4)}
+.pw-blurb{margin:16px 0 0;font-size:clamp(14px,1.4vw,16px);line-height:1.68;color:rgba(244,240,232,.78)}
+.pw-note{
+  margin:16px 0 0;padding-left:13px;border-left:1px solid rgba(255,179,71,.5);
+  font-size:13px;line-height:1.66;color:rgba(244,240,232,.6);
+}
+.pw-note-h{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin-bottom:5px}
+.pw-archive{padding:clamp(30px,6vh,70px) var(--pad) clamp(60px,10vh,120px);border-top:1px solid var(--line);max-width:1400px}
+.pw-archive-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:clamp(24px,4vh,40px)}
+.pw-archive-head h2{font-family:var(--serif);font-weight:400;margin:8px 0 0;font-size:clamp(28px,4vw,52px);line-height:1;letter-spacing:-.02em}
+.pw-archive-head p{margin:0;max-width:44ch;font-size:14px;line-height:1.65;color:rgba(244,240,232,.55)}
+.pw-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:clamp(12px,1.6vw,20px)}
+.pw-card{margin:0;display:flex;flex-direction:column;border:1px solid var(--line);background:#0a0a0d;overflow:hidden}
+.pw-card img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block}
+.pw-card figcaption{padding:10px 11px 12px;border-top:1px solid var(--line-soft)}
+.pw-card .pw-card-t{font-family:var(--serif);font-size:15px;line-height:1.1;margin:0}
+.pw-card .pw-card-d{font-family:var(--mono);font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,240,232,.4);margin:5px 0 0}
+.pw-card .pw-card-c{margin:7px 0 0;font-size:11.5px;line-height:1.5;color:rgba(244,240,232,.6)}
+.pw-archive-link{margin-top:clamp(26px,4vh,40px);display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}
+@media (max-width:900px){
+  .pw-item,.pw-item:nth-child(even){grid-template-columns:minmax(0,1fr)}
+  .pw-item:nth-child(even) .pw-media{order:0}
+  .pw-item:nth-child(even) .pw-body{order:1;justify-self:start;text-align:left}
+  .pw-item:nth-child(even) .pw-note{border-right:0;border-left:1px solid rgba(255,179,71,.5);padding-left:13px;padding-right:0}
+  .pw-media{max-width:min(100%,340px)}
+}
+@media (max-width:520px){
+  .pw-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pw-card .pw-card-c{display:none}
+}
+
+/* a day that holds more than one piece: the record lists them */
+.log-more{
+  margin:8px 0 0;font-family:var(--mono);font-size:8px;letter-spacing:.1em;line-height:1.8;
+  text-transform:uppercase;color:rgba(244,240,232,.4);
+}
