@@ -6,6 +6,14 @@
   var D = window.PAPERWORK || { series: [], archive: [] };
   var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // the copy and the count come from the data, so they cannot go stale
+  var stand = document.querySelector(".pw-stand");
+  if (stand && D.standfirst) stand.textContent = D.standfirst;
+  var facts = document.querySelectorAll(".pw-facts span");
+  if (facts.length && D.series) facts[0].textContent = D.series.length + " pieces";
+  var seriesEl = document.getElementById("series");
+  if (seriesEl && D.series) seriesEl.setAttribute("aria-label", "The " + D.series.length + " pieces, in order");
+
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
