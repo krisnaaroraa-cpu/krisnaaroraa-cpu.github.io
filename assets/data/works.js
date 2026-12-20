@@ -251,3 +251,39 @@ window.WORKS = {
     }
   ]
 };
+
+// card-sized posters for the grid: 600 px wide, generated from the full poster,
+// so the grid stops pulling a 200 KB image into a 463 px card.
+(function () {
+  var THUMBS = {
+    "whole-symphony": "/assets/media/whole-symphony-card-600.jpg",
+    "perfect-ten": "/assets/media/perfect-ten-card-600.jpg",
+    "high-volume": "/assets/media/high-volume-card-600.jpg",
+    "apex": "/assets/media/apex-poster-600.jpg",
+    "one-more-hour": "/assets/media/one-more-hour-card-600.jpg",
+    "air-support": "/assets/media/air-support-card-600.jpg",
+    "kadak": "/assets/media/kadak-card-600.jpg",
+    "signal-loss": "/assets/media/signal-loss-card-600.jpg",
+    "one-job": "/assets/media/one-job-card-600.jpg",
+    "cut-clean": "/assets/media/cut-clean-card-600.jpg",
+    "roblox": "/assets/media/roblox-card-600.jpg",
+    "armillary-teaser": "/assets/media/armillary-teaser-poster-600.jpg",
+    "web-lohavira": "/assets/media/web-lohavira-600.jpg",
+    "web-bhunno": "/assets/media/web-bhunno-600.jpg",
+    "web-aalind": "/assets/media/web-aalind-600.jpg",
+    "web-chhaon": "/assets/media/web-chhaon-600.jpg",
+    "web-shwetdant": "/assets/media/web-shwetdant-600.jpg",
+    "web-shikshavira": "/assets/media/web-shikshavira-600.jpg",
+    "kadak-bottle": "/assets/media/kadak-bottle-600.jpg",
+    "windmill": "/assets/media/windmill-600.jpg",
+    "speaker": "/assets/media/speaker-600.jpg",
+    "bust": "/assets/media/bust-600.jpg",
+    "props": "/assets/media/props-600.jpg",
+    "interior-living": "/assets/media/interior-000-600.jpg",
+    "interior-bedroom": "/assets/media/interior-001-600.jpg",
+    "interior-kitchen": "/assets/media/interior-002-600.jpg",
+    "interior-lounge": "/assets/media/interior-003-600.jpg",
+    "armillary": "/assets/media/armillary-600.jpg",
+  };
+  (window.WORKS.pieces || []).forEach(function (p) { if (THUMBS[p.id]) p.thumb = THUMBS[p.id]; });
+})();

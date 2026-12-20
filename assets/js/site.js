@@ -40,7 +40,7 @@
       node.appendChild(s);
     } else {
       node = document.createElement("img");
-      node.src = p.poster || p.src;
+      node.src = opts.poster || p.poster || p.src;
       node.alt = p.title;
       node.loading = "lazy";
     }
@@ -157,7 +157,8 @@
     thumb.appendChild(el("span", "cat", CAT[p.category] || "Work"));
     // the grid uses a 4:5 frame cut for the card; the piece keeps its own
     // poster for the lightbox and the front, so it is never cropped there
-    var m = mediaFor(p, { muted: true, preload: "none", poster: p.cardPoster });
+    // the card is drawn small: use the 600 px thumb, then the 4:5 card crop, then the poster
+    var m = mediaFor(p, { muted: true, preload: "none", poster: p.thumb || p.cardPoster || p.poster });
     // a banded piece must be shown whole: cropping it would cut the bands
     if (p.fit === "contain") { m.style.objectFit = "contain"; thumb.classList.add("fit"); }
     // the 4:5 card crop is centred by default, which cuts subjects that sit off
