@@ -84,7 +84,8 @@
     v.setAttribute("preload", "none");
     v.setAttribute("aria-hidden", "true");
     v.tabIndex = -1;
-    v.poster = p.poster;
+    // the tile is drawn small: use the 296 px thumb, fall back to the full poster
+    v.poster = p.thumb || p.poster;
     v.dataset.src = p.preview;
     fig.appendChild(v);
     previews.push(v);
