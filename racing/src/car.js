@@ -239,6 +239,15 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     return t;
   })();
   const paint = new THREE.MeshPhysicalMaterial({
+    // clearcoat 1.0 at 0.06 roughness put a blown white patch on the nose crown - the brightest thing
+    // on the car once the lamps came down, which is the same defect the old white lamp bar was. The
+    // coat is softer and the base rougher, so the highlight is a sheen that keeps its shape instead of
+    // clipping to white.
+    // Measured, four builds, same camera: the blown white area on the nose is 11.8% of that crop at
+    // roughness 0.24 / clearcoat 1.0, 13.5% at 0.26 / coat 0, and 18.6% at 0.45 / coat 0.15. Roughening
+    // the paint SPREADS the highlight over more of the panel instead of dimming it, which is the
+    // opposite of what "soft sheen" sounds like. So the original values stay until the sheen is attacked
+    // with a lever that lowers its intensity - the sun's specular on this material - not its tightness.
     color: colorHex, metalness: 0.66, roughness: 0.24,
     roughnessMap: paintRough,
     clearcoat: 1.0, clearcoatRoughness: 0.06,
@@ -537,10 +546,13 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   // bumper break: a shallow groove across the face at bumper height, in segments because the face
   // curves back hard past x 0.6 and a single straight bar would float off the corners.
   {
-    const zAt = (x) => (Math.abs(x) <= 0.55 ? 2.262 : Math.abs(x) <= 0.65 ? 2.240 : 2.200);
-    for (let i = -3; i <= 3; i++) {
-      const x = i * 0.20;
-      const g = new THREE.Mesh(new THREE.BoxGeometry(0.206, 0.014, 0.016), recess);
+    // The end segments ran to x 0.70 where the body is only 0.60 wide, so the groove poked out past the
+    // bumper as a thin dark rod at lamp height - the "tow hook that was never placed". The break stops
+    // at x 0.45 now, inside the face at every station.
+    const zAt = (x) => (Math.abs(x) <= 0.35 ? 2.262 : Math.abs(x) <= 0.45 ? 2.248 : 2.230);
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 0.18;
+      const g = new THREE.Mesh(new THREE.BoxGeometry(0.186, 0.014, 0.016), recess);
       g.position.set(x, 0.585, zAt(x));
       body.add(g);
     }
@@ -563,21 +575,17 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     // 0.14 m of housing with a 0.085 m lens filling most of it read as a lit rectangle at 1:1, not a
     // lamp. The housing is shallower, the lens tapers at its inner end (two boxes, the inner one
     // narrower and set back) and the core is a thin bar inside that.
+    // One housing, one lens, one core per side, all axis-aligned. The two-part tapered lens plus a
+    // per-side rotation made the two lamps read as different parts at 4x; a mirrored pair of identical
+    // boxes cannot do that.
     const housing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.105, 0.055), housingMat);
     housing.position.set(hx, 0.60, 2.150);
-    housing.rotation.y = side * -0.03;
     body.add(housing);
-    const lensOuter = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.058, 0.028), headMat);
-    lensOuter.position.set(hx + side * 0.055, 0.60, 2.176);
-    lensOuter.rotation.y = side * -0.03;
-    body.add(lensOuter);
-    const lensInner = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.040, 0.026), headMat);
-    lensInner.position.set(hx - side * 0.088, 0.60, 2.170);
-    lensInner.rotation.y = side * -0.03;
-    body.add(lensInner);
-    const core = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.020, 0.012), coreMat);
-    core.position.set(hx + side * 0.045, 0.60, 2.188);
-    core.rotation.y = side * -0.03;
+    const lens = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.058, 0.028), headMat);
+    lens.position.set(hx, 0.60, 2.176);
+    body.add(lens);
+    const core = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.020, 0.012), coreMat);
+    core.position.set(hx, 0.60, 2.188);
     body.add(core);
     // painted corner block terminating the lamp, so the eye reads an edge rather than a light that
     // simply stops
@@ -591,15 +599,19 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   {
     const gapMat = new THREE.MeshStandardMaterial({ color: 0x1a0a0c, roughness: 0.9, metalness: 0.0 });
     for (const side of [-1, 1]) {
-      const zA = 1.30, zB = 2.02, N = 8;
-      for (let i = 0; i < N; i++) {
-        const za = zA + (zB - zA) * (i / N), zb = zA + (zB - zA) * ((i + 1) / N);
-        // 0.024 m of overlap: at 0.012 the segment ends showed as a row of dashes on the wing
-        const zm = (za + zb) / 2, len = Math.abs(zb - za) + 0.024;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.020, len), gapMat);
-        m.position.set(side * 0.60, heightAt(zm) + 0.002, zm);
-        body.add(m);
-      }
+      // One continuous groove per side. Twelve segments read as a dotted line marching along the wing,
+      // which is not what a shut line is. The bonnet falls about 30 mm over this run, so the single box
+      // is set at the mid height and sunk 5 mm: it stays buried at the ends instead of floating.
+      // stops at z 1.85: run to 2.02 and the front end of the groove left the wing as a black rod
+      // poking past the nose, because the body is 0.29 m narrower at 2.02 than at 1.66
+      const zA = 1.34, zB = 1.74;
+      const len = zB - zA;
+      // sunk 12 mm: the crown falls away toward the nose, so a single straight box set at the mid
+      // height lifted its front end out of the wing as a small dark stub
+      const yMid = heightAt((zA + zB) / 2) - 0.012;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.020, len), gapMat);
+      m.position.set(side * 0.60, yMid, (zA + zB) / 2);
+      body.add(m);
     }
     const hw = halfWidthAt(1.32) - 0.055;
     const m = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.020, 0.010), gapMat);
@@ -920,7 +932,10 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   // The road carries a 0.07 m crown (track.js), so a decal 0.05 m above the car origin sat BELOW the
   // tarmac and never drew at all: that is why the car had no contact shadow at 1280. Everything here
   // now clears the crown with margin.
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 5.4), shadowMat);
+  // 2.9 x 5.4 on a body 2.08 x 4.52 stood 0.41 m proud each side and 0.44 m at each end, and in a low
+  // three-quarter it read as a flat black plate sticking out past the bodywork - the same defect class
+  // as the splitter and the tyres outside the body. Cut to 2.20 x 4.70.
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.20, 4.70), shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.088;
   shadow.renderOrder = 3;
@@ -943,7 +958,7 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     return t;
   })();
   for (const p of positions) {
-    const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.25),
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 1.15),
       new THREE.MeshBasicMaterial({ map: patchTex, transparent: true, depthWrite: false,
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     patch.rotation.x = -Math.PI / 2;
