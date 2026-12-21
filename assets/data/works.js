@@ -13,6 +13,15 @@ window.WORKS = {
   },
   pieces: [
     {
+      id: "digital-arrest", title: "Digital Arrest", category: "motion", kind: "video",
+      src: "assets/media/cyber-safe-reel.mp4", poster: "assets/media/cyber-safe-reel-poster.jpg", ratio: "9:16",
+      meta: "Motion · kinetic type and sound design · 1:10 · vertical · sound",
+      blurb: "A video call from an unknown number, a drugs parcel in your name, two lakh demanded on the spot. The reel walks the digital arrest scam, then the four red flags, the facts, and what to do instead.",
+      note: "Made for the I4C / Ministry of Home Affairs Cyber Suraksha Reel Making Competition 2026. Every frame is code-generated motion and every sound is synthesised: no stock footage, no third-party music, no logos. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. The competition result is not out; this is an entry, not client work.",
+      tools: ["Python", "FFmpeg"],
+      queued: "2026-12-21"
+    },
+    {
       id: "gold-or-get-out", title: "Gold Or Get Out?", category: "edit", kind: "video",
       src: "assets/media/gold-or-get-out.mp4", poster: "assets/media/gold-or-get-out-poster.jpg", ratio: "9:16",
       meta: "Hook-first promo cut · 0:12 · vertical",

@@ -75,16 +75,20 @@
    "href": null,
    "ratio": "9:16",
    "meta": "Hook-first promo cut \u00b7 0:12 \u00b7 vertical",
-   "count": 1
+   "count": 2,
+   "titles": [
+    "Gold Or Get Out?",
+    "Digital Arrest"
+   ]
   }
  ],
- "posted": 20,
+ "posted": 21,
  "span": 4,
  "gaps": 0,
  "counts": {
   "edit": 3,
-  "motion": 16,
+  "motion": 17,
   "3d": 1
  },
- "generated": "2026-12-21T07:04:16"
+ "generated": "2026-12-21T09:33:09"
 }
