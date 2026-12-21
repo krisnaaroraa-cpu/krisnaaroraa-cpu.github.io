@@ -13,6 +13,14 @@ window.WORKS = {
   },
   pieces: [
     {
+      id: "spill", title: "SPILL", category: "motion", kind: "video",
+      src: "assets/media/spill.mp4", poster: "assets/media/spill-poster.jpg", ratio: "4:5",
+      meta: "Motion · drawn in code · 5.8 s · 4:5 · sound",
+      blurb: "SPILL, a word that only exists where the light is. Procedural, drawn frame by frame in code; nothing photographed.",
+      note: "Original procedural build, every frame computed in code; no footage, no third-party assets.",
+      queued: "2026-12-21"
+    },
+    {
       id: "digital-arrest", title: "Digital Arrest", category: "motion", kind: "video",
       src: "assets/media/cyber-safe-reel.mp4", poster: "assets/media/cyber-safe-reel-poster.jpg", ratio: "9:16",
       meta: "Motion · kinetic type and sound design · 1:10 · vertical · sound",
