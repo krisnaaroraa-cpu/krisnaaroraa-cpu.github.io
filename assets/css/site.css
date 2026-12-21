@@ -963,3 +963,11 @@ body.is-gated main>[data-gate]{display:none}
   .gate.gate-miss .gate-track{animation:none}
   .gate.gate-peek{opacity:.45}
 }
+
+/* narrow phones: the nav has to hold the brand and every section link without
+   clipping the last one. Measured: at 320 the links overflowed by 27px. */
+@media (max-width:380px){
+  .nav{padding:16px 12px;gap:10px}
+  .nav-links{gap:10px;font-size:9px;letter-spacing:.10em}
+  .brand{font-size:10px;letter-spacing:.16em}
+}
