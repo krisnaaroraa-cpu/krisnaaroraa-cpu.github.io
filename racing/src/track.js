@@ -107,6 +107,24 @@ export class Track {
       for (let i = 0; i < count; i++) py[i] = tmp[i];
     }
 
+    // A kink in the resampled path at 0.97 of the lap reads as a 24 m radius corner between two 100 m bends:
+    // the AI brakes for a corner that is not there and brushes the edge there every lap. Smooth the path
+    // itself, not the curvature - filtering the curvature changed the banking and the AI's targets and the
+    // car stopped completing laps.
+    {
+      const tmpX = f32(count), tmpZ = f32(count);
+      for (let i = 0; i < count; i++) {
+        let ax = 0, az = 0, wsum = 0;
+        for (let d = -4; d <= 4; d++) {
+          const w = Math.exp(-(d * d) / (2 * 1.6 * 1.6));
+          const k = (i + d + count) % count;
+          ax += px[k] * w; az += pz[k] * w; wsum += w;
+        }
+        tmpX[i] = ax / wsum; tmpZ[i] = az / wsum;
+      }
+      for (let i = 0; i < count; i++) { px[i] = tmpX[i]; pz[i] = tmpZ[i]; }
+    }
+
     // tangents and frames
     for (let i = 0; i < count; i++) {
       const a = (i - 1 + count) % count, b = (i + 1) % count;

@@ -103,7 +103,11 @@ export class Post {
     this.composer = new EffectComposer(renderer, rt);
     this.renderPass = new RenderPass(scene, camera);
     this.composer.addPass(this.renderPass);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.22, 0.55, 1.05);
+    // Bloom strength 0.22 at threshold 1.05 lifted distant hills by 43 luminance points - measured by
+    // turning it off at the same frame (far hill 136 -> 93). That lift is the "haze" that washes distant
+    // frames, not the fog (fog off changes nothing) and not the sky haze (0 changes nothing). A weaker,
+    // higher-threshold bloom keeps the sun and the lights blooming without veiling the scenery.
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.10, 0.55, 1.15);
     this.composer.addPass(this.bloom);
     this.final = new ShaderPass(FinalShader);
     this.composer.addPass(this.final);

@@ -810,7 +810,10 @@ class Game {
       speed,
       blur: this.state === 'menu' ? 0.0 : Math.pow(speedN, 2.6) * 0.020,
       aberration: speedN * 0.35,
-      lines: this.state === 'menu' ? 0 : Math.pow(speedN, 3.2) * 0.55,
+      // Speed lines were 0.55. They are drawn as radial streaks from the screen centre, and at that
+      // strength they read as fine white scratches converging on a vanishing point: the "corduroy" on every
+      // hillside, which no material or geometry test could explain because they are a post pass.
+      lines: this.state === 'menu' ? 0 : Math.pow(speedN, 3.2) * 0.06,
       flash: this.flash,
       wet: this.wetness,
       exposure: 1.0,

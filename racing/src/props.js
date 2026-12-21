@@ -228,7 +228,12 @@ export class Props {
     const rnd = mulberry32(99);
     const b = track.bbox;
     const geo = new THREE.DodecahedronGeometry(1, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6d6862, roughness: 0.95, flatShading: true, map: rockTexture() });
+    // The rock colour AND a full-value rock texture multiplied together is the same double-albedo bug as
+    // the road: 0.15 linear times 0.28 linear is 0.042, and a boulder facing away from the sun then renders
+    // as a black hexagonal hole in the hillside. The texture carries the value, so the colour is a neutral
+    // 0.27 linear rather than a second copy of the rock's darkness - white was the first overcorrection and
+    // turned every boulder into a white blob on the grass.
+    const mat = new THREE.MeshStandardMaterial({ color: 0x8f8a82, roughness: 0.95, flatShading: true, map: rockTexture() });
     const count = Math.round(700 * this.density);
     const im = new THREE.InstancedMesh(geo, mat, count);
     im.castShadow = true; im.receiveShadow = true;
