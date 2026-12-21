@@ -19,9 +19,13 @@
     -webkit-text-size-adjust:100%;overscroll-behavior:none}
   #view{position:fixed;inset:0;bottom:var(--bar);overflow-y:auto;-webkit-overflow-scrolling:touch;
     padding:34vh 22px 60vh;scroll-behavior:auto}
-  #text{max-width:960px;margin:0 auto;font-size:clamp(32px,8.6vw,62px);line-height:1.42;
+  #text{max-width:960px;margin:0 auto;font-size:var(--fs,clamp(32px,8.6vw,62px));line-height:1.42;
     letter-spacing:-.01em;font-weight:500;white-space:pre-wrap}
   #text p{margin:0 0 .85em}
+  /* a beam-splitter shows the script back to front, so the text is flipped, not the bar */
+  #text.mirror{transform:scaleX(-1)}
+  #text.flipv{transform:scaleY(-1)}
+  #text.mirror.flipv{transform:scale(-1,-1)}
   #text .lead{color:var(--amber)}
   #editor{position:fixed;inset:0;bottom:var(--bar);display:none;padding:14px;
     background:#0a0a0c;z-index:5}
@@ -46,6 +50,10 @@
   button:active{background:#20202a}
   button.primary{border-color:rgba(255,179,71,.55);color:var(--amber)}
   #speedwrap{grid-column:1 / -1;display:flex;align-items:center;gap:12px;padding:0 4px 2px}
+  #sizewrap{grid-column:1 / -1;display:flex;align-items:center;gap:12px;padding:0 4px 2px}
+  #sizewrap label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+  #sizeval{font-size:11px;letter-spacing:.1em;color:var(--dim);min-width:52px;text-align:right}
+  button.on{border-color:rgba(255,179,71,.75);color:var(--amber);background:rgba(255,179,71,.08)}
   #speedwrap label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
   input[type=range]{flex:1;accent-color:var(--amber);height:34px}
   #speedval{font-size:11px;letter-spacing:.1em;color:var(--dim);min-width:52px;text-align:right}
@@ -67,10 +75,17 @@
     <input id="speed" type="range" min="8" max="140" step="1" value="42">
     <span id="speedval">42</span>
   </div>
+  <div id="sizewrap">
+    <label for="size">Text size</label>
+    <input id="size" type="range" min="24" max="96" step="2" value="44">
+    <span id="sizeval">44</span>
+  </div>
   <button id="start" class="primary" disabled>Start</button>
   <button id="reset">Reset</button>
   <button id="edit">Edit</button>
-  <p id="hint">Tap the words to start or pause. <b>Edit</b> pastes your own script, and it stays after a refresh. <b>Start</b> turns on once there is a script.</p>
+  <button id="mirror" aria-pressed="false">Mirror</button>
+  <button id="flipv" aria-pressed="false">Flip</button>
+  <p id="hint">Tap the words to start or pause. <b>Edit</b> pastes your own script, and it stays after a refresh. <b>Mirror</b> flips the words for beam-splitter glass, <b>Flip</b> turns them upside down, and both survive a refresh.</p>
 </div>
 
 <script>
@@ -86,6 +101,12 @@
   var editBtn = document.getElementById('edit');
   var speed = document.getElementById('speed');
   var speedVal = document.getElementById('speedval');
+
+  var size = document.getElementById('size');
+  var sizeVal = document.getElementById('sizeval');
+  var mirrorBtn = document.getElementById('mirror');
+  var flipBtn = document.getElementById('flipv');
+  var VIEW_KEY = 'raaghav.teleprompter.view.v1';
 
   var KEY = 'raaghav.teleprompter.script.v2';
   var script = DEFAULT_SCRIPT;
@@ -112,6 +133,46 @@
     }
     view.scrollTop = 0;
   }
+
+  // view state: text size and the two flips, remembered like the script is
+  function loadView(){
+    var st = null;
+    try { st = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); } catch(e){}
+    st = st || { size: 44, mirror: false, flipv: false };
+    size.value = st.size;
+    textEl.classList.toggle('mirror', !!st.mirror);
+    textEl.classList.toggle('flipv', !!st.flipv);
+    mirrorBtn.classList.toggle('on', !!st.mirror);
+    flipBtn.classList.toggle('on', !!st.flipv);
+    mirrorBtn.setAttribute('aria-pressed', st.mirror ? 'true' : 'false');
+    flipBtn.setAttribute('aria-pressed', st.flipv ? 'true' : 'false');
+    applySize();
+  }
+  function applySize(){
+    textEl.style.setProperty('--fs', size.value + 'px');
+    sizeVal.textContent = size.value;
+  }
+  function saveView(){
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({
+      size: Number(size.value),
+      mirror: textEl.classList.contains('mirror'),
+      flipv: textEl.classList.contains('flipv')
+    })); } catch(e){}
+  }
+  size.addEventListener('input', function(){ applySize(); saveView(); });
+  mirrorBtn.addEventListener('click', function(){
+    textEl.classList.toggle('mirror');
+    mirrorBtn.classList.toggle('on', textEl.classList.contains('mirror'));
+    mirrorBtn.setAttribute('aria-pressed', textEl.classList.contains('mirror') ? 'true' : 'false');
+    saveView();
+  });
+  flipBtn.addEventListener('click', function(){
+    textEl.classList.toggle('flipv');
+    flipBtn.classList.toggle('on', textEl.classList.contains('flipv'));
+    flipBtn.setAttribute('aria-pressed', textEl.classList.contains('flipv') ? 'true' : 'false');
+    saveView();
+  });
+  loadView();
 
   var playing = false, last = 0, wakeLock = null;
 
