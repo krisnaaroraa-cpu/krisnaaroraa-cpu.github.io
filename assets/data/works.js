@@ -14,6 +14,8 @@ window.WORKS = {
   pieces: [
     {
       id: "digital-arrest", title: "Digital Arrest", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/cyber-safe-reel.mp4",
       added: "2026-12-21",
       src: "assets/media/cyber-safe-reel.mp4", poster: "assets/media/cyber-safe-reel-poster.jpg", ratio: "9:16",
       meta: "Motion · kinetic type and sound design · 1:10 · vertical · sound",
@@ -24,6 +26,8 @@ window.WORKS = {
     },
     {
       id: "web-lohavira", title: "Lohavira", category: "web", kind: "site",
+      type: "site",
+      url: "/web/lohavira/",
       added: "2026-12-18",
       href: "web/lohavira/", poster: "assets/media/web-lohavira.jpg", ratio: "16:9",
       tools: ["HTML", "CSS", "JavaScript"],
@@ -33,6 +37,8 @@ window.WORKS = {
     },
     {
       id: "web-bhunno", title: "Bhunno", category: "web", kind: "site",
+      type: "site",
+      url: "/web/bhunno/",
       added: "2026-12-18",
       href: "web/bhunno/", poster: "assets/media/web-bhunno.jpg", ratio: "16:9",
       tools: ["HTML", "CSS", "JavaScript"],
@@ -42,6 +48,8 @@ window.WORKS = {
     },
     {
       id: "web-aalind", title: "Aalind Studio", category: "web", kind: "site",
+      type: "site",
+      url: "/web/aalind-studio/",
       added: "2026-12-18",
       href: "web/aalind-studio/", poster: "assets/media/web-aalind.jpg", ratio: "16:9",
       tools: ["HTML", "CSS", "JavaScript"],
@@ -51,6 +59,8 @@ window.WORKS = {
     },
     {
       id: "web-chhaon", title: "Chhaon", category: "web", kind: "site",
+      type: "site",
+      url: "/web/chhaon/",
       added: "2026-12-18",
       href: "web/chhaon/", poster: "assets/media/web-chhaon.jpg", ratio: "16:9",
       tools: ["HTML", "CSS", "JavaScript"],
@@ -60,6 +70,8 @@ window.WORKS = {
     },
     {
       id: "web-shwetdant", title: "Shwetdant", category: "web", kind: "site",
+      type: "site",
+      url: "/web/shwetdant/",
       added: "2026-12-20",
       href: "web/shwetdant/", poster: "assets/media/web-shwetdant.jpg", ratio: "16:9",
       meta: "Web · dental studio · single file, no framework",
@@ -69,6 +81,8 @@ window.WORKS = {
     },
     {
       id: "web-shikshavira", title: "Shikshavira", category: "web", kind: "site",
+      type: "site",
+      url: "/web/shikshavira/",
       added: "2026-12-19",
       href: "web/shikshavira/", poster: "assets/media/web-shikshavira.jpg", ratio: "16:9",
       tools: ["HTML", "CSS", "JavaScript"],
