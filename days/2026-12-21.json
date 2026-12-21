@@ -1,19 +1,51 @@
 {
   "date": "2026-12-21",
-  "title": "Digital Arrest",
+  "title": "SPILL",
   "category": "motion",
   "kind": "video",
-  "src": "assets/media/cyber-safe-reel.mp4",
-  "poster": "assets/media/cyber-safe-reel-poster.jpg",
-  "ratio": "9:16",
-  "meta": "Motion · kinetic type and sound design · 1:10 · vertical · sound",
-  "blurb": "A video call from an unknown number, a drugs parcel in your name, two lakh demanded on the spot. The reel walks the digital arrest scam, then the four red flags, the facts, and what to do instead.",
-  "note": "Made for the I4C / Ministry of Home Affairs Cyber Suraksha Reel Making Competition 2026. Every frame is code-generated motion and every sound is synthesised: no stock footage, no third-party music, no logos. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. The competition result is not out; this is an entry, not client work.",
+  "src": "assets/media/spill-thirty.mp4",
+  "poster": "assets/media/spill-thirty-poster.jpg",
+  "ratio": "4:5",
+  "meta": "Motion · embossed type, light and sound · 0:30 · vertical · sound",
+  "blurb": "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
+  "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
   "tools": [
     "Python",
     "FFmpeg"
   ],
   "pieces": [
+    {
+      "title": "SPILL",
+      "category": "motion",
+      "kind": "video",
+      "src": "assets/media/spill-thirty.mp4",
+      "poster": "assets/media/spill-thirty-poster.jpg",
+      "ratio": "4:5",
+      "meta": "Motion · embossed type, light and sound · 0:30 · vertical · sound",
+      "blurb": "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
+      "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
+      "order": 1,
+      "tools": [
+        "Python",
+        "FFmpeg"
+      ]
+    },
+    {
+      "title": "WEIGHT",
+      "category": "motion",
+      "kind": "video",
+      "src": "assets/media/weight-thirty.mp4",
+      "poster": "assets/media/weight-thirty-poster.jpg",
+      "ratio": "4:5",
+      "meta": "Motion · light, tension and sound · 0:30 · vertical · sound",
+      "blurb": "A weight lands on a taut sheet and leaves. The impression keeps spreading after it is gone, the creases run out to the edges, and what is left is the dent: off centre, held, and not put right.",
+      "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. The name arrives as a credit after the material has stopped moving. Score and grade by him.",
+      "order": 2,
+      "tools": [
+        "Python",
+        "FFmpeg"
+      ]
+    },
     {
       "title": "Digital Arrest",
       "category": "motion",
@@ -24,13 +56,13 @@
       "meta": "Motion · kinetic type and sound design · 1:10 · vertical · sound",
       "blurb": "A video call from an unknown number, a drugs parcel in your name, two lakh demanded on the spot. The reel walks the digital arrest scam, then the four red flags, the facts, and what to do instead.",
       "note": "Made for the I4C / Ministry of Home Affairs Cyber Suraksha Reel Making Competition 2026. Every frame is code-generated motion and every sound is synthesised: no stock footage, no third-party music, no logos. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. The competition result is not out; this is an entry, not client work.",
-      "order": 2,
+      "order": 3,
       "tools": [
         "Python",
         "FFmpeg"
       ]
     }
   ],
-  "count": 1,
+  "count": 3,
   "frontPoster": true
 }

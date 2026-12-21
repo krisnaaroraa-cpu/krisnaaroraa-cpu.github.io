@@ -1,30 +1,32 @@
 {
-  "start": "2026-12-21",
-  "last": "2026-12-21",
-  "days": [
-    {
-      "date": "2026-12-21",
-      "day": 4,
-      "hasPiece": true,
-      "title": "Digital Arrest",
-      "category": "motion",
-      "kind": "video",
-      "poster": "assets/media/cyber-safe-reel-poster.jpg",
-      "src": "assets/media/cyber-safe-reel.mp4",
-      "href": null,
-      "ratio": "9:16",
-      "meta": "Motion · kinetic type and sound design · 1:10 · vertical · sound",
-      "count": 1,
-      "titles": [
-        "Digital Arrest"
-      ]
-    }
-  ],
-  "posted": 1,
-  "span": 1,
-  "gaps": 0,
-  "counts": {
-    "motion": 1
-  },
-  "generated": "2026-12-21T14:59:40"
+ "start": "2026-12-21",
+ "last": "2026-12-21",
+ "days": [
+  {
+   "date": "2026-12-21",
+   "day": 1,
+   "hasPiece": true,
+   "title": "SPILL",
+   "category": "motion",
+   "kind": "video",
+   "poster": "assets/media/spill-thirty-poster.jpg",
+   "src": "assets/media/spill-thirty.mp4",
+   "href": null,
+   "ratio": "4:5",
+   "meta": "Motion \u00b7 embossed type, light and sound \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+   "count": 3,
+   "titles": [
+    "SPILL",
+    "WEIGHT",
+    "Digital Arrest"
+   ]
+  }
+ ],
+ "posted": 3,
+ "span": 1,
+ "gaps": 0,
+ "counts": {
+  "motion": 3
+ },
+ "generated": "2026-12-21T16:55:28"
 }

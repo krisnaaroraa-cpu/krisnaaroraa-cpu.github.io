@@ -139,7 +139,7 @@
       a.rel = "noopener";
       var chrome = el("div", "webchrome");
       chrome.appendChild(el("i")); chrome.appendChild(el("i")); chrome.appendChild(el("i"));
-      chrome.appendChild(el("span", "url", (location.host || "krisnaaroraa-cpu.github.io") + "/" + (p.href || "")));
+      chrome.appendChild(el("span", "url", (location.host || "raaghav-arora.surge.sh") + "/" + (p.href || "")));
       a.appendChild(chrome);
       var im = document.createElement("img");
       im.src = p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
@@ -423,6 +423,21 @@
   }
 
   /* ── the front: today's piece ─────────────────────────────── */
+  // the showreel is on YouTube; nothing third-party loads until someone asks for it
+  var reelFrame = byId("reelFrame"), reelPoster = byId("reelPoster"), reelPlayBtn = byId("reelPlay");
+  if (reelFrame && reelPlayBtn && !byId("reelVideo")) {
+    reelPlayBtn.addEventListener("click", function () {
+      var ifr = document.createElement("iframe");
+      ifr.src = "https://www.youtube-nocookie.com/embed/qX3pRIxg5BQ?autoplay=1&rel=0&modestbranding=1&playsinline=1";
+      ifr.title = "Showreel — Raaghav Arora";
+      ifr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+      ifr.setAttribute("allowfullscreen", "");
+      reelFrame.appendChild(ifr);
+      reelPlayBtn.classList.add("hide"); if (reelFrame) reelFrame.classList.add("playing");
+      if (reelPoster) reelPoster.style.visibility = "hidden";
+    });
+  }
+
   var reelVideo = byId("reelVideo");
   var soundBtn = byId("soundBtn");
   var soundTxt = byId("soundTxt");

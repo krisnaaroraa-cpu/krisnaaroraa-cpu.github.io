@@ -10,9 +10,9 @@
 <meta property="og:title" content="Raaghav Arora — Video Editor &amp; 3D Artist">
 <meta property="og:description" content="Cuts that hold, worlds that look real. Short-form edits, motion graphics and 3D, built frame by frame.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://krisnaaroraa-cpu.github.io/">
-<meta property="og:image" content="https://krisnaaroraa-cpu.github.io/assets/og/raaghav-arora.jpg">
-<meta property="og:image:secure_url" content="https://krisnaaroraa-cpu.github.io/assets/og/raaghav-arora.jpg">
+<meta property="og:url" content="https://raaghav-arora.surge.sh/">
+<meta property="og:image" content="https://raaghav-arora.surge.sh/assets/og/raaghav-arora.jpg">
+<meta property="og:image:secure_url" content="https://raaghav-arora.surge.sh/assets/og/raaghav-arora.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,9 +20,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Raaghav Arora — Video Editor &amp; 3D Artist">
 <meta name="twitter:description" content="Cuts that hold, worlds that look real. Short-form edits, motion graphics and 3D, built frame by frame.">
-<meta name="twitter:image" content="https://krisnaaroraa-cpu.github.io/assets/og/raaghav-arora.jpg">
+<meta name="twitter:image" content="https://raaghav-arora.surge.sh/assets/og/raaghav-arora.jpg">
 <meta name="twitter:image:alt" content="Raaghav Arora, video editor and 3D artist in Kanpur">
-<link rel="canonical" href="https://krisnaaroraa-cpu.github.io/">
+<link rel="canonical" href="https://raaghav-arora.surge.sh/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,28 +101,29 @@
 <section class="band" id="reel" data-gate="1">
   <header class="band-head">
     <p class="slate">01 · REEL</p>
-    <h2 class="band-title">Forty-five seconds,<br><em>everything I do.</em></h2>
-    <p class="band-note">Gameplay edits, motion graphics, 3D and sound design in one cut. Plays with sound.</p>
+    <h2 class="band-title">Fifteen shots,<br><em>forty-five seconds.</em></h2>
+    <p class="band-note">The showreel, on YouTube. The footage is free-licence stock; the cut, the motion graphics, the grade and the sound are his. Plays with sound.</p>
   </header>
 
   <figure class="cinema" data-parallax="0.06">
-    <div class="cinema-frame portrait">
-      <video id="reelVideo" muted playsinline preload="none" poster="assets/media/reel-poster.jpg?v=8" data-autoplay>
-        <source src="assets/media/reel.mp4?v=8" type="video/mp4">
-      </video>
-      <button class="playbtn" id="reelPlay" type="button" aria-label="Play the reel">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>PLAY THE REEL</span>
-      </button>
-      <div class="cinema-bar" aria-hidden="true"><i id="reelProgress"></i></div>
+    <div class="cinema-frame" id="reelFrame">
+      <picture>
+        <source media="(max-width:640px)" srcset="assets/media/reel-poster-card.jpg?v=1">
+        <img class="reel-poster" id="reelPoster" src="assets/media/reel-poster-yt.jpg?v=1" alt="Showreel 2026 — motion, 3D, edit" width="1280" height="720">
+      </picture>
+      <button class="playbtn" id="reelPlay" type="button" aria-label="Play the showreel on YouTube"><span class="pb-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>PLAY THE SHOWREEL</span></button>
     </div>
+    <p class="reel-name"><span class="rn-kicker">Showreel 2026 &middot; Motion, 3D, Edit</span><span class="rn-name">Raaghav Arora</span></p>
     <figcaption class="credits">
       <span><b>EDIT</b> Raaghav Arora</span>
-      <span><b>SOUND</b> Raaghav Arora</span>
-      <span><b>TOOLS</b> Premiere Pro · After Effects · Python</span>
+      <span><b>MOTION</b> Raaghav Arora</span>
+      <span><b>FOOTAGE</b> Free-licence stock</span>
       <span><b>YEAR</b> 2026</span>
       <span><b>RUNTIME</b> 0:45</span>
+      <span><b>WATCH</b> <a href="https://youtu.be/qX3pRIxg5BQ" target="_blank" rel="noopener">YouTube &#8599;</a></span>
     </figcaption>
   </figure>
+  <p class="band-note" style="margin-top:14px">Or watch the title sequence on its own: <a href="assets/media/reel.mp4" target="_blank" rel="noopener">dark-room intro, 0:45 &#8599;</a></p>
 </section>
 
 <!-- ─────────────────────────  SELECTED  ───────────────────────── -->
@@ -224,9 +225,34 @@
   </div>
 </section>
 
+<!-- ─────────────────────────  TOOLS  ───────────────────────── -->
+<section class="band tools-built" id="tools" data-gate="3">
+  <header class="band-head">
+    <p class="slate">07 · TOOLS</p>
+    <h2 class="band-title tools-title">Tools I built</h2>
+    <p class="band-note">Two small tools I made for my own edits and put out free, because the paid ones wanted a subscription and a copy of the client's footage.</p>
+  </header>
+  <ul class="tool-list">
+    <li class="tool">
+      <h3 class="tool-name">subflash</h3>
+      <p class="tool-what">Burns word-by-word animated captions onto any video from a plain .srt, in one command, with ffmpeg only. Six presets, no account, no upload, no watermark.</p>
+      <div class="tool-links"><a href="https://github.com/krisnaaroraa-cpu/subflash" target="_blank" rel="noopener">github.com/krisnaaroraa-cpu/subflash &#8599;</a></div>
+    </li>
+    <li class="tool">
+      <h3 class="tool-name">cutroom</h3>
+      <p class="tool-what">Turns a video into a single review page a client can open offline: they scrub, leave notes stamped to the exact frame, and send a CSV back.</p>
+      <div class="tool-links">
+        <a href="https://github.com/krisnaaroraa-cpu/cutroom" target="_blank" rel="noopener">github.com/krisnaaroraa-cpu/cutroom &#8599;</a>
+        <a href="https://krisnaaroraa-cpu.github.io/cutroom/" target="_blank" rel="noopener">demo &#8599;</a>
+      </div>
+    </li>
+  </ul>
+  <p class="tool-close">Both MIT licensed, both run locally.</p>
+</section>
+
 <!-- ─────────────────────────  CONTACT  ───────────────────────── -->
 <section class="band contact" id="contact" data-gate="3">
-  <p class="slate">07 · CONTACT</p>
+  <p class="slate">08 · CONTACT</p>
   <h2 class="contact-title">Have a cut<br><em>that needs making?</em></h2>
   <p class="contact-lede">Freelance and contract work, remote. Send the brief, the footage and the deadline.</p>
   <div class="contact-row">

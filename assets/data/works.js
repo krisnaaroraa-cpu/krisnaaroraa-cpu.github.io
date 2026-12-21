@@ -13,6 +13,28 @@ window.WORKS = {
   },
   pieces: [
     {
+      id: "spill-thirty", title: "SPILL", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/spill-thirty.mp4",
+      added: "2026-12-21",
+      src: "assets/media/spill-thirty.mp4", poster: "assets/media/spill-thirty-poster.jpg", ratio: "4:5",
+      meta: "Motion · embossed type, light and sound · 0:30 · vertical · sound",
+      blurb: "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
+      note: "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
+      tools: ["Python", "FFmpeg"]
+    },
+    {
+      id: "weight-thirty", title: "WEIGHT", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/weight-thirty.mp4",
+      added: "2026-12-21",
+      src: "assets/media/weight-thirty.mp4", poster: "assets/media/weight-thirty-poster.jpg", ratio: "4:5",
+      meta: "Motion · light, tension and sound · 0:30 · vertical · sound",
+      blurb: "A weight lands on a taut sheet and leaves. The impression keeps spreading after it is gone, the creases run out to the edges, and what is left is the dent: off centre, held, and not put right.",
+      note: "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. The name arrives as a credit after the material has stopped moving. Score and grade by him.",
+      tools: ["Python", "FFmpeg"]
+    },
+    {
       id: "digital-arrest", title: "Digital Arrest", category: "motion", kind: "video",
       type: "video",
       url: "/assets/media/cyber-safe-reel.mp4",
@@ -23,6 +45,16 @@ window.WORKS = {
       note: "Made for the I4C / Ministry of Home Affairs Cyber Suraksha Reel Making Competition 2026. Every frame is code-generated motion and every sound is synthesised: no stock footage, no third-party music, no logos. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. The competition result is not out; this is an entry, not client work.",
       tools: ["Python", "FFmpeg"],
       queued: "2026-12-21"
+    },
+    {
+      id: "room-build", title: "Room Build", category: "3d", kind: "image",
+      type: "image", url: "/assets/media/room-build.jpg",
+      added: "2026-12-18",
+      src: "assets/media/room-build.jpg", poster: "assets/media/room-build.jpg", ratio: "596:364",
+      meta: "3D · Blender interior, modelled and lit",
+      blurb: "A living room built from an empty file: walls, furniture, cloth and the light that falls across them, modelled and lit in Blender.",
+      note: "Modelled, textured and lit in Blender. The still is the finished scene captured from the working view with the editor chrome cropped away; a clean render out of the scene is still to come.",
+      tools: ["Blender"]
     },
     {
       id: "web-lohavira", title: "Lohavira", category: "web", kind: "site",
