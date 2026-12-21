@@ -285,10 +285,13 @@ button{font:inherit;color:inherit}
 .filter:hover{border-color:rgba(244,240,232,.32);color:var(--ink)}
 .filter.on{border-color:var(--amber);color:var(--amber);background:rgba(255,179,71,.07)}
 
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,22px)}
+/* cards pack per column, not per row: a card rises to meet the one above it,
+   so no column ever carries a hole taller than the gap between two cards */
+.grid{columns:3;column-gap:clamp(12px,1.6vw,22px)}
 .card{
   position:relative;display:flex;flex-direction:column;background:#0a0a0d;border:1px solid var(--line);
   cursor:pointer;overflow:hidden;transition:border-color .3s ease,transform .5s var(--ease);
+  break-inside:avoid;width:100%;margin:0 0 clamp(12px,1.6vw,22px);
 }
 .card:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
 .card .thumb{position:relative;overflow:hidden;background:#08080a;aspect-ratio:4/5}
@@ -394,7 +397,7 @@ button{font:inherit;color:inherit}
 @media (max-width:1100px){
   .scene-split{grid-template-columns:minmax(0,1fr)}
   .scene-split .scene-media.tall video,.scene-split .scene-media.tall img{height:min(64vh,560px)}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid{columns:2}
   .scene-body{grid-template-columns:minmax(0,1fr)}
   .about-grid{grid-template-columns:minmax(0,1fr)}
   .lb-inner{grid-template-columns:minmax(0,1fr)}
@@ -418,7 +421,7 @@ button{font:inherit;color:inherit}
   .foot{font-size:8.5px}
 }
 @media (max-width:520px){
-  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid{columns:1}
   .credits{gap:8px 18px;font-size:8.5px}
   .band{padding-top:clamp(54px,9vh,90px)}
   .scene-body{margin-top:16px}

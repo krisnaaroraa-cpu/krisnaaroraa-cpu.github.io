@@ -290,3 +290,28 @@ body.pads #hud .hud-bl { display: none; }
   body.touch .hud-br { transform: scale(0.66); transform-origin: bottom right; }
   body.pads #hud .center { font-size: clamp(22px, 7vmin, 46px); }
 }
+
+/* short viewports: the brand block was scrolling out of view, so the first thing anyone saw was the
+   CAR / POWER / GRIP settings panel. The title has to be first at every size. */
+@media (max-height: 620px) {
+  .menu-inner { padding: 10px 16px; max-height: 100vh; overflow-y: auto; }
+  .brand h1 { font-size: clamp(28px, 8vh, 52px); }
+  .brand-kicker { display: none; }
+  .brand-sub { display: none; }
+  .menu-cols { gap: 8px; }
+  .col-title { margin-top: 6px; }
+  .menu-foot { margin-top: 8px; }
+}
+
+/* short viewports: keep the START call to action on screen. A title with the start button scrolled out of
+   sight is a menu nobody can enter. */
+@media (max-height: 620px) {
+  .menu-foot {
+    position: sticky; bottom: 0; margin-top: 6px; padding: 10px 0 6px;
+    background: linear-gradient(to top, rgba(8,10,14,.96) 30%, rgba(8,10,14,0));
+  }
+  .car-stats { display: none; }
+  .menu-cols .col-title { font-size: 9px; }
+  .opt { padding: 6px 10px; font-size: 11px; }
+  .start { padding: 9px 20px; font-size: 13px; }
+}

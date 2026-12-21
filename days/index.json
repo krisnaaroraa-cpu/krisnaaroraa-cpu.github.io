@@ -1,95 +1,30 @@
 {
- "start": "2026-12-18",
- "last": "2026-12-21",
- "days": [
-  {
-   "date": "2026-12-18",
-   "day": 1,
-   "hasPiece": true,
-   "title": "Kadak (spec ad)",
-   "category": "edit",
-   "kind": "video",
-   "poster": "assets/media/kadak-poster.jpg",
-   "src": "assets/media/kadak.mp4",
-   "href": null,
-   "ratio": "9:16",
-   "meta": "Spec ad \u00b7 invented brand \u00b7 0:21 \u00b7 vertical",
-   "count": 1
+  "start": "2026-12-21",
+  "last": "2026-12-21",
+  "days": [
+    {
+      "date": "2026-12-21",
+      "day": 4,
+      "hasPiece": true,
+      "title": "Digital Arrest",
+      "category": "motion",
+      "kind": "video",
+      "poster": "assets/media/cyber-safe-reel-poster.jpg",
+      "src": "assets/media/cyber-safe-reel.mp4",
+      "href": null,
+      "ratio": "9:16",
+      "meta": "Motion · kinetic type and sound design · 1:10 · vertical · sound",
+      "count": 1,
+      "titles": [
+        "Digital Arrest"
+      ]
+    }
+  ],
+  "posted": 1,
+  "span": 1,
+  "gaps": 0,
+  "counts": {
+    "motion": 1
   },
-  {
-   "date": "2026-12-19",
-   "day": 2,
-   "hasPiece": true,
-   "title": "High Volume",
-   "category": "edit",
-   "kind": "video",
-   "poster": "assets/media/high-volume-poster.jpg",
-   "src": "assets/media/high-volume.mp4",
-   "href": null,
-   "ratio": "9:16",
-   "meta": "Lyric cut \u00b7 word-by-word captions \u00b7 0:12 \u00b7 vertical",
-   "count": 1
-  },
-  {
-   "date": "2026-12-20",
-   "day": 3,
-   "hasPiece": true,
-   "title": "Whole Symphony",
-   "category": "motion",
-   "kind": "video",
-   "poster": "assets/media/whole-symphony-poster.jpg",
-   "src": "assets/media/whole-symphony.mp4",
-   "href": null,
-   "ratio": "9:16",
-   "meta": "Motion \u00b7 built in code \u00b7 0:20 \u00b7 vertical \u00b7 sound",
-   "count": 17,
-   "titles": [
-    "FIREFLIES",
-    "INSTANT",
-    "ONEMOREGO",
-    "PASSINGTHROUGH",
-    "OFFCUT",
-    "SPLICE",
-    "ONE MORE TAKE",
-    "METRONOME",
-    "SKIP",
-    "REDACTION",
-    "Whole Symphony",
-    "SEAL",
-    "LONG SHADOW",
-    "LAST TRAIN",
-    "SOMEWHERE",
-    "GIANT",
-    "IRIS"
-   ]
-  },
-  {
-   "date": "2026-12-21",
-   "day": 4,
-   "hasPiece": true,
-   "title": "Gold Or Get Out?",
-   "category": "edit",
-   "kind": "video",
-   "poster": "assets/media/gold-or-get-out-poster.jpg",
-   "src": "assets/media/gold-or-get-out.mp4",
-   "href": null,
-   "ratio": "9:16",
-   "meta": "Hook-first promo cut \u00b7 0:12 \u00b7 vertical",
-   "count": 3,
-   "titles": [
-    "Gold Or Get Out?",
-    "Digital Arrest",
-    "SPILL"
-   ]
-  }
- ],
- "posted": 22,
- "span": 4,
- "gaps": 0,
- "counts": {
-  "edit": 3,
-  "motion": 18,
-  "3d": 1
- },
- "generated": "2026-12-21T11:59:50"
+  "generated": "2026-12-21T14:59:40"
 }

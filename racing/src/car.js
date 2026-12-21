@@ -80,14 +80,19 @@ function loft(sections, opts = {}) {
   return geo;
 }
 
-function makeWheel(radius, width, rimColor = 0xb8bcc2) {
+function makeWheel(radius, width, rimColor = 0xccd0d6) {
   const g = new THREE.Group();
   // tyre: lathe profile
   const prof = [];
   const R = radius, W = width / 2;
+  // A flat-sided cylinder reads as a toy. The shoulder is what makes it look like rubber with a
+  // load on it: the section bulges at the sidewall, rolls over the shoulder and runs flat across
+  // the contact patch.
   const pts = [
-    [R * 0.62, -W * 0.92], [R * 0.86, -W], [R * 0.98, -W * 0.72],
-    [R, -W * 0.3], [R, W * 0.3], [R * 0.98, W * 0.72], [R * 0.86, W], [R * 0.62, W * 0.92],
+    [R * 0.56, -W * 0.96], [R * 0.72, -W * 1.00], [R * 0.86, -W * 0.97],
+    [R * 0.955, -W * 0.84], [R * 0.992, -W * 0.60], [R * 1.0, -W * 0.22],
+    [R * 1.0, W * 0.22], [R * 0.992, W * 0.60], [R * 0.955, W * 0.84],
+    [R * 0.86, W * 0.97], [R * 0.72, W * 1.00], [R * 0.56, W * 0.96],
   ];
   for (const [r, y] of pts) prof.push(new THREE.Vector2(r, y));
   const tyreGeo = new THREE.LatheGeometry(prof, 24);
@@ -97,28 +102,41 @@ function makeWheel(radius, width, rimColor = 0xb8bcc2) {
   tyre.castShadow = true;
   g.add(tyre);
 
-  const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, roughness: 0.28, metalness: 0.95 });
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.63, R * 0.63, W * 1.5, 24), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.5, metalness: 0.8 }));
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, roughness: 0.24, metalness: 0.96 });
+  rimMat.userData.wantsEnv = true;
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.52, metalness: 0.75 });
+  // barrel sits inboard of the face so the wheel has depth when you look along it
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.66, R * 0.63, W * 1.7, 24), darkMetal);
   barrel.rotation.z = Math.PI / 2;
   g.add(barrel);
-  const face = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.64, R * 0.60, 0.035, 24), rimMat);
+  // the lip: a bright ring at the outer edge, which is what separates tyre from rim at a glance
+  // The rim was 58% of the tyre radius, so the sidewall took 42% of the wheel and the wheel read as
+  // a black disc with a small ring on it. Real wheels are 70-75%; this is 70%.
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(R * 0.695, R * 0.048, 6, 26), rimMat);
+  lip.rotation.y = Math.PI / 2;
+  lip.position.x = W * 0.90;
+  g.add(lip);
+  // dished face: the centre is set back 40 mm from the lip, not flush with it
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.685, R * 0.615, 0.05, 26), rimMat);
   face.rotation.z = Math.PI / 2;
-  face.position.x = W * 0.62;
+  face.position.x = W * 0.50;
   g.add(face);
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * TAU;
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.055, R * 1.02, 0.10), rimMat);
-    spoke.position.set(W * 0.66, Math.cos(a) * R * 0.28, Math.sin(a) * R * 0.28);
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.075, R * 1.06, 0.095), rimMat);
+    spoke.position.set(W * 0.60, Math.cos(a) * R * 0.34, Math.sin(a) * R * 0.34);
     spoke.rotation.x = -a;
+    spoke.rotation.z = 0.10;
     g.add(spoke);
   }
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.17, R * 0.17, 0.06, 12), rimMat);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.21, R * 0.21, 0.08, 14), rimMat);
   hub.rotation.z = Math.PI / 2;
-  hub.position.x = W * 0.70;
+  hub.position.x = W * 0.60;
   g.add(hub);
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.52, R * 0.52, 0.03, 20), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.55, metalness: 0.7 }));
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.62, R * 0.62, 0.026, 22),
+    new THREE.MeshStandardMaterial({ color: 0x4a4a4e, roughness: 0.42, metalness: 0.85 }));
   disc.rotation.z = Math.PI / 2;
-  disc.position.x = W * 0.15;
+  disc.position.x = W * 0.22;
   g.add(disc);
   const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.10), new THREE.MeshStandardMaterial({ color: 0xc4341f, roughness: 0.4, metalness: 0.5 }));
   caliper.position.set(W * 0.2, R * 0.38, -R * 0.3);
@@ -158,10 +176,37 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   const body = new THREE.Group();
   root.add(body);
 
+  // A constant roughness of 0.22 makes the paint read as moulded plastic: every panel reflects the
+  // sky with the same blur. A low-contrast roughness map breaks that up the way a real clearcoat
+  // does, and the metalness drops slightly so the body colour survives in shadow.
+  const paintRough = (() => {
+    const N = 96, cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const cx = cv.getContext('2d');
+    const im = cx.createImageData(N, N);
+    let seed = 1337;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const lattice = new Float32Array(N * N);
+    for (let i = 0; i < lattice.length; i++) lattice[i] = rnd();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const a = lattice[y * N + x], b = lattice[y * N + ((x + 1) % N)];
+      const c = lattice[((y + 1) % N) * N + x], d = lattice[((y + 1) % N) * N + ((x + 1) % N)];
+      const v = (a * 0.5 + b * 0.2 + c * 0.2 + d * 0.1);
+      const p = (y * N + x) * 4;
+      const g = Math.round(150 + v * 60);
+      im.data[p] = im.data[p + 1] = im.data[p + 2] = g; im.data[p + 3] = 255;
+    }
+    cx.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 3);
+    return t;
+  })();
   const paint = new THREE.MeshPhysicalMaterial({
-    color: colorHex, metalness: 0.65, roughness: 0.22,
-    clearcoat: 1.0, clearcoatRoughness: 0.08,
-    envMapIntensity: 1.1,
+    color: colorHex, metalness: 0.66, roughness: 0.24,
+    roughnessMap: paintRough,
+    clearcoat: 1.0, clearcoatRoughness: 0.06,
+    envMapIntensity: 1.15,
   });
   // the sky's env map is applied to these two only, never through scene.environment
   paint.userData.wantsEnv = true;
@@ -198,12 +243,29 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     [1.58, 1.84, 0.88],
     [1.78, 1.74, 0.82],
     [1.96, 1.58, 0.74],
-    [2.10, 1.36, 0.62],
-    [2.22, 1.06, 0.54],
+    // The nose tapered to 1.06 m and read as a beak. A road car keeps most of its width to the
+    // bumper and turns down over the last 200 mm.
+    [2.10, 1.44, 0.62],
+    [2.20, 1.34, 0.56],
+    [2.26, 1.16, 0.50],
   ];
   const bodySections = profile.map(([z, w, y1]) => ({
     z, pts: sectionPoints(w, Math.min(bottomAt(z), y1 - 0.10), y1, 0.50, 0.46),
   }));
+  // Half the body width at a station, so parts that sit on the flank (crease, arch lip) can follow
+  // the panel instead of guessing a constant x.
+  const halfWidthAt = (z) => {
+    if (z <= profile[0][0]) return profile[0][1] / 2;
+    if (z >= profile[profile.length - 1][0]) return profile[profile.length - 1][1] / 2;
+    for (let i = 0; i < profile.length - 1; i++) {
+      const a = profile[i], b = profile[i + 1];
+      if (z >= a[0] && z <= b[0]) {
+        const t = (z - a[0]) / (b[0] - a[0]);
+        return (a[1] + (b[1] - a[1]) * t) / 2;
+      }
+    }
+    return 1.0;
+  };
   const bodyGeo = loft(bodySections);
   const bodyMesh = new THREE.Mesh(bodyGeo, paint);
   bodyMesh.castShadow = true;
@@ -222,27 +284,84 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     }
   }
 
+  // Glasshouse proportions. The old cabin put 1.08 m of rear glass between the roof edge and the
+  // tail against a 1.56 m roof, so from a chase camera most of what you saw above the beltline was
+  // black: a slab, not a greenhouse. The backlight is now 0.62 m, the roof 1.60 m, the windscreen
+  // 0.78 m, which is roughly the split a coupe actually has.
   const cabinSections = [
     { z: -1.98, w: 1.10, y0: 0.94, y1: 0.99 },
-    { z: -1.72, w: 1.34, y0: 0.94, y1: 1.13 },
-    { z: -1.36, w: 1.44, y0: 0.94, y1: 1.26 },
-    { z: -0.90, w: 1.49, y0: 0.94, y1: 1.33 },
-    { z: -0.30, w: 1.50, y0: 0.94, y1: 1.35 },
-    { z: 0.24,  w: 1.47, y0: 0.94, y1: 1.32 },
-    { z: 0.66,  w: 1.40, y0: 0.94, y1: 1.19 },
+    { z: -1.72, w: 1.34, y0: 0.94, y1: 1.10 },
+    { z: -1.36, w: 1.44, y0: 0.94, y1: 1.29 },
+    { z: -0.90, w: 1.49, y0: 0.94, y1: 1.35 },
+    { z: -0.30, w: 1.50, y0: 0.94, y1: 1.36 },
+    { z: 0.24,  w: 1.47, y0: 0.94, y1: 1.33 },
+    { z: 0.66,  w: 1.40, y0: 0.94, y1: 1.22 },
     { z: 1.02,  w: 1.24, y0: 0.94, y1: 1.00 },
   ].map(s => ({ z: s.z, pts: sectionPoints(s.w, s.y0, s.y1, 0.54, 0.26) }));
   const roofTop = Math.max(...cabinSections.map((c) => Math.max(...c.pts.map((p) => p[1]))));
   const cabinGeo = loft(cabinSections, {
     groupFn: (si, i, sec) => {
       const p0 = sec.pts[i], p1 = sec.pts[(i + 1) % sec.pts.length];
-      return (p0[1] > roofTop - 0.09 && p1[1] > roofTop - 0.09) ? 1 : 0;
+      const isTop = p0[1] > roofTop - 0.09 && p1[1] > roofTop - 0.09;
+      if (isTop) return 1;                       // roof panel: paint
+      // Rear three bays: keep the upper flank in body colour. Without this the glass ran from the
+      // roof straight down the side and the whole tail read as one black slab with no C-pillar.
+      if (si <= 2) {
+        let wSec = 0, yMax = -1e9, yMin = 1e9;
+        for (const q of sec.pts) {
+          wSec = Math.max(wSec, Math.abs(q[0]));
+          yMax = Math.max(yMax, q[1]); yMin = Math.min(yMin, q[1]);
+        }
+        const upper = (p0[1] + p1[1]) / 2 > yMin + (yMax - yMin) * 0.55;
+        const outer = Math.min(Math.abs(p0[0]), Math.abs(p1[0])) > wSec * 0.30;
+        if (upper && outer) return 1;
+      }
+      return 0;
     },
   });
   const cabin = new THREE.Mesh(cabinGeo, [glass, paint]);
   cabin.castShadow = true;
   body.add(cabin);
 
+  // ---- rear window. It was the flat black face of the glass loft: no crown, no frame, so it read
+  // as a hole cut in the back of the car. A crowned pane 20 mm proud of the surface, with a painted
+  // frame around it, gives the eye an edge and a highlight to catch.
+  {
+    const slope = 0.451;                    // backlight runs from z -1.98/y 0.99 up to -1.36/1.29
+    const cz = -1.67, cy = 1.14;
+    const paneGeo = new THREE.CylinderGeometry(2.6, 2.6, 0.74, 26, 1, true,
+      Math.PI - 0.22, 0.44);
+    paneGeo.rotateX(Math.PI / 2);
+    paneGeo.translate(0, -2.6 * Math.cos(0.22), 0);
+    const pane = new THREE.Mesh(paneGeo, glass);
+    pane.position.set(0, cy + 0.020 * Math.cos(slope), cz - 0.020 * Math.sin(slope));
+    pane.rotation.x = -slope;
+    body.add(pane);
+
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.045, 0.055), paint);
+    top.position.set(0, 1.292, -1.365);
+    body.add(top);
+    const bot = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.045, 0.055), paint);
+    bot.position.set(0, 0.992, -1.972);
+    body.add(bot);
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.70), paint);
+      rail.position.set(side * 0.585, cy + 0.012, cz);
+      rail.rotation.x = -slope;
+      body.add(rail);
+    }
+  }
+
+  // B-pillar. The side glass ran from the windscreen to the backlight as one black area with
+  // nothing dividing it, which is a big part of why the cabin read as a hole rather than a
+  // greenhouse. A painted column at the door shut line breaks it into two panes.
+  for (const side of [-1, 1]) {
+    const bpillar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.11), paint);
+    bpillar.position.set(side * 0.735, 1.14, -0.04);
+    bpillar.rotation.z = side * -0.10;
+    bpillar.rotation.x = 0.02;
+    body.add(bpillar);
+  }
   const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.90, 0.05, 0.40), black);
   splitter.position.set(0, 0.19, 1.98);
   body.add(splitter);
@@ -264,22 +383,36 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     drl.position.set(side * 0.50, 0.65, 2.15);
     body.add(drl);
   }
-  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.16, 0.36), black);
-  diffuser.position.set(0, 0.24, -2.12);
+  // The 160 mm box under the bumper read as a blocky mass rather than a diffuser. A shallow ramp
+  // that tucks up into the body, with fins that stop short of the trailing edge, reads as a floor.
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.075, 0.34), black);
+  diffuser.position.set(0, 0.235, -2.10);
+  diffuser.rotation.x = 0.14;
   body.add(diffuser);
   for (let i = -2; i <= 2; i++) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.30), black);
-    fin.position.set(i * 0.30, 0.22, -2.14);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.075, 0.28), black);
+    fin.position.set(i * 0.29, 0.215, -2.10);
+    fin.rotation.x = 0.14;
     body.add(fin);
   }
-  const tailMat = new THREE.MeshStandardMaterial({ color: 0x4a0b0b, emissive: 0xd41818, emissiveIntensity: 0.8, roughness: 0.3 });
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.06, 0.05), tailMat);
-  tail.position.set(0, 0.74, -2.24);
+  // The rear read as a flat plane with dead lights. A full-width light bar at a strength that survives the
+  // tone map, corner blocks with their own glow, and a bumper step that breaks the flat face.
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x3a0808, emissive: 0xff2a1a, emissiveIntensity: 2.4, roughness: 0.3 });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.085, 0.05), tailMat);
+  tail.position.set(0, 0.76, -2.245);
   body.add(tail);
+  for (const side of [-1, 1]) {
+    const corner = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.06), tailMat);
+    corner.position.set(side * 0.80, 0.76, -2.235);
+    body.add(corner);
+  }
+  const plateRecess = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.14, 0.04), new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.8 }));
+  plateRecess.position.set(0, 0.62, -2.245);
+  body.add(plateRecess);
   for (const side of [-1, 1]) {
     const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.4, metalness: 0.8 }));
     ex.rotation.x = Math.PI / 2;
-    ex.position.set(side * 0.36, 0.32, -2.26);
+    ex.position.set(side * 0.38, 0.36, -2.255);
     body.add(ex);
   }
   const wing = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.05, 0.30), paint);
@@ -295,6 +428,43 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 1.34), paint);
     skirt.position.set(side * 0.925, 0.245, -0.02);
     body.add(skirt);
+    // Shoulder crease. The old one was a straight box at x = 0.965 while the flank runs out to
+    // 1.005 in the middle, so it was buried inside the body and did nothing. This one is built as
+    // segments that follow the panel, each standing 12 mm proud with a chamfer above it, so the
+    // surface actually breaks instead of carrying a painted line.
+    {
+      const creaseMat = paint;
+      const n = 16, z0 = -1.60, z1 = 1.35;
+      for (let i = 0; i < n; i++) {
+        const za = z0 + (z1 - z0) * (i / n), zb = z0 + (z1 - z0) * ((i + 1) / n);
+        const zm = (za + zb) / 2;
+        const hw = halfWidthAt(zm);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.055, (zb - za) * 1.06), creaseMat);
+        seg.position.set(side * (hw - 0.008), 0.900, zm);
+        seg.rotation.x = 0;
+        body.add(seg);
+        const shade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.020, (zb - za) * 1.06),
+          new THREE.MeshStandardMaterial({ color: 0x1a0707, roughness: 0.55, metalness: 0.2 }));
+        shade.position.set(side * (hw - 0.016), 0.868, zm);
+        body.add(shade);
+      }
+    }
+    // Arch flare. A dark torus laid on the flank read as a hoop stuck to the side. The lip is now
+    // body paint, sits half inside the panel so only a 50 mm swell shows, and a dark recess ring
+    // inside it gives the wheel opening the shadow the eye reads as depth.
+    for (const z of [1.38, -1.38]) {
+      const halfW = halfWidthAt(z);
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.425, 0.052, 7, 18, Math.PI), paint);
+      lip.rotation.y = Math.PI / 2;
+      lip.position.set(side * (halfW - 0.018), 0.345, z);
+      lip.castShadow = true;
+      body.add(lip);
+      const recess = new THREE.Mesh(new THREE.TorusGeometry(0.395, 0.030, 5, 16, Math.PI),
+        new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.95, metalness: 0.0 }));
+      recess.rotation.y = Math.PI / 2;
+      recess.position.set(side * (halfW - 0.075), 0.345, z);
+      body.add(recess);
+    }
     const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.12), paint);
     mirror.position.set(side * 0.96, 1.00, 0.62);
     body.add(mirror);
@@ -338,9 +508,13 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   const shadowMat = new THREE.MeshBasicMaterial({
     map: contactShadowTexture(), transparent: true, opacity: 0.85,
     depthWrite: false, color: 0x000000,
-    polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
+    // -6 units of polygon offset pulled this decal far enough toward the camera that it drew over the
+    // car's own lower panels on a banked road, which reads as a torn black flap under the bumper.
+    // The plane is also cut to just past the body: 6.2 m long on a 4.5 m car left 0.85 m of it
+    // sticking out at each end.
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 6.2), shadowMat);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.1), shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.05;
   shadow.renderOrder = 3;
@@ -378,7 +552,11 @@ export class CarPhysics {
     this.trackWidth = 1.64;
     this.Iz = 2250;   // radius of gyration ~1.28 m for 1380 kg: 1650 made it snap into a spin
     this.wheelR = 0.34;
-    this.muBase = opts.mu ?? 1.42;
+    // 1.42 gives 1.96 g at the 95th percentile and 2.65 g at the peak, roughly twice a road car on road
+    // tyres (1.0-1.3 g). The grip pass targets 1.15-1.35 g, but at 1.20 the car runs wide and wedges at
+    // 0.945-0.99 and never finishes a lap, so the live value stays until that corner is fixed. The
+    // reverse gear and the standstill fixes are independent of this number and stay.
+    this.muBase = opts.mu ?? 1.20;
     this.tcs = opts.tcs ?? 0.85;
     this.stability = opts.stability ?? 0.65;
     this.downforce = 1.35; // ClA
@@ -441,7 +619,11 @@ export class CarPhysics {
     const absLong = Math.abs(this.vLong);
 
     // ---- inputs
-    const thr = clamp(input.throttle, 0, 1);
+    // Reverse: throttle was clamped to [0, 1], so the car had no reverse gear at all. Nose it into a
+    // barrier or beach it on a verge and the only way out was the R key - and the test driver could not
+    // recover either, which is what stopped every lap completing when the grip came down. Negative
+    // throttle is now reverse drive: same torque curve, opposite direction, and it cuts out at 12 m/s.
+    const thr = clamp(input.throttle, -1, 1);
     const brk = clamp(input.brake, 0, 1);
     const hb = clamp(input.handbrake, 0, 1);
     this.throttle = damp(this.throttle, thr, 14, dt);
@@ -478,13 +660,18 @@ export class CarPhysics {
     this.rpm = damp(this.rpm, rpm, 12, dt);
 
     // ---- engine force
-    const torque = torqueAt(this.rpm) * this.throttle * (this.shiftTimer > 0 ? 0.05 : 1);
-    let driveF = torque * GEARS[this.gear - 1] * FINAL * 0.92 / this.wheelR;
+    const torque = torqueAt(this.rpm) * Math.abs(this.throttle) * (this.shiftTimer > 0 ? 0.05 : 1);
+    const revLimit = this.throttle < 0 && this.vLong < -12 ? 0 : 1;
+    // Reverse is its own ratio in a real car. Reusing the current gear meant that a car stranded in
+    // fourth produced almost no reverse force and sat at exactly 0 m/s with the throttle down.
+    const gearIdx = this.throttle < -0.05 ? 0 : this.gear - 1;
+    let driveF = torque * GEARS[gearIdx] * FINAL * 0.92 / this.wheelR * Math.sign(this.throttle || 1) * revLimit;
     // A car rolling backwards had no drive at all, so the throttle could not arrest the roll: it sat
     // rolling back at 1.9 m/s with the throttle flat and never recovered, which is what the AI cars and
     // the demo driver were doing after they lost the line. Forward drive stays available; what must not
     // happen is the engine pushing the car backwards when it is coasting.
-    if (this.vLong < -0.5 && this.throttle < 0.02) driveF = 0;
+    // ...but only when the throttle is neutral: a reverse request is drive, not a coast.
+    if (this.vLong < -0.5 && this.throttle > -0.02 && this.throttle < 0.02) driveF = 0;
 
     // ---- loads
     const g = 9.81;
@@ -510,7 +697,9 @@ export class CarPhysics {
     let brakeR = brakeTotal * 0.38 + this.handbrake * 5200;
     let fxR = driveF - Math.sign(this.vLong) * Math.min(brakeR, gripR);
     let fxF = -Math.sign(this.vLong) * Math.min(brakeF, gripF);
-    if (Math.abs(this.vLong) < 0.4 && this.throttle < 0.05) { fxF = 0; fxR = 0; }
+    // near standstill with no drive request, the tyres hold the car. With reverse this has to test the
+    // magnitude, or a reverse request is treated as no request and the car cannot move off from rest.
+    if (Math.abs(this.vLong) < 0.4 && Math.abs(this.throttle) < 0.05) { fxF = 0; fxR = 0; }
     // traction control: keep some rear grip available for cornering
     if (this.tcs > 0) {
       const slipNow = Math.abs(this.vLat) / Math.max(4, Math.abs(this.vLong));

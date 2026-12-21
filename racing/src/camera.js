@@ -65,6 +65,7 @@ export class ChaseCam {
 
   _update(dt, car, opts = {}) {
     this.time += dt;
+    if (this.mode !== 'chase') this.sinceChase = 0;
     const p = car.physics;
     const speed = Math.hypot(p.vLong, p.vLat);
     const speedN = clamp(speed / 60, 0, 1);
@@ -118,8 +119,21 @@ export class ChaseCam {
 
     // ---- chase
     const ab = this.aspectBoost || 0;
-    const dist = (8.7 + speedN * 1.6) * (1 + ab * 0.20);
-    const height = (3.05 + speedN * 0.40) * (1 + ab * 0.20);
+    // The grid is packed and the chase camera sits three metres up, so in the first second after the
+    // countdown an AI car is drawn over the player's car - the first frame the player ever races in.
+    // Pull back and up for 1.4 s and hand over: only the opening second is framed differently.
+    this.sinceChase = (this.sinceChase || 0) + dt;
+    const startK = Math.max(0, 1 - this.sinceChase / 1.4);
+    // The opening shot. For the first two seconds the camera sits low and to the side of the car, looking
+    // down the road, so the first thing anyone sees after the countdown is the car with the circuit running
+    // away from it rather than a chase view already in motion. It blends into the normal chase by 2.4 s.
+    const heroK = Math.max(0, 1 - this.sinceChase / 2.4);
+    const hero = heroK * heroK * (3 - 2 * heroK);          // smoothstep, so it leaves without a snap
+    // Higher and further, not lower and closer: the first frame the parent looked at had the car filling the
+    // bottom third with its rear window as a black slab. The road ahead should be the subject and the car a
+    // shape in the lower third, so the opening shot pulls back and rises instead of dropping to the tarmac.
+    const dist = (8.7 + speedN * 1.6) * (1 + ab * 0.20) + startK * 5.5 + hero * 2.2;
+    const height = (3.05 + speedN * 0.40) * (1 + ab * 0.20) + startK * 3.2 + hero * 1.6;
     // Spring the offset in the car's own frame, not the world position. A
     // world-space spring tracking a target moving at v settles v*2z/w behind it:
     // at 45 m/s that was 19 m, which dropped the camera inside the cars behind.
@@ -128,6 +142,13 @@ export class ChaseCam {
     [this.off.y, this.offVel.y] = springStep(this.off.y, this.offVel.y, height, stiffness * 0.9, damping, dt);
     [this.off.z, this.offVel.z] = springStep(this.off.z, this.offVel.z, -trailDir.z * dist, stiffness, damping, dt);
     this.pos.set(p.pos.x + this.off.x, p.pos.y + this.off.y, p.pos.z + this.off.z);
+    // side offset for the opening shot: swing the camera off the car's centreline so the car reads in
+    // three-quarter view with the road beside it
+    if (hero > 0.001) {
+      const sideX = Math.cos(p.yaw), sideZ = -Math.sin(p.yaw);
+      this.pos.x += sideX * hero * 3.4;
+      this.pos.z += sideZ * hero * 3.4;
+    }
     // keep the camera above the ground
     // the terrain mesh is sampled coarsely, so the analytic height can sit below
     // the rendered surface between vertices; keep a generous margin or the camera

@@ -77,7 +77,9 @@ export function asphaltTextures() {
       // worn wheel tracks
       const track = Math.exp(-Math.pow((u - 0.29) / 0.10, 2)) + Math.exp(-Math.pow((u - 0.71) / 0.10, 2));
       // coarse aggregate
-      let v = 76 + fine[i] * 26 + coarse[i] * 22 - track * 7;
+      // The road is what the eye follows at speed, and at 26 + 22 of noise the surface read as flat grey.
+      // More aggregate contrast and deeper wheel tracks give it something to move against.
+      let v = 74 + fine[i] * 34 + coarse[i] * 30 - track * 13;
       // darker seam down the middle and at the edges
       v -= Math.exp(-Math.pow((u - 0.5) / 0.012, 2)) * 10;
       v -= (Math.exp(-Math.pow(u / 0.02, 2)) + Math.exp(-Math.pow((1 - u) / 0.02, 2))) * 14;
@@ -95,15 +97,27 @@ export function asphaltTextures() {
     }
   }
   ctx.putImageData(img, 0, 0);
-  // painted patches and cracks
-  ctx.strokeStyle = 'rgba(20,20,22,0.35)';
-  for (let i = 0; i < 26; i++) {
-    ctx.lineWidth = 1 + rnd() * 1.6;
-    ctx.beginPath();
-    let x = rnd() * W, y = rnd() * H;
-    ctx.moveTo(x, y);
-    for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 40; y += rnd() * 60; ctx.lineTo(x, y); }
-    ctx.stroke();
+  // Cracks. 26 six-segment squiggles over the whole tile tiled into a field of thin worms across
+  // every metre of tarmac. Real tarmac cracks in patches: a few short branching runs in one area
+  // of the tile, and nothing over most of it.
+  for (let c = 0; c < 3; c++) {
+    const cx = rnd() * W, cy = rnd() * H;
+    const arms = 2 + Math.floor(rnd() * 3);
+    for (let a = 0; a < arms; a++) {
+      let x = cx + (rnd() - 0.5) * 14, y = cy + (rnd() - 0.5) * 14;
+      const dir = rnd() * Math.PI * 2;
+      ctx.strokeStyle = `rgba(22,22,24,${0.20 + rnd() * 0.10})`;
+      ctx.lineWidth = 0.9 + rnd() * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      const steps = 2 + Math.floor(rnd() * 3);
+      for (let k = 0; k < steps; k++) {
+        x += Math.cos(dir + (rnd() - 0.5) * 1.1) * (7 + rnd() * 9);
+        y += Math.sin(dir + (rnd() - 0.5) * 1.1) * (7 + rnd() * 9);
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

@@ -35,10 +35,23 @@ export const WAYPOINTS = [
   { x: -276, z: -232,y: 65.0, w: 12, inner: 0.90, outer: -1.05 },
   { x: -312, z: -152,y: 59.5, w: 12, inner: 0.85, outer: -1.05 },
   { x: -348, z: -74, y: 53.0, w: 12, inner: 0.75, outer: -1.00 },
-  { x: -374, z: 4,   y: 46.0, w: 12, inner: 0.65, outer: -0.95 },
-  { x: -390, z: 72,  y: 39.0, w: 12, inner: 0.55, outer: -0.90 },
-  // the last corner, turning east onto the straight
-  { x: -386, z: 122, y: 33.0, w: 13, inner: 0.50, outer: -0.80 },
-  { x: -364, z: 158, y: 28.0, w: 13, inner: 0.45, outer: -0.70 },
-  { x: -326, z: 176, y: 23.0, w: 14, inner: 0.42, outer: -0.60 },
+  { x: -383.9, z: -8.1, y: 46.5, w: 12, inner: 0.64, outer: -0.94 },
+  { x: -388.5, z: 9.1,  y: 45.0, w: 12, inner: 0.62, outer: -0.93 },
+  { x: -390, z: 26.8, y: 42.5, w: 12, inner: 0.58, outer: -0.91 },
+  // the last corner, turning east onto the straight.
+  // Rebuilt as a single circular arc of 102 m radius, tangent to the descent (x = -390) and to the
+  // straight (heading east-north-east out of -276,128). The old three-point corner turned 136 degrees in
+  // the same space and pinched to 26 m at 0.96 of the lap, which at 1.20 mu is a 62 km/h corner that the
+  // autopilot, all five AI cars and any player would arrive at too fast and leave on the barrier. Moving
+  // the points by hand only moved the pinch around (32 m at 0.935, 26 m at 0.97); the arc is the fix.
+  { x: -389.1, z: 40.1, y: 40.3, w: 12.2, inner: 0.54, outer: -0.88 },
+  { x: -386.5, z: 53.2, y: 39.0, w: 12.3, inner: 0.53, outer: -0.87 },
+  { x: -382.2, z: 65.8, y: 36.9, w: 12.5, inner: 0.52, outer: -0.85 },
+  { x: -376.3, z: 77.8, y: 35.2, w: 12.7, inner: 0.51, outer: -0.83 },
+  { x: -368.9, z: 88.8, y: 33.5, w: 12.9, inner: 0.49, outer: -0.80 },
+  { x: -360.2, z: 98.9, y: 31.8, w: 13.1, inner: 0.48, outer: -0.77 },
+  { x: -350.1, z: 107.6, y: 30.1, w: 13.3, inner: 0.47, outer: -0.75 },
+  { x: -339.1, z: 115.0, y: 28.4, w: 13.5, inner: 0.46, outer: -0.72 },
+  { x: -327.0, z: 120.9, y: 26.7, w: 13.7, inner: 0.44, outer: -0.68 },
+  { x: -314.5, z: 125.2, y: 25.0, w: 13.9, inner: 0.43, outer: -0.65 },
 ];

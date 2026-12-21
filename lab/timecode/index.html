@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timecode &amp; Frame Calculator — Raaghav Arora</title>
+<meta name="description" content="Frames to timecode and back at 23.976, 24, 25, 29.97 drop and non-drop, 30, 50, 59.94 and 60. Duration between two timecodes, and frames in a duration.">
+<meta name="theme-color" content="#060608">
+<meta property="og:title" content="Timecode &amp; Frame Calculator — Raaghav Arora">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://krisnaaroraa-cpu.github.io/lab/timecode/">
+<style>
+  :root{--bg:#060608;--panel:#0a0a0d;--line:rgba(244,240,232,.12);--ink:#f4f0e8;--muted:rgba(244,240,232,.55);--amber:#ffb347;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--serif:Georgia,"Times New Roman",serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:var(--mono);font-size:14px;line-height:1.5;padding:28px 18px 80px}
+  a{color:var(--amber);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:760px;margin:0 auto}
+  .back{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  h1{font-family:var(--serif);font-weight:400;font-size:clamp(26px,5vw,40px);line-height:1.1;margin:18px 0 6px}
+  .sub{color:var(--muted);font-size:12px;max-width:60ch;margin:0 0 26px}
+  .card{background:var(--panel);border:1px solid var(--line);padding:18px;margin:0 0 16px}
+  .k{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  label{display:block;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:12px 0 5px}
+  input,select{width:100%;background:#08080a;border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:15px;padding:10px 11px;outline:none}
+  input:focus,select:focus{border-color:rgba(255,179,71,.6)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .out{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+  .line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:14px}
+  .line b{font-weight:400;color:var(--amber);font-variant-numeric:tabular-nums}
+  .line span:first-child{color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+  .err{color:#ff8a7a;font-size:12px;margin-top:10px;min-height:16px}
+  .note{color:var(--muted);font-size:11px;margin-top:8px}
+  .btn{background:none;border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;cursor:pointer}
+  .btn:hover{border-color:var(--amber);color:var(--amber)}
+  .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  @media (max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../index.html#lab">← Back to the site</a>
+  <h1>Timecode &amp; Frame Calculator</h1>
+  <p class="sub">Frames to timecode and back, duration between two timecodes, and how many frames a duration is. Built because counting frames by hand at 23.976 is how a cut ends up one frame out.</p>
+
+  <div class="card">
+    <p class="k">Rate</p>
+    <select id="rate" aria-label="Frame rate">
+      <option value="23.976">23.976 fps</option>
+      <option value="24">24 fps</option>
+      <option value="25" selected>25 fps</option>
+      <option value="29.97df">29.97 fps · drop frame</option>
+      <option value="29.97">29.97 fps · non-drop</option>
+      <option value="30">30 fps</option>
+      <option value="50">50 fps</option>
+      <option value="59.94df">59.94 fps · drop frame</option>
+      <option value="59.94">59.94 fps · non-drop</option>
+      <option value="60">60 fps</option>
+    </select>
+    <p class="note" id="rateNote"></p>
+  </div>
+
+  <div class="card">
+    <p class="k">Timecode → frames</p>
+    <label for="tc">Timecode (HH:MM:SS:FF, or HH:MM:SS;FF for drop frame)</label>
+    <input id="tc" value="00:00:30:00" spellcheck="false" inputmode="numeric" autocomplete="off">
+    <div class="out">
+      <div class="line"><span>Frames</span><b id="o-frames">—</b></div>
+      <div class="line"><span>Seconds</span><b id="o-secs">—</b></div>
+      <div class="line"><span>Real time</span><b id="o-real">—</b></div>
+    </div>
+    <div class="btns"><button class="btn" id="copyFrames">Copy frames</button></div>
+    <p class="err" id="e1"></p>
+  </div>
+
+  <div class="card">
+    <p class="k">Frames → timecode</p>
+    <label for="fr">Frame number (0 is the first frame)</label>
+    <input id="fr" value="0" inputmode="numeric" autocomplete="off">
+    <div class="out">
+      <div class="line"><span>Timecode</span><b id="o-tc">—</b></div>
+      <div class="line"><span>Seconds</span><b id="o-secs2">—</b></div>
+    </div>
+    <div class="btns"><button class="btn" id="copyTc">Copy timecode</button></div>
+    <p class="err" id="e2"></p>
+  </div>
+
+  <div class="card">
+    <p class="k">Between two timecodes</p>
+    <div class="row">
+      <div><label for="a">In</label><input id="a" value="00:00:00:00" spellcheck="false" autocomplete="off"></div>
+      <div><label for="b">Out</label><input id="b" value="00:00:30:00" spellcheck="false" autocomplete="off"></div>
+    </div>
+    <div class="out">
+      <div class="line"><span>Duration frames</span><b id="o-df">—</b></div>
+      <div class="line"><span>Duration timecode</span><b id="o-dtc">—</b></div>
+      <div class="line"><span>Duration seconds</span><b id="o-ds">—</b></div>
+    </div>
+    <p class="err" id="e3"></p>
+  </div>
+
+  <div class="card">
+    <p class="k">Frames in a duration</p>
+    <div class="row">
+      <div><label for="dur">Duration (seconds)</label><input id="dur" value="30" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="durOut">Result</label><input id="durOut" readonly value=""></div>
+    </div>
+    <p class="err" id="e4"></p>
+  </div>
+
+  <p class="note">Everything runs in this page. No sign-in, no upload, no server: nothing you type leaves the browser.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { rate: 25, nominal: 25, df: false };
+
+  function parseRate(v) {
+    var df = /df$/.test(v);
+    var r = parseFloat(v.replace(/df$/, ""));
+    return { rate: r, nominal: Math.round(r), df: df };
+  }
+  // drop-frame skips 2 frames a minute (4 at 59.94) except every tenth minute
+  function dropPerMinute(nominal) { return Math.round(nominal * 2 / 30); }
+
+  function parseTC(str) {
+    var m = /^\s*(\d{1,3}):([0-5]?\d):([0-5]?\d)([:;])(\d{1,2})\s*$/.exec(str || "");
+    if (!m) return null;
+    var f = parseInt(m[5], 10);
+    if (f >= state.nominal) return null;
+    return { h: +m[1], m: +m[2], s: +m[3], f: f, sep: m[4] };
+  }
+
+  function tcToFrames(t) {
+    var nominal = state.nominal;
+    var totalMinutes = 60 * t.h + t.m;
+    var frames = ((t.h * 3600 + t.m * 60 + t.s) * nominal) + t.f;
+    if (state.df) {
+      var drop = dropPerMinute(nominal);
+      frames -= drop * (totalMinutes - Math.floor(totalMinutes / 10));
+    }
+    return frames;
+  }
+
+  function framesToTc(frames) {
+    var nominal = state.nominal;
+    if (frames < 0) return null;
+    var f = frames;
+    if (state.df) {
+      var drop = dropPerMinute(nominal);
+      var per10 = nominal * 600 - drop * 9;
+      var per1 = nominal * 60 - drop;
+      var tens = Math.floor(f / per10);
+      var rem = f % per10;
+      var extra = Math.max(0, Math.floor((rem - drop) / per1));
+      f = f + drop * 9 * tens + drop * extra;
+    }
+    var ff = f % nominal;
+    var totalSeconds = Math.floor(f / nominal);
+    var ss = totalSeconds % 60;
+    var mm = Math.floor(totalSeconds / 60) % 60;
+    var hh = Math.floor(totalSeconds / 3600);
+    var sep = state.df ? ";" : ":";
+    return pad(hh) + ":" + pad(mm) + ":" + pad(ss) + sep + pad(ff);
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function secs(frames) { return frames / state.rate; }
+
+  function fmtSecs(s) {
+    if (!isFinite(s)) return "—";
+    var sign = s < 0 ? "-" : "";
+    s = Math.abs(s);
+    var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    return sign + (h ? h + "h " : "") + (h || m ? m + "m " : "") + sec.toFixed(3) + "s";
+  }
+
+  function applyRate() {
+    var r = parseRate($("rate").value);
+    state.rate = r.rate; state.nominal = r.nominal; state.df = r.df;
+    $("rateNote").textContent = r.df
+      ? "Drop frame: " + dropPerMinute(r.nominal) + " frame numbers skipped each minute except every tenth minute, so the timecode tracks real time."
+      : (Math.abs(r.rate - r.nominal) > 0.001
+        ? "Non-drop at " + r.rate + " fps: the timecode counts whole frames per second, so it drifts from the clock by about " + (100 * (1 - r.rate / r.nominal)).toFixed(2) + " per cent."
+        : "Integer rate: timecode and clock agree exactly.");
+    render();
+  }
+
+  function render() {
+    // timecode → frames
+    var t = parseTC($("tc").value);
+    if (t) {
+      var f = tcToFrames(t);
+      $("o-frames").textContent = f.toLocaleString();
+      $("o-secs").textContent = secs(f).toFixed(3);
+      $("o-real").textContent = fmtSecs(secs(f));
+      $("e1").textContent = "";
+    } else {
+      $("o-frames").textContent = "—"; $("o-secs").textContent = "—"; $("o-real").textContent = "—";
+      $("e1").textContent = "Not a timecode. Use HH:MM:SS:FF, and keep the frames under " + state.nominal + ".";
+    }
+    // frames → timecode
+    var n = parseInt($("fr").value.replace(/[^0-9-]/g, ""), 10);
+    if (isFinite(n) && n >= 0) {
+      $("o-tc").textContent = framesToTc(n);
+      $("o-secs2").textContent = secs(n).toFixed(3);
+      $("e2").textContent = "";
+    } else {
+      $("o-tc").textContent = "—"; $("o-secs2").textContent = "—";
+      $("e2").textContent = "Enter a whole frame number, 0 or more.";
+    }
+    // between two timecodes
+    var ta = parseTC($("a").value), tb = parseTC($("b").value);
+    if (ta && tb) {
+      var fa = tcToFrames(ta), fb = tcToFrames(tb);
+      var d = fb - fa;
+      $("o-df").textContent = d.toLocaleString() + (d < 0 ? " (out is before in)" : "");
+      $("o-dtc").textContent = framesToTc(Math.abs(d)) || "—";
+      $("o-ds").textContent = secs(d).toFixed(3);
+      $("e3").textContent = "";
+    } else {
+      $("o-df").textContent = "—"; $("o-dtc").textContent = "—"; $("o-ds").textContent = "—";
+      $("e3").textContent = "Both timecodes have to be valid at this rate.";
+    }
+    // frames in a duration
+    var dur = parseFloat($("dur").value);
+    if (isFinite(dur) && dur >= 0) {
+      var frames = Math.round(dur * state.rate);
+      $("durOut").value = frames.toLocaleString() + " frames · " + framesToTc(frames) + " at " + state.rate + (state.df ? " DF" : "");
+      $("e4").textContent = "";
+    } else {
+      $("durOut").value = "";
+      $("e4").textContent = "Enter a duration in seconds.";
+    }
+  }
+
+  function copy(text, btn) {
+    if (!text || text === "—") return;
+    var done = function () { var old = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = old; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  ["rate", "tc", "fr", "a", "b", "dur"].forEach(function (id) {
+    $(id).addEventListener("input", id === "rate" ? applyRate : render);
+    $(id).addEventListener("change", id === "rate" ? applyRate : render);
+  });
+  $("copyFrames").addEventListener("click", function () { copy($("o-frames").textContent.replace(/,/g, ""), this); });
+  $("copyTc").addEventListener("click", function () { copy($("o-tc").textContent, this); });
+
+  // exposed for the test harness; not used by the page itself
+  window.__tc = { parseRate: parseRate, setRate: function (v) { $("rate").value = v; applyRate(); },
+    toFrames: function (s) { var t = parseTC(s); return t ? tcToFrames(t) : null; },
+    toTc: function (n) { return framesToTc(n); } };
+
+  applyRate();
+})();
+</script>
+</body>
+</html>

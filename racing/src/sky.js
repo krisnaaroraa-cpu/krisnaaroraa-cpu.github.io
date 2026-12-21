@@ -84,7 +84,7 @@ const PRESETS = {
   // ambI raised and sunI trimmed for the shadow floor: shadowed tarmac was landing
   // near black (12% of a 1280 frame under luma 6). hemiGround kept neutral so the
   // extra ambient does not tint the road green.
-  golden: { name: "Golden hour", elev: 29, azim: 255, zenith: 0x2b4a86, horizon: 0xffab6a, hemiSky: 0xc3c5c2, hemiGround: 0x8e8e74, sun: 0xfff8f0, cloud: 0.30, fog: 0x9c9a90, fogDensity: 0.00022, night: 0.06, sunI: 6.0, ambI: 2.20 },
+  golden: { name: "Golden hour", elev: 29, azim: 255, zenith: 0x2b4a86, horizon: 0xffab6a, hemiSky: 0xc3c5c2, hemiGround: 0x8e8e74, sun: 0xfff8f0, cloud: 0.55, fog: 0x9c9a90, fogDensity: 0.00022, night: 0.06, sunI: 6.0, ambI: 2.20 },
   dusk: { name: 'Dusk', elev: -1.5, azim: 268, zenith: 0x1d2b4a, horizon: 0xd06a52, hemiSky: 0x55627c, sun: 0xff8a55, cloud: 0.4, fog: 0x6a6a7a, fogDensity: 0.0006, night: 0.6, sunI: 0.5, ambI: 0.3 },
   night: { name: 'Night', elev: -18, azim: 280, zenith: 0x060a16, horizon: 0x10182b, hemiSky: 0x1b2436, sun: 0x9fb4d8, cloud: 0.3, fog: 0x0d1420, fogDensity: 0.0009, night: 1.0, sunI: 0.12, ambI: 0.12 },
 };

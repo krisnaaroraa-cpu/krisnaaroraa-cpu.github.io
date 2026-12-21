@@ -86,7 +86,8 @@ export class AIDriver {
     for (let i = 2; i < horizon; i++) {
       let k = 0;
       for (let o = -4; o <= 4; o++) k = Math.max(k, Math.abs(t.curvSmooth[(surf.index + i + o + t.count) % t.count]));
-      const mu = lerp(1.34, 1.08, smoothstep(1 / 130, 1 / 45, k)) * this.skill;
+      const gripScale = (this.car.physics.muBase ?? 1.42) / 1.42;
+      const mu = lerp(1.34, 1.08, smoothstep(1 / 130, 1 / 45, k)) * this.skill * gripScale;
       const vc = k > 1e-6 ? Math.sqrt(mu * 9.81 / k) : 84;
       const d = i * t.spacing;
       target = Math.min(target, Math.sqrt(vc * vc + 2 * brakeA * d));
@@ -97,9 +98,15 @@ export class AIDriver {
     const throttle = speed < target ? clamp((target - speed) / 4 + 0.3, 0, 1) : 0;
     const brake = speed > target * 1.02 ? clamp((speed - target) / 4, 0, 1) : 0;
 
-    // ---- if the car is badly off the road, slow and steer back
+    // ---- badly off the road: drive back, do not stop
+    // This rule used to be throttle 0.25 with brake 0.4. Off the road at low speed the brake beat the
+    // throttle, the car stopped dead on the verge, and it never recovered: the recovery log shows the
+    // stuck cars at 0.0 m/s with lateral 1.5-2.0 m past the road edge. Drive back instead, and only
+    // brake if it is still carrying real speed.
     if (Math.abs(surf.lateral) > surf.half + 1.5) {
-      return { throttle: 0.25, brake: 0.4, steer: -Math.sign(surf.lateral) * 0.8, handbrake: 0 };
+      const back = -Math.sign(surf.lateral) * 0.85;
+      if (speed < 6) return { throttle: 0.55, brake: 0, steer: back, handbrake: 0 };
+      return { throttle: 0.10, brake: clamp((speed - 10) / 12, 0, 0.35), steer: back, handbrake: 0 };
     }
     return { throttle, brake, steer, handbrake: 0 };
   }
@@ -117,6 +124,15 @@ export class AIDriver {
       this.recoverNow = false;
       const k = this.lastIdx;
       const p2 = this.car.physics;
+      // where and how it got stuck, so the cause can be found instead of the symptom retried
+      this.recoverLog = this.recoverLog || [];
+      const sp0 = Math.hypot(p2.vLong, p2.vLat);
+      const sf0 = this.track.surface(p2.pos.x, p2.pos.z);
+      this.recoverLog.push({
+        f: +(k / this.track.count).toFixed(3), idx: k, lat: +sf0.lateral.toFixed(2),
+        half: +sf0.half.toFixed(2), v: +sp0.toFixed(1), vLong: +p2.vLong.toFixed(1),
+        thr: +inp.throttle.toFixed(2), brk: +inp.brake.toFixed(2), steer: +inp.steer.toFixed(2),
+      });
       p2.pos.set(this.track.px[k], 0, this.track.pz[k]);
       p2.pos.y = this.track.py[k] + 0.34;
       p2.y = this.track.py[k] + 0.34;

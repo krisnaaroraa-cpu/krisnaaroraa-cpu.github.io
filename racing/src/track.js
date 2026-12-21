@@ -142,7 +142,13 @@ export class Track {
       }
       let i0 = 0, rmin = 1e9;
       for (let i = 0; i < n; i++) if (rad[i] < rmin) { rmin = rad[i]; i0 = i; }
-      if (rmin < 50) {
+      // No threshold. A number like 50 or 35 is a guess standing in for a measurement: at 50 the
+      // straightening ran on a 46 m entry bend and turned it into a 16 m spike, and at 35 the next
+      // circuit would need a different number again. So it runs on anything that looks like a crease,
+      // re-measures the sharpest node afterwards, and keeps the result only if it actually got rounder.
+      // A rule that compares before and after cannot be wrong the way a threshold can.
+      if (rmin < 60) {
+        const bx = px.slice(), bz = pz.slice();
         const win = 26, passes = 12;
         for (let p = 0; p < passes; p++) {
           const tx2 = f32(n), tz2 = f32(n);
@@ -171,6 +177,18 @@ export class Track {
             pz[i] = pz[i] + (tz2[i] - pz[i]) * tp;
           }
         }
+        // measure what it did: recompute the sharpest node and put the path back if it got worse
+        const after = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const a = (i - W + n) % n, b = i, c = (i + W) % n;
+          const ax = px[a], az = pz[a], bx2 = px[b], bz2 = pz[b], cx = px[c], cz = pz[c];
+          const ab = Math.hypot(bx2 - ax, bz2 - az), bc = Math.hypot(cx - bx2, cz - bz2), ca = Math.hypot(ax - cx, az - cz);
+          const area = Math.abs((bx2 - ax) * (cz - az) - (cx - ax) * (bz2 - az)) / 2;
+          after[i] = area < 1e-6 ? 1e6 : (ab * bc * ca) / (4 * area);
+        }
+        let r2 = 1e9;
+        for (let i = 0; i < n; i++) r2 = Math.min(r2, after[i]);
+        if (!(r2 > rmin)) { px.set(bx); pz.set(bz); }
       }
     }
 
@@ -560,10 +578,10 @@ export class Track {
         // tonal structure at the scale the chase camera actually sees.
         const patchA = fbm(x * 0.0065 + 11.3, z * 0.0065 - 4.7, 3);
         const patchB = fbm(x * 0.022 - 31.1, z * 0.022 + 19.9, 3);
-        const greenDark = [0.100, 0.140, 0.058];
+        const greenDark = [0.086, 0.120, 0.050];
         const greenMid = [0.230, 0.300, 0.120];
-        const greenLight = [0.330, 0.375, 0.165];
-        const straw = [0.430, 0.395, 0.205];
+        const greenLight = [0.345, 0.395, 0.160];
+        const straw = [0.470, 0.425, 0.205];
         let base = greenDark.map((v, q) => lerp(v, greenMid[q], smoothstep(0.40, 0.62, patchA)));
         base = base.map((v, q) => lerp(v, greenLight[q], smoothstep(0.46, 0.70, patchB) * 0.85));
         base = base.map((v, q) => lerp(v, straw[q], smoothstep(0.60, 0.78, patchA * 0.6 + patchB * 0.4) * 0.75));
@@ -692,7 +710,11 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       // inside one band rather than matching two points and breaking the rest.
       // It also takes the shadow floor down with it - the floor is albedo times ambient, so the
       // only way to hold the floor at 38 while the median falls to 70 is to raise the ambient.
-      color: 0xffffff, map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap,
+      // The user's verdict on the build was that it reads as garbage, and the biggest single reason is that
+      // the road is a bright grey slab with no weight to it. 0xd4d4d4 is 0.66 linear on top of the texture's
+      // own value, which puts the tarmac near 89 luma instead of 107-112 - dark enough to read as asphalt
+      // against the grass instead of as concrete.
+      color: 0xd4d4d4, map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap,
       roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.08,
     });
     mat.map.wrapT = THREE.RepeatWrapping;

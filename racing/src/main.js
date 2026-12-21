@@ -29,7 +29,10 @@ class Game {
     const params = new URLSearchParams(location.search);
     this.lite = params.has('lite');
     // touch-first devices get their own quality tier and on-screen controls
-    this.touch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+    // `'ontouchstart' in window` is true in desktop Chrome, which put the on-screen pad over the bottom
+    // third of a 1280 window with no touchscreen in sight. A coarse pointer or a real touch point only.
+    this.touch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+                 (navigator.maxTouchPoints || 0) > 0;
     this.mobile = this.touch && Math.min(window.innerWidth, window.innerHeight) < 900;
     this.low = this.lite || this.mobile;
     if (this.touch) document.body.classList.add('touch');
@@ -276,7 +279,9 @@ class Game {
 
   _syncTouch() {
     if (!this.touchEl) return;
-    const on = this.state === 'race' || this.state === 'countdown';
+    // The pad was shown for every race, on every device - the touch flag was never consulted here, so a
+    // desktop window had five thumb buttons over the bottom third of the frame. Touch only.
+    const on = this.touch && (this.state === 'race' || this.state === 'countdown');
     if (on === this._touchOn) return;
     this._touchOn = on;
     this.touchEl.classList.toggle('on', on);
@@ -581,6 +586,44 @@ class Game {
     this._updateHUD(dt);
   }
 
+  // Checkpoint respawn. A car that beaches itself - on a verge, against a rail, in a gravel trap - used to
+  // be stuck for the rest of the race unless the driver pressed R, which restarts everything. Every arcade
+  // racer solves this with a respawn instead: keep the last point on the racing line where the car was
+  // actually on the road, and after two seconds stopped off the surface, put it back there facing the right
+  // way with a small time penalty. It is also the escape the autopilot needs to finish a lap when it runs wide.
+  _updateRespawn(dt) {
+    const p = this.car.physics, t = this.track;
+    const surf = t.surface(p.pos.x, p.pos.z);
+    const speed = Math.hypot(p.vLong, p.vLat);
+    const onTrack = Math.abs(surf.lateral) <= surf.half + 0.6;
+    if (onTrack && speed > 5) {
+      this._cpIdx = surf.index;
+      this._cpLat = clamp(surf.lateral / Math.max(1, surf.half), -0.5, 0.5);
+      this._cpWait = 0;
+      return;
+    }
+    if (!onTrack) {
+      // Trigger on progress, not on speed. A car creeping along the grass at 5 km/h never satisfies a
+      // "slower than 2 m/s" test and sat there for the rest of the run (measured at 0.994 of the lap,
+      // 2 m past the edge, throttle down, speed oscillating between 1 and 5 km/h). Three seconds of
+      // history and under 4 m travelled is a car that is not going anywhere, whatever the speedo says.
+      this._cpHist = this._cpHist || [];
+      this._cpHist.push([p.pos.x, p.pos.z]);
+      if (this._cpHist.length > 180) this._cpHist.shift();
+      if (this._cpHist.length >= 180) {
+        const h = this._cpHist[0];
+        if (Math.hypot(p.pos.x - h[0], p.pos.z - h[1]) < 4) {
+          this.car.reset(this._cpIdx ?? surf.index, this._cpLat ?? 0);
+          this.race.time += 2000;
+          this._cpHist = [];
+          this.respawns = (this.respawns || 0) + 1;
+        }
+      }
+      return;
+    }
+    this._cpHist = [];
+  }
+
   _updateRace(dt) {
     const r = this.race;
     const p = this.car.physics;
@@ -597,7 +640,9 @@ class Game {
     r.lastIdx = surf.index;
 
     // wrong way
-    if (d < -2 && speed > 4) this.wrongWayTimer += dt;
+    // A warning that fires on the grid, with the car at zero, tells the player the game does not know
+    // where they are. It needs distance covered this race, real speed, and a heading back down the track.
+    if (d < -2 && speed > 5 && r.totalDist > 20) this.wrongWayTimer += dt;
     else this.wrongWayTimer = Math.max(0, this.wrongWayTimer - dt * 2);
 
     const lapDist = this.track.length;
@@ -708,7 +753,7 @@ class Game {
           a.step(dt, this.ai.concat([{ car: this.car }]));
         }
       }
-      if (this.state === 'race') { this._updateRace(dt); this._updatePositions(); }
+      if (this.state === 'race') { this._updateRespawn(dt); this._updateRace(dt); this._updatePositions(); }
       this.chase.update(dt, this.car);
       this.sky.update(dt, this.camera.position);
       this.effects.update(dt, this.camera, this.car, this.wetness);
@@ -722,11 +767,21 @@ class Game {
     const p = this.car.physics, t = this.track;
     const surf = t.surface(p.pos.x, p.pos.z);
     const speed = Math.hypot(p.vLong, p.vLat);
+    // A test driver that cannot reverse is not a driver. With the tyre model at 1.20 the autopilot
+    // ran 2 m wide at the 0.945-0.978 complex, stopped dead on the grass and stayed there for the
+    // rest of the run - full throttle, zero speed, 92 s and no lap. Back out, then rejoin.
+    const offEdge = Math.abs(surf.lateral) > surf.half - 0.5;
+    this._stuckT = (speed < 2 && offEdge) ? (this._stuckT || 0) + 1 / 60 : 0;
+    if (this._stuckT > 0.8) {
+      // In reverse the steering geometry inverts: steering toward the road while backing up walks the
+      // tail into the barrier and the car sits at exactly 0 m/s for as long as you hold it. Steer away.
+      return { throttle: -0.55, brake: 0, steer: clamp(Math.sign(surf.lateral) * 0.7, -1, 1), handbrake: 0, __tgt: 20, __stuck: true };
+    }
     // lookahead must not reach past the apex: on a hairpin a speed-scaled lookahead
     // aims at a point beyond the corner and drives the car straight at the barrier
     const kAhead = Math.abs(t.curvLine[(surf.index + Math.round(8 / t.spacing)) % t.count]);
     const Rcorner = kAhead > 1e-5 ? 1 / kAhead : 1e4;
-    const look = 8 + speed * 0.55;   // A/B: the radius clamp measured worse (10.75 vs baseline)
+    const look = 8 + speed * 0.55;   // A/B: the radius clamp measured worse (10.75 vs baseline); re-tested at 1.20 mu, still no change: at 24 km/h the lookahead is 12 m and the clamp allows 22 m, so it never binds
     const ahead = (surf.index + Math.round(look / t.spacing)) % t.count;
     // cross-track feedback: pure pursuit alone only removes lateral error as fast
     // as the geometry allows, and a metre wide at the edge of the road is enough to
@@ -750,7 +805,11 @@ class Game {
     // 210 km/h, so the pursuit was asking for a path the car does not take and running wide.
     // The factor is the measured understeer, not a tuning knob.
     const vNow = Math.hypot(p.vLong, p.vLat);
-    const understeer = 1.10 + 0.020 * vNow;
+    // The understeer factor was measured on the 1.42 mu car. Less grip means the car turns wider for the
+    // same steering request, so the compensation has to scale with the tyre model or every corner exit
+    // is a lane wide and the car ends up in the grass at 0.945-0.99.
+    const gripUnder = 1.42 / (this.car.physics.muBase ?? 1.42);
+    const understeer = (1.10 + 0.020 * vNow) * gripUnder;
     const delta = understeer * Math.atan2(2 * p.L * Math.sin(alpha), Ld) - p.yawRate * 0.06;
     const maxSteer = lerp(0.52, 0.095, smoothstep(0, 50, speed));
     const steer = clamp(delta / maxSteer, -1, 1);
@@ -781,7 +840,11 @@ class Game {
       // 1.13 here is a deliberate SAFETY MARGIN under that measurement, not a mis-copied number:
       // do not "correct" it up to 1.35. The margin is what keeps the autopilot off the edge on the
       // circuit; it was 1.30 (above the measured limit) until session 18d.
-      const mu = lerp(1.13, 0.98, smoothstep(1 / 130, 1 / 45, k));
+      // the corner-speed target has to follow the tyre model, not a number written when the car had
+      // 1.42 mu: with muBase 1.20 a target built on 1.13 carries too much speed and the lap never
+      // completes, which is exactly what happened when the grip was lowered without this scaling
+      const gripScale = (this.car.physics.muBase ?? 1.42) / 1.42;
+      const mu = lerp(1.13, 0.98, smoothstep(1 / 130, 1 / 45, k)) * gripScale;
       const vc = k > 1e-6 ? Math.sqrt(mu * 9.81 / k) : 82;
       target = Math.min(target, Math.sqrt(vc * vc + 2 * brakeA * d));
     }

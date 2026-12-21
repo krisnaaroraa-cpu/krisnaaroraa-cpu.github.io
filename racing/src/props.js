@@ -107,9 +107,9 @@ export class Props {
     const rnd = mulberry32(4242);
     const b = track.bbox;
     const species = [
-      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.55, 1.05], height: 8.4, tint: [0x4a7136, 0x5d8642] },
-      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.55, 1.0], height: 7.0, tint: [0x557d3a, 0x689347] },
-      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.6, 1.05], height: 8.0, tint: [0x577f3c, 0x6a9549] },
+      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.45, 1.3], height: 8.4, tint: [0x2c4722, 0x6f9450] },
+      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.5, 1.2], height: 7.0, tint: [0x37522a, 0x86a552] },
+      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.55, 1.2], height: 8.0, tint: [0x3c5a2c, 0x8aa95a] },
     ];
     for (const sp of species) {
       const proto = sp.make();
@@ -184,14 +184,22 @@ export class Props {
   _scrub() {
     const track = this.track;
     const rnd = mulberry32(777);
-    const geo = new THREE.IcosahedronGeometry(1, 1);
+    // Scrub. Each vertex used to get its own random scale of 0.72-1.27, which tears an icosahedron
+    // into a spiky polyhedron: on the verge at 1280 that read as a cluster of hard dark-green facets
+    // with black planes between them, not as a bush. A smooth low-frequency wobble over the sphere
+    // gives a lumpy blob instead, and the colour is lifted so Lambert shading never goes black.
+    const geo = new THREE.IcosahedronGeometry(1, 2);
     const pos = geo.attributes.position;
+    const vtmp = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
-      const s2 = 0.72 + rnd() * 0.55;
-      pos.setXYZ(i, pos.getX(i) * s2, pos.getY(i) * s2 * 0.62, pos.getZ(i) * s2);
+      vtmp.fromBufferAttribute(pos, i).normalize();
+      const wob = 1
+        + 0.16 * Math.sin(vtmp.x * 2.6 + 0.7) * Math.cos(vtmp.z * 2.2 - 0.4)
+        + 0.09 * Math.sin(vtmp.y * 3.1 + 1.3);
+      pos.setXYZ(i, vtmp.x * wob, vtmp.y * wob * 0.66, vtmp.z * wob);
     }
     geo.computeVertexNormals();
-    const mat = new THREE.MeshLambertMaterial({ color: 0x74994e });
+    const mat = new THREE.MeshLambertMaterial({ color: 0x86a75a });
     const count = Math.round(1800 * this.density);
     const im = new THREE.InstancedMesh(geo, mat, count);
     im.castShadow = true;
@@ -207,13 +215,13 @@ export class Props {
       const z = track.pz[k] + track.rz[k] * lat + (rnd() - 0.5) * 3.5;
       if (track.nearestCoarse(x, z).distance < 3.0) continue;
       const h = track.sampledGround(x, z);
-      const s = 0.34 + Math.pow(rnd(), 1.6) * 1.55;
-      dummy.position.set(x, h + s * 0.30, z);
+      const s = 0.34 + Math.pow(rnd(), 1.6) * 1.20;
+      dummy.position.set(x, h + s * 0.22, z);
       dummy.rotation.set(0, rnd() * TAU, 0);
-      dummy.scale.set(s, s * (0.62 + rnd() * 0.55), s);
+      dummy.scale.set(s, s * (0.62 + rnd() * 0.30), s);
       dummy.updateMatrix();
       im.setMatrixAt(placed, dummy.matrix);
-      col.setHex(0x3d5530).lerp(new THREE.Color(0x5d7340), rnd());
+      col.setHex(0x4d6a38).lerp(new THREE.Color(0x77914f), rnd());
       im.setColorAt(placed, col);
       placed++;
     }
@@ -419,25 +427,40 @@ export class Props {
       stand.add(p);
     }
     // crowd
-    const crowdGeo = new THREE.BoxGeometry(0.42, 0.62, 0.42);
+    // Crowd. Cubes at 0.49 m spacing with 28% of the seats empty put one 0.62 m box every 1.7 m
+    // along a 60 m stand, which from the road is a dashed line, not a crowd. A lathed figure with
+    // shoulders and a head, seated shoulder to shoulder, reads as people at the same instance cost.
+    const personProf = [
+      [0.030, 0.00], [0.150, 0.03], [0.165, 0.16], [0.175, 0.34], [0.205, 0.50],
+      [0.190, 0.62], [0.135, 0.70], [0.105, 0.74], [0.112, 0.86], [0.100, 0.96],
+      [0.055, 1.03], [0.0, 1.05],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const crowdGeo = new THREE.LatheGeometry(personProf, 7);
     const crowdMat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
-    const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, 900);
-    crowd.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(900 * 3), 3);
+    const CROWD_MAX = 1400;
+    const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, CROWD_MAX);
+    crowd.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CROWD_MAX * 3), 3);
     const rnd = mulberry32(7);
     let cq = 0;
     for (let row = 0; row < 7; row++) {
-      for (let s = 0; s < 120 && cq < 900; s++) {
-        if (rnd() > 0.72) continue;
-        dummy.position.set(-29 + s * 0.49, 0.9 + row * 0.55 + 0.31, -row * 1.5 + (rnd() - 0.5) * 0.3);
-        dummy.rotation.set(0, rnd() * 0.4 - 0.2, 0);
-        dummy.scale.setScalar(0.9 + rnd() * 0.3);
+      for (let s = 0; s < 116 && cq < CROWD_MAX; s++) {
+        if (rnd() > 0.86) continue;
+        dummy.position.set(-29 + s * 0.52, 0.9 + row * 0.55 + 0.04, -row * 1.5 + (rnd() - 0.5) * 0.26);
+        dummy.rotation.set(0, rnd() * 0.5 - 0.25, 0);
+        dummy.scale.set(0.94 + rnd() * 0.16, 0.92 + rnd() * 0.22, 0.94 + rnd() * 0.16);
         dummy.updateMatrix();
         crowd.setMatrixAt(cq, dummy.matrix);
         // random full-hue colours merged into a rainbow confetti slab at distance, which is
         // what read as an untextured debug surface: mostly muted clothing, few bright accents
-        const acc = rnd() < 0.13;
-        if (acc) col.setHSL(rnd(), 0.55, 0.55);
-        else col.setHSL(0.55 + rnd() * 0.12, 0.06 + rnd() * 0.14, 0.10 + rnd() * 0.16);
+        // instance colours are LINEAR multipliers. These were set from HSL as if they were sRGB, the same
+        // mistake the trees had, so muted clothing was rendering as a bright confetti slab - the thing that
+        // reads as an unfinished build at the grandstand. Convert to linear, and keep the accents rare.
+        // 8% bright accents on 240 people was a handful of dots; on 1100 it is a fairground.
+        // 3%, less saturated, and the clothing base lifted so the mass has some tone in it.
+        const acc = rnd() < 0.03;
+        if (acc) col.setHSL(rnd(), 0.30, 0.34);
+        else col.setHSL(0.55 + rnd() * 0.12, 0.05 + rnd() * 0.10, 0.16 + rnd() * 0.18);
+        col.setRGB(Math.pow(col.r, 2.2), Math.pow(col.g, 2.2), Math.pow(col.b, 2.2));
         crowd.setColorAt(cq, col);
         cq++;
       }
@@ -519,11 +542,15 @@ export class Props {
     }
     // flag poles along the straight
     for (let i = 0; i < 12; i++) {
-      const kk = (track.startIndex + Math.floor((i - 6) * 8)) % track.count;
+      // (i - 6) * 8 is negative for the first six poles, and JS % keeps the sign, so kk came out
+      // negative, px[kk] was undefined, x/z/y were NaN, and those six flags were rendered with a
+      // NaN matrix: a spray of spikes on the verge. Wrap positively and refuse anything not finite.
+      const kk = ((track.startIndex + Math.floor((i - 6) * 8)) % track.count + track.count) % track.count;
       const side = i % 2 ? 1 : -1;
       const lat = side * (track.width[kk] * 0.5 + 5.5);
       const x = track.px[kk] + track.rx[kk] * lat, z = track.pz[kk] + track.rz[kk] * lat;
       const y = track.sampledGround(x, z);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 5), steel);
       pole.position.set(x, y + 3, z);
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0, 6, 1),

@@ -22,7 +22,10 @@
     for (var i = 0; i < PIECES.length; i++) if (PIECES[i].id === id) return PIECES[i];
     return null;
   }
-  function isWide(p) { return /^(16:9|16:10|3:2|4:3)$/.test(p.ratio || ""); }
+  function isWide(p) {
+    var m = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(p.ratio || "");
+    return m ? parseFloat(m[1]) > parseFloat(m[2]) : false;
+  }
 
   function mediaFor(p, opts) {
     opts = opts || {};
@@ -117,6 +120,11 @@
       });
       art.style.cursor = "pointer";
       scenesWrap.appendChild(art);
+      // a section with nothing in it is a hole: hide the band rather than show a heading
+      if (i === SCENE_IDS.length - 1 && !scenesWrap.children.length) {
+        var band = scenesWrap.closest ? scenesWrap.closest(".band") : null;
+        if (band) band.hidden = true;
+      }
     });
   }
 
@@ -160,10 +168,27 @@
     card.setAttribute("aria-label", p.title);
 
     var thumb = el("div", "thumb");
+    // the card takes the piece's own ratio, so the grid never crops a piece
+    if (p.ratio) thumb.style.aspectRatio = p.ratio.replace(":", " / ");
     thumb.appendChild(el("span", "cat", CAT[p.category] || "Work"));
-    // the grid uses a 4:5 frame cut for the card; the piece keeps its own
-    // poster for the lightbox and the front, so it is never cropped there
     var m = mediaFor(p, { muted: true, preload: "none", poster: p.cardPoster, lazySrc: true });
+    // an image card is framed by the file itself, not by the declared ratio:
+    // the declaration is metadata and it can be wrong, the pixels cannot
+    if (p.kind !== "video") {
+      m.addEventListener("load", function () {
+        var w = m.naturalWidth, h = m.naturalHeight;
+        if (!w || !h) return;
+        thumb.style.aspectRatio = w + " / " + h;
+        var d = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(p.ratio || "");
+        if (!d) return;
+        var declared = parseFloat(d[1]) / parseFloat(d[2]);
+        if (Math.abs(w / h / declared - 1) > 0.02) {
+          console.warn("[card ratio] " + p.id + " declares " + p.ratio +
+            " but " + (p.poster || p.src) + " is " + w + "x" + h +
+            " (" + (w / h).toFixed(3) + ")");
+        }
+      });
+    }
     // a banded piece must be shown whole: cropping it would cut the bands
     if (p.fit === "contain") { m.style.objectFit = "contain"; thumb.classList.add("fit"); }
     // the 4:5 card crop is centred by default, which cuts subjects that sit off

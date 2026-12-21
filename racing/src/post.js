@@ -68,15 +68,20 @@ const FinalShader = {
 
       col *= uExposure;
       col = aces(col);
-      // grade: the split-tone that used to live here pushed a magenta cast into
-      // the tarmac, so it is gone; a small neutral lift only
+      // grade: the old split-tone pushed a magenta cast into the tarmac, so it went. This one is
+      // deliberately small and applied only to the extremes - cool shadows, warm highlights, a
+      // touch of saturation in the midtones - which is what makes an image read as graded rather
+      // than raw without tinting a neutral surface.
       float lum = dot(col, vec3(0.299, 0.587, 0.114));
-      col = mix(col, col * vec3(1.01, 1.0, 1.0), lum * 0.15);
-      col = mix(vec3(lum), col, uSat);
+      vec3 cool = vec3(0.94, 0.98, 1.06);
+      vec3 warm = vec3(1.05, 1.01, 0.94);
+      col *= mix(cool, warm, smoothstep(0.18, 0.85, lum));
+      col = mix(vec3(lum), col, uSat * 1.06);
       col = (col - 0.5) * uContrast + 0.5;
 
-      // vignette
-      col *= 1.0 - smoothstep(0.35, 1.05, r * 1.25) * 0.55 * uVignette;
+      // vignette: pulled in and deepened. A frame that darkens toward its corners reads as framed;
+      // an even render reads as a viewport, which is what the build was reading as.
+      col *= 1.0 - smoothstep(0.28, 1.02, r * 1.22) * 0.72 * uVignette;
 
       // grain
       float g = hash(vUv * vec2(1920.0, 1080.0) + fract(uTime) * 91.7);
