@@ -8,8 +8,8 @@ const dummy = new THREE.Object3D();
 const col = new THREE.Color();
 
 function groundSlope(track, x, z) {
-  const h = track.groundHeight(x, z);
-  const hx = track.groundHeight(x + 2, z), hz = track.groundHeight(x, z + 2);
+  const h = track.sampledGround(x, z);
+  const hx = track.sampledGround(x + 2, z), hz = track.sampledGround(x, z + 2);
   return Math.hypot((hx - h) / 2, (hz - h) / 2);
 }
 
@@ -21,7 +21,7 @@ function makeConifer() {
   );
   trunk.position.y = 1.6;
   g.add(trunk);
-  const needle = new THREE.MeshStandardMaterial({ color: 0x3d5c30, roughness: 0.92, flatShading: true });
+  const needle = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x33461f, emissiveIntensity: 1 });
   for (let i = 0; i < 3; i++) {
     const c = new THREE.Mesh(new THREE.ConeGeometry(2.6 - i * 0.6, 3.4 - i * 0.5, 7), needle);
     c.position.y = 3.4 + i * 1.9;
@@ -39,7 +39,7 @@ function makeBroadleaf() {
   );
   trunk.position.y = 1.7;
   g.add(trunk);
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x466b34, roughness: 0.94, flatShading: true });
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x33461f, emissiveIntensity: 1 });
   const blobs = [[0, 4.4, 0, 2.5], [1.2, 3.9, 0.5, 1.8], [-1.1, 4.0, -0.6, 1.7], [0.2, 5.4, -0.4, 1.6]];
   for (const [x, y, z, r] of blobs) {
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), leafMat);
@@ -52,12 +52,12 @@ function makeBroadleaf() {
 
 function makePalm() {
   const g = new THREE.Group();
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.95 });
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x9a8368 });
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.3, 7.5, 6), trunkMat);
   trunk.position.y = 3.75;
   trunk.rotation.z = 0.08;
   g.add(trunk);
-  const frondMat = new THREE.MeshStandardMaterial({ color: 0x4e7038, roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+  const frondMat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * TAU;
     const frond = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9, 3, 1), frondMat);
@@ -95,7 +95,7 @@ export class Props {
   }
 
   _place(mesh, x, z, scale = 1, rotY = 0, sink = 0) {
-    const y = this.track.groundHeight(x, z);
+    const y = this.track.sampledGround(x, z);
     mesh.position.set(x, y - sink, z);
     mesh.scale.setScalar(scale);
     mesh.rotation.y = rotY;
@@ -107,9 +107,9 @@ export class Props {
     const rnd = mulberry32(4242);
     const b = track.bbox;
     const species = [
-      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.75, 1.5], tint: [0x3a5c2e, 0x4d7038] },
-      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.7, 1.4], tint: [0x446a34, 0x5b8040] },
-      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.7, 1.2], tint: [0x4e7038, 0x62854a] },
+      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.55, 1.05], height: 8.4, tint: [0x4a7136, 0x5d8642] },
+      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.55, 1.0], height: 7.0, tint: [0x557d3a, 0x689347] },
+      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.6, 1.05], height: 8.0, tint: [0x577f3c, 0x6a9549] },
     ];
     for (const sp of species) {
       const proto = sp.make();
@@ -131,16 +131,34 @@ export class Props {
         const z = lerp(b.minZ - 380, b.maxZ + 380, rnd());
         const n = track.nearestCoarse(x, z);
         if (n.distance < 9) continue;
-        const h = track.groundHeight(x, z);
+        const h = track.sampledGround(x, z);
         if (h < sp.minAlt || h > sp.maxAlt) continue;
         if (groundSlope(track, x, z) > 0.85) continue;
         // forest clumps
         const dens = fbm(x * 0.006, z * 0.006, 3);
         if (rnd() > dens * 1.35) continue;
         if (track.viaduct[n.index] > 0.2 && n.distance < 60) continue;
-        const s = lerp(sp.size[0], sp.size[1], rnd());
+        let s0 = lerp(sp.size[0], sp.size[1], rnd());
+        // A tree that crosses the frame edge from inside a car is wrong at any speed, and it would keep
+        // happening at other corners if the rule lived in one placement, so it lives in the generator.
+        // Two rules, both from the camera rather than from taste:
+        //   1. the top size class never stands inside 30 m of the centreline;
+        //   2. no tree is scaled to cross the frame. The chase camera sits 3.05 m up with a 58 deg
+        //      vertical field at rest, so a tree whose crown rises more than tan(29 deg) * distance
+        //      above the eye fills the frame vertically. Capping the scale keeps the crown inside it,
+        //      at every corner, for every species, without punching holes in the forest.
+        if (n.distance < 30 && s0 > 0.85) continue;
+        const carDist = Math.max(n.distance - 7, 1);
+        const maxS = (0.554 * carDist + 3.05) / sp.height;
+        if (s0 > maxS) s0 = maxS;
+        if (s0 < 0.45) continue;
+        const s = s0;
         const rot = rnd() * TAU;
+        // instance tints are LINEAR multipliers: these hex values are sRGB, and used raw they made
+        // tree albedo about eight times the grass around them, which is why the trees were the
+        // brightest thing in every frame
         col.setHex(sp.tint[0]).lerp(new THREE.Color(sp.tint[1]), rnd());
+        col.setRGB(Math.pow(col.r, 2.2), Math.pow(col.g, 2.2), Math.pow(col.b, 2.2));
         for (const { mesh, base } of inst) {
           dummy.position.set(x + base.x * s, h + base.y * s, z + base.z * s);
           dummy.rotation.set(0, rot, 0);
@@ -173,7 +191,7 @@ export class Props {
       pos.setXYZ(i, pos.getX(i) * s2, pos.getY(i) * s2 * 0.62, pos.getZ(i) * s2);
     }
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ color: 0x3d5530, roughness: 0.96, flatShading: true });
+    const mat = new THREE.MeshLambertMaterial({ color: 0x74994e });
     const count = Math.round(1800 * this.density);
     const im = new THREE.InstancedMesh(geo, mat, count);
     im.castShadow = true;
@@ -188,7 +206,7 @@ export class Props {
       const x = track.px[k] + track.rx[k] * lat + (rnd() - 0.5) * 3.5;
       const z = track.pz[k] + track.rz[k] * lat + (rnd() - 0.5) * 3.5;
       if (track.nearestCoarse(x, z).distance < 3.0) continue;
-      const h = track.groundHeight(x, z);
+      const h = track.sampledGround(x, z);
       const s = 0.34 + Math.pow(rnd(), 1.6) * 1.55;
       dummy.position.set(x, h + s * 0.30, z);
       dummy.rotation.set(0, rnd() * TAU, 0);
@@ -223,7 +241,7 @@ export class Props {
       if (n.distance < 7) continue;
       const slope = groundSlope(track, x, z);
       if (slope < 0.35 && rnd() > 0.25) continue;
-      const h = track.groundHeight(x, z);
+      const h = track.sampledGround(x, z);
       const s = 0.5 + Math.pow(rnd(), 2.4) * 5.5;
       dummy.position.set(x, h + s * 0.25, z);
       dummy.rotation.set(rnd() * TAU, rnd() * TAU, rnd() * TAU);
@@ -316,7 +334,7 @@ export class Props {
       const half = track.width[k] * 0.5;
       const lat = side * (half + 5.5);
       const x = track.px[k] + track.rx[k] * lat, z = track.pz[k] + track.rz[k] * lat;
-      const y = track.groundHeight(x, z);
+      const y = track.sampledGround(x, z);
       const pole = new THREE.Mesh(poleGeo, poleMat);
       pole.position.set(x, y + 4.5, z);
       const arm = new THREE.Mesh(armGeo, poleMat);
@@ -371,7 +389,7 @@ export class Props {
     // grandstand on the outside of the straight
     const standX = track.px[k] + track.rx[k] * (half + 16);
     const standZ = track.pz[k] + track.rz[k] * (half + 16);
-    const standY = track.groundHeight(standX, standZ);
+    const standY = track.sampledGround(standX, standZ);
     const stand = new THREE.Group();
     const concrete = new THREE.MeshStandardMaterial({ color: 0x6e6b66, roughness: 0.95 });
     for (let row = 0; row < 7; row++) {
@@ -407,7 +425,11 @@ export class Props {
         dummy.scale.setScalar(0.9 + rnd() * 0.3);
         dummy.updateMatrix();
         crowd.setMatrixAt(cq, dummy.matrix);
-        col.setHSL(rnd(), 0.45 + rnd() * 0.3, 0.35 + rnd() * 0.35);
+        // random full-hue colours merged into a rainbow confetti slab at distance, which is
+        // what read as an untextured debug surface: mostly muted clothing, few bright accents
+        const acc = rnd() < 0.13;
+        if (acc) col.setHSL(rnd(), 0.55, 0.55);
+        else col.setHSL(0.55 + rnd() * 0.12, 0.06 + rnd() * 0.14, 0.10 + rnd() * 0.16);
         crowd.setColorAt(cq, col);
         cq++;
       }
@@ -435,7 +457,7 @@ export class Props {
     }
     const pitX = track.px[k] - track.rx[k] * (half + 7);
     const pitZ = track.pz[k] - track.rz[k] * (half + 7);
-    pit.position.set(pitX, track.groundHeight(pitX, pitZ), pitZ);
+    pit.position.set(pitX, track.sampledGround(pitX, pitZ), pitZ);
     pit.rotation.y = Math.atan2(track.tx[k], track.tz[k]) + Math.PI / 2;
     g.add(pit);
 
@@ -446,7 +468,7 @@ export class Props {
       const dist = 34 + (i % 3) * 12;
       const tx = standX + Math.cos(ang) * dist * 0.6;
       const tz = standZ + Math.sin(ang) * dist;
-      const ty = this.track.groundHeight(tx, tz);
+      const ty = this.track.sampledGround(tx, tz);
       const tent = new THREE.Group();
       const canopy = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.2, 4), new THREE.MeshStandardMaterial({ color: tentColors[i % 4], roughness: 0.75 }));
       canopy.position.y = 3.1;
@@ -464,7 +486,7 @@ export class Props {
       const side = i % 2 ? 1 : -1;
       const lat = side * (track.width[kk] * 0.5 + 5.5);
       const x = track.px[kk] + track.rx[kk] * lat, z = track.pz[kk] + track.rz[kk] * lat;
-      const y = track.groundHeight(x, z);
+      const y = track.sampledGround(x, z);
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 5), steel);
       pole.position.set(x, y + 3, z);
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0, 6, 1),
@@ -486,7 +508,7 @@ export class Props {
       if (f < 0.5 || f > 0.64) continue;
       const lat = -(track.width[i] * 0.5 + 26);
       const x = track.px[i] + track.rx[i] * lat, z = track.pz[i] + track.rz[i] * lat;
-      const y = track.groundHeight(x, z);
+      const y = track.sampledGround(x, z);
       if (!best || y > best.y) best = { x, y, z, i };
     }
     if (!best) return;
@@ -526,7 +548,7 @@ export class Props {
     const lat = 70;
     const x = track.px[i0] + track.rx[i0] * lat, z = track.pz[i0] + track.rz[i0] * lat;
     const top = track.py[i0] - 3;
-    const bottom = this.track.groundHeight(x, z);
+    const bottom = this.track.sampledGround(x, z);
     const h = clamp(top - bottom, 8, 26);
     const canvas = document.createElement('canvas');
     canvas.width = 128; canvas.height = 512;

@@ -290,7 +290,10 @@ export class Effects {
 
     // smoke from the rear wheels while drifting
     this.smokeTimer -= dt;
-    if (drifting && !p.airborne && this.smokeTimer <= 0 && speed > 4) {
+    // Tyre smoke is off. In the chase view the puffs sit between the camera and the car as a trail of
+    // soft white dots, which reads as dirt on the lens rather than as smoke. Off until it can be made
+    // to read as smoke from behind the car.
+    if (false && drifting && !p.airborne && this.smokeTimer <= 0 && speed > 4) {
       this.smokeTimer = 0.02;
       for (let i = 0; i < 2; i++) {
         const [ox, oz] = wheelOffsets[i];

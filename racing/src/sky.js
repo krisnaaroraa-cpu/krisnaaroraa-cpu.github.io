@@ -84,7 +84,7 @@ const PRESETS = {
   // ambI raised and sunI trimmed for the shadow floor: shadowed tarmac was landing
   // near black (12% of a 1280 frame under luma 6). hemiGround kept neutral so the
   // extra ambient does not tint the road green.
-  golden: { name: 'Golden hour', elev: 21, azim: 255, zenith: 0x2b4a86, horizon: 0xffab6a, hemiSky: 0xb9c6d4, hemiGround: 0x6a6a66, sun: 0xfff8f0, cloud: 0.30, fog: 0xa9a49e, fogDensity: 0.00024, night: 0.06, sunI: 2.9, ambI: 2.0 },
+  golden: { name: "Golden hour", elev: 29, azim: 255, zenith: 0x2b4a86, horizon: 0xffab6a, hemiSky: 0xc3c5c2, hemiGround: 0x8e8e74, sun: 0xfff8f0, cloud: 0.30, fog: 0x9c9a90, fogDensity: 0.00022, night: 0.06, sunI: 6.0, ambI: 2.20 },
   dusk: { name: 'Dusk', elev: -1.5, azim: 268, zenith: 0x1d2b4a, horizon: 0xd06a52, hemiSky: 0x55627c, sun: 0xff8a55, cloud: 0.4, fog: 0x6a6a7a, fogDensity: 0.0006, night: 0.6, sunI: 0.5, ambI: 0.3 },
   night: { name: 'Night', elev: -18, azim: 280, zenith: 0x060a16, horizon: 0x10182b, hemiSky: 0x1b2436, sun: 0x9fb4d8, cloud: 0.3, fog: 0x0d1420, fogDensity: 0.0009, night: 1.0, sunI: 0.12, ambI: 0.12 },
 };
@@ -132,7 +132,11 @@ export class Sky {
     this.sun.shadow.camera.top = S;
     this.sun.shadow.camera.bottom = -S;
     this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.9;
+    this.sun.shadow.normalBias = 0.02;
+    // Setting the frustum fields does not rebuild the projection matrix: the camera keeps the
+    // OrthographicCamera default of +/-5 m, so the map covered a 10 m square at the light's own
+    // position and nothing on the ground could ever cast into it.
+    this.sun.shadow.camera.updateProjectionMatrix();
     scene.add(this.sun);
     scene.add(this.sun.target);
 
@@ -200,10 +204,17 @@ export class Sky {
     this.uniforms.uCloud.value = cloud;
     this.uniforms.uHaze.value = clamp(0.22 + (fogMul - 1) * 0.10, 0, 0.6);
     this.scene.fog.density = p.fogDensity * fogMul;
-    const SHADOW_FILL = 0.375;
+    // A shadow floor. At 0.0 anything not in direct sun was lit only by the hemisphere, which under
+    // a low orange sun leaves a green albedo almost nothing: trees and shadowed ground read black.
+    // 0.35 keeps a shadowed surface showing its albedo and its form while lit surfaces stay brighter.
+    // A shadow is shade, not an absence. 0.35 left shadowed tarmac at a fifth of the lit value
+    // after tone mapping; 0.45 puts it near the forty per cent a real shadow reads at. The fill is
+    // deliberately NOT the sun's colour: sky light is blue, so a shadow end that goes cool reads as
+    // shade, while one that goes grey reads as a hole.
+    const SHADOW_FILL = 0.55;
     this.sun.intensity = p.sunI * sunMul * (1 - SHADOW_FILL);
     this.fill.intensity = p.sunI * sunMul * SHADOW_FILL;
-    this.fill.color.setHex(p.sun);
+    this.fill.color.setHex(0xdcdcd6);
     this.fill.position.copy(this.sunDir).multiplyScalar(300);
     this.hemi.intensity = p.ambI * ambMul;
     if (this.weather === 'rain' || this.weather === 'storm') {
@@ -234,7 +245,15 @@ export class Sky {
     const rt = this.pmrem.fromScene(tmp, 0.04, 1, 200);
     if (this.envRT) this.envRT.dispose();
     this.envRT = rt;
-    this.scene.environment = rt.texture;
+    // NOT scene.environment: with a scene environment set, the ground and the road stop receiving
+    // shadows entirely (measured: a 30 m box directly in the sun casts nothing). The env is applied
+    // to the car's paint and glass only, which is all it was buying us.
+    this.envTexture = rt.texture;
+    this.scene.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach((m) => { if (m.userData && m.userData.wantsEnv) { m.envMap = rt.texture; m.needsUpdate = true; } });
+    });
     tmp.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
   }
 

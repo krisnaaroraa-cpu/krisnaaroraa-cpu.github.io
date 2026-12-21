@@ -40,7 +40,10 @@ class Game {
     this.renderer.setPixelRatio(this.lite ? 1 : Math.min(window.devicePixelRatio, this.mobile ? 2 : 1.6));
     this.freeze = false;
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = !this.low;
+    // `?shadows` keeps the shadow map on inside a lite capture. Without it every still I shot for
+    // the shadow investigation had no shadows at all, because lite disables the shadow map.
+    this.shadowsForced = params.has('shadows');
+    this.renderer.shadowMap.enabled = this.shadowsForced || !this.low;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -564,6 +567,17 @@ class Game {
     this._updateGhost(dt);
     this._updateAudio();
     this.renderFrame(dt);
+    // One-time shader rebuild after the first full render. Materials compiled before the shadow
+    // map was allocated are built without the shadow-sampling code and never rebuild themselves,
+    // so every receiver (road, terrain, kerbs) ignored the map no matter what the light did.
+    this._frames = (this._frames || 0) + 1;
+    if (this._frames === 2) {
+      this.scene.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach((m) => { m.needsUpdate = true; });
+      });
+    }
     this._updateHUD(dt);
   }
 
@@ -700,6 +714,7 @@ class Game {
       this.effects.update(dt, this.camera, this.car, this.wetness);
       this._updateGhost(dt);
       this.props.update(dt, this.sky.time);
+      this.track.cullRails(this.camera);
     }
   }
 
@@ -707,35 +722,83 @@ class Game {
     const p = this.car.physics, t = this.track;
     const surf = t.surface(p.pos.x, p.pos.z);
     const speed = Math.hypot(p.vLong, p.vLat);
-    const look = 8 + speed * 0.55;
+    // lookahead must not reach past the apex: on a hairpin a speed-scaled lookahead
+    // aims at a point beyond the corner and drives the car straight at the barrier
+    const kAhead = Math.abs(t.curvLine[(surf.index + Math.round(8 / t.spacing)) % t.count]);
+    const Rcorner = kAhead > 1e-5 ? 1 / kAhead : 1e4;
+    const look = 8 + speed * 0.55;   // A/B: the radius clamp measured worse (10.75 vs baseline)
     const ahead = (surf.index + Math.round(look / t.spacing)) % t.count;
-    const dx = t.px[ahead] - p.pos.x, dz = t.pz[ahead] - p.pos.z;
+    // cross-track feedback: pure pursuit alone only removes lateral error as fast
+    // as the geometry allows, and a metre wide at the edge of the road is enough to
+    // put a wheel on the grass, where grip is gone and the car slides away
+    const err = surf.lateral - t.racingLine[surf.index];
+    // aim from the road's own width, not from the line: at 62% of the lap the line is the
+    // centreline and the car sat six metres outside it at the edge of a 12 m road, still
+    // aiming at a point the pursuit could not reach before the edge. The aim point is now
+    // clamped inside the road, so the autopilot cannot steer at ground it does not have.
+    const aimHalf = Math.max(0.8, surf.half - 1.3);
+    let lat = t.racingLine[ahead] - 0.75 * err;
+    lat = clamp(lat, -aimHalf, aimHalf);
+    const dx = t.px[ahead] + t.rx[ahead] * lat - p.pos.x, dz = t.pz[ahead] + t.rz[ahead] * lat - p.pos.z;
     const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
     const localX = dx * cos - dz * sin;
     const localZ = dx * sin + dz * cos;
     const alpha = Math.atan2(localX, Math.max(2, localZ));
     const Ld = Math.max(7, Math.hypot(localX, localZ));
-    const delta = Math.atan2(2 * p.L * Math.sin(alpha), Ld) - p.yawRate * 0.06;
+    // the bicycle model says a given steering angle should give a given radius; measured on a
+    // skid pad (tools/skidpad.mjs) the car actually turns 1.24x wider at 60 km/h and 2.3x wider at
+    // 210 km/h, so the pursuit was asking for a path the car does not take and running wide.
+    // The factor is the measured understeer, not a tuning knob.
+    const vNow = Math.hypot(p.vLong, p.vLat);
+    const understeer = 1.10 + 0.020 * vNow;
+    const delta = understeer * Math.atan2(2 * p.L * Math.sin(alpha), Ld) - p.yawRate * 0.06;
     const maxSteer = lerp(0.52, 0.095, smoothstep(0, 50, speed));
     const steer = clamp(delta / maxSteer, -1, 1);
 
     // speed profile: brake early enough for the tightest corner ahead
-    const mu = 1.30, brakeA = 8.5;
+    // the car's measured lateral grip is 1.13 g; a speed target built on a higher mu
+    // is a target the car cannot hold, which is why it ran wide at the same corners
+    // grip used for the corner-speed target: 1.30 is fine on fast bends, where the car
+    // has downforce and the corner is not the limit, but in a tight corner a target built
+    // on more grip than the car has is a target it cannot hold. Blend down to just under
+    // the measured 1.13 g as the radius tightens.
+    const brakeA = 8.5;
     let target = 82;
     for (let d = 6; d < 150; d += 4) {
-      const k = Math.abs(t.curvSmooth[(surf.index + Math.round(d / t.spacing)) % t.count]);
+      // take the worst curvature in a small window, not the single sample at d:
+      // a sample taken a metre early on a corner that tightens reads far too fast,
+      // which is why the last corner was over its limit on every single frame
+      const i0 = surf.index + Math.round(d / t.spacing);
+      let k = 0;
+      for (let o = -4; o <= 4; o++) k = Math.max(k, Math.abs(t.curvSmooth[(i0 + o + t.count) % t.count]));
+      // the car's measured grip is 1.13 g; a target built on the full 1.08 at the tight end
+      // leaves no margin for lateral error, so the autopilot sat exactly on the limit in every
+      // slow corner and slid wide. 0.98 g at the tight end is margin, not pace: the car spec is untouched
+      // 1.30 was an assumption about downforce on fast bends. Measured grip is 1.13 g (the same
+      // number the old comment cites), and at 219 km/h in a 400 m bend that 15% optimism is exactly
+      // the drift that put the car over the edge at 62.3% of the lap. The ceiling is the car's own grip.
+      // MEASURED grip on a skid pad (tools/skidpad.mjs) is 1.35 g, held from 100 to 210 km/h.
+      // 1.13 here is a deliberate SAFETY MARGIN under that measurement, not a mis-copied number:
+      // do not "correct" it up to 1.35. The margin is what keeps the autopilot off the edge on the
+      // circuit; it was 1.30 (above the measured limit) until session 18d.
+      const mu = lerp(1.13, 0.98, smoothstep(1 / 130, 1 / 45, k));
       const vc = k > 1e-6 ? Math.sqrt(mu * 9.81 / k) : 82;
       target = Math.min(target, Math.sqrt(vc * vc + 2 * brakeA * d));
     }
     target *= this.autoPace ?? 0.94;
+    this.__tgt = target;   // exposed for tools/deptrace.mjs
     const throttle = speed < target ? clamp((target - speed) / 4 + 0.25, 0, 1) : 0;
-    const brake = speed > target * 1.02 ? clamp((speed - target) / 4, 0, 1) : 0;
-    return { throttle, brake, steer, handbrake: 0 };
+    // trail braking: a driver releases brake as lock goes on, because the front tyres cannot
+    // brake at the limit and steer at the limit at once. The autopilot was doing both at 1.0 into
+    // the last corner complex, pivoting on the rear (yaw rate swinging +-0.3 rad/s) and spinning off.
+    let brake = speed > target * 1.005 ? clamp((speed - target) / 4, 0, 1) : 0;
+    brake *= 1 - 0.45 * Math.abs(steer);
+    return { throttle, brake, steer, handbrake: 0, __tgt: target };
   }
 
-  capture() {
+  capture(fmt = 'image/png', q = 0.85) {
     this.renderFrame(0.016);
-    return document.getElementById('gl').toDataURL('image/png');
+    return document.getElementById('gl').toDataURL(fmt, q);
   }
 
   renderFrame(dt) {
@@ -784,4 +847,5 @@ class Game {
 
 const game = new Game();
 window.game = game;
+window.__T = THREE; // debug handle for headless harnesses (raycast/material inspection)
 game.build().catch(fatal);

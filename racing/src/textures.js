@@ -77,7 +77,7 @@ export function asphaltTextures() {
       // worn wheel tracks
       const track = Math.exp(-Math.pow((u - 0.29) / 0.10, 2)) + Math.exp(-Math.pow((u - 0.71) / 0.10, 2));
       // coarse aggregate
-      let v = 50 + fine[i] * 28 + coarse[i] * 24 - track * 7;
+      let v = 76 + fine[i] * 26 + coarse[i] * 22 - track * 7;
       // darker seam down the middle and at the edges
       v -= Math.exp(-Math.pow((u - 0.5) / 0.012, 2)) * 10;
       v -= (Math.exp(-Math.pow(u / 0.02, 2)) + Math.exp(-Math.pow((1 - u) / 0.02, 2))) * 14;
@@ -86,9 +86,11 @@ export function asphaltTextures() {
       const p = i * 4;
       // the light rig is warm sun plus cool sky, which left a magenta cast on a
       // neutral grey; the albedo carries a small counter-tint to keep tarmac neutral
-      img.data[p] = clamp(v * 0.94, 0, 255);
-      img.data[p + 1] = clamp(v * 1.10, 0, 255);
-      img.data[p + 2] = clamp(v * 1.00, 0, 255);
+      // neutral: the old counter-tint (R 0.94, G 1.10) was cancelling a magenta cast from a light rig
+      // that no longer exists, and it was tinting the tarmac green against a neutral ambient.
+      img.data[p] = clamp(v * 0.99, 0, 255);
+      img.data[p + 1] = clamp(v * 1.00, 0, 255);
+      img.data[p + 2] = clamp(v * 1.01, 0, 255);
       img.data[p + 3] = 255;
     }
   }
@@ -166,17 +168,19 @@ export function groundTextures() {
   const height = new Float32Array(S * S);
   for (let i = 0; i < S * S; i++) {
     const p = patch[i], m = mid[i], f = fine[i], b = blade[i];
-    // base grass, dry-patch mixed
-    let r = 0.30 + p * 0.12 + m * 0.05 + f * 0.04;
-    let g = 0.44 + p * 0.14 + m * 0.05 + f * 0.04;
-    let bl = 0.36 + p * 0.10 + m * 0.05 + f * 0.03;
+    // A DETAIL map, not an albedo. The terrain's vertex colours carry the hue and the value, so this
+    // texture is a near-white modulation on top of them; a full-value grass texture multiplied by a
+    // full-value vertex colour gave an albedo that was the product of two mid tones, which is black.
+    let r = 0.80 + p * 0.16 + m * 0.06 + f * 0.05;
+    let g = 0.84 + p * 0.15 + m * 0.06 + f * 0.05;
+    let bl = 0.78 + p * 0.16 + m * 0.06 + f * 0.04;
     // straw flecks and darker scrub clumps, kept low-contrast so the ground
     // does not read as popcorn under the chase camera
     const straw = Math.max(0, b - 0.74) * 1.9;
     const scrub = Math.max(0, 0.28 - b) * 1.2;
-    r += straw * 0.17 - scrub * 0.06;
-    g += straw * 0.13 - scrub * 0.04;
-    bl += straw * 0.03 - scrub * 0.03;
+    r += straw * 0.10 - scrub * 0.22;
+    g += straw * 0.08 - scrub * 0.18;
+    bl += straw * 0.02 - scrub * 0.16;
     img.data[i * 4] = clamp(r, 0, 1) * 255;
     img.data[i * 4 + 1] = clamp(g, 0, 1) * 255;
     img.data[i * 4 + 2] = clamp(bl, 0, 1) * 255;
@@ -206,6 +210,33 @@ export function rockTexture() {
       const strata = Math.sin(y * 0.18 + n[i] * 6) * 0.5 + 0.5;
       const v = 96 + n[i] * 70 + strata * 22;
       img.data[i * 4] = v * 1.04; img.data[i * 4 + 1] = v * 0.99; img.data[i * 4 + 2] = v * 0.9; img.data[i * 4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function tyreTexture() {
+  const W = 128, H = 256;
+  const c = makeCanvas(W, H), ctx = c.getContext('2d');
+  ctx.fillStyle = '#333338'; ctx.fillRect(0, 0, W, H);
+  const n = fbmCanvas(W, H, 4, 21);
+  const img = ctx.getImageData(0, 0, W, H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      // two stacked tyres: a dark groove between them, lighter crown, shaded sidewall
+      const band = (y % 128) / 128;                    // 0..1 within one tyre
+      const groove = Math.exp(-Math.pow((band - 0.5) * 9, 2)) * 34;   // dark gap between tyres
+      const crown = Math.exp(-Math.pow((band - 0.16) * 6, 2)) * 26;   // lit top face of each tyre
+      const tread = Math.sin(band * Math.PI * 22) * 5;
+      // bright base: this multiplies with the material colour, and a dark map on a dark
+      // colour is what made the stacks render as flat black blocks under this lighting
+      const v = 52 + crown * 1.9 - groove * 1.4 + tread * 2.6 + (n[i] - 0.5) * 16;
+      img.data[i * 4] = v * 1.02; img.data[i * 4 + 1] = v; img.data[i * 4 + 2] = v * 1.04; img.data[i * 4 + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);

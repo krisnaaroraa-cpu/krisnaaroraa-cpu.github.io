@@ -46,9 +46,13 @@ export class AIDriver {
     const speed = Math.hypot(p.vLong, p.vLat);
 
     // ---- where to aim: a point on the line ahead, shifted by this car's offset
-    const look = 9 + speed * 0.6;
+    const kAhead = Math.abs(t.curvLine[(surf.index + Math.round(9 / t.spacing)) % t.count]);
+    const Rcorner = kAhead > 1e-5 ? 1 / kAhead : 1e4;
+    const look = clamp(9 + speed * 0.6, 9, Math.min(44, Rcorner * 1.15));
     const aheadIdx = (surf.index + Math.round(look / t.spacing)) % t.count;
-    let offset = this.line * (t.width[aheadIdx] * 0.5 - 1.6);
+    // aim on the racing line, with a small personal bias so the field is not
+    // all driving the identical path
+    let offset = t.racingLine[aheadIdx] + this.line * 1.3;
     // traffic: steer around a car that is close ahead
     let blocked = false;
     for (const o of others) {
@@ -76,12 +80,13 @@ export class AIDriver {
     const steer = clamp(delta / maxSteer, -1, 1);
 
     // ---- speed: brake for the tightest corner in the window ahead
-    const mu = 1.34 * this.skill;
     const brakeA = 8.0 * this.skill;
     let target = 84;
     const horizon = Math.round((22 + speed * 1.7) / t.spacing);
     for (let i = 2; i < horizon; i++) {
-      const k = Math.abs(t.curvSmooth[(surf.index + i) % t.count]);
+      let k = 0;
+      for (let o = -4; o <= 4; o++) k = Math.max(k, Math.abs(t.curvSmooth[(surf.index + i + o + t.count) % t.count]));
+      const mu = lerp(1.34, 1.08, smoothstep(1 / 130, 1 / 45, k)) * this.skill;
       const vc = k > 1e-6 ? Math.sqrt(mu * 9.81 / k) : 84;
       const d = i * t.spacing;
       target = Math.min(target, Math.sqrt(vc * vc + 2 * brakeA * d));

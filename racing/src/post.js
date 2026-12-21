@@ -127,7 +127,7 @@ export class Post {
     u.uFlash.value = s.flash;
     u.uExposure.value = s.exposure ?? 1;
     u.uWet.value = s.wet ?? 0;
-    u.uGrain.value = s.grain ?? 0.035;
+    u.uGrain.value = 0;  // grain removed: it is a still-frame cost, not atmosphere
     this.composer.render(dt);
   }
 }

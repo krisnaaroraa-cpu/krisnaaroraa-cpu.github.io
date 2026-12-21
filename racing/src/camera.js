@@ -100,13 +100,17 @@ export class ChaseCam {
 
     if (this.mode === 'flyby') {
       // slow drift past the car for menus
-      this.orbitAngle += dt * 0.12;
-      const r = 16;
+      // A fixed hero camera behind and above the car, looking down the road. The old slow orbit was
+      // wrong for the start line specifically: the grid sits inside the festival, so every orbit angle
+      // put a tent roof or a building across the first frame the player ever sees. Behind the car the
+      // frame is the road, the car and the hills, which is what the start screen should show.
+      const side = new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+      const back = 17.5, up = 7.2, lateral = -3.6;
       this.camera.position.set(
-        p.pos.x + Math.cos(this.orbitAngle) * r,
-        p.pos.y + 3.2 + Math.sin(this.time * 0.25) * 0.6,
-        p.pos.z + Math.sin(this.orbitAngle) * r);
-      this.camera.lookAt(p.pos.clone().add(new THREE.Vector3(0, 0.8, 0)));
+        p.pos.x - fwd.x * back + side.x * lateral,
+        p.pos.y + up,
+        p.pos.z - fwd.z * back + side.z * lateral);
+      this.camera.lookAt(p.pos.x + fwd.x * 13, p.pos.y + 1.6, p.pos.z + fwd.z * 13);
       this.camera.fov = 45;
       this.camera.updateProjectionMatrix();
       return;
@@ -114,8 +118,8 @@ export class ChaseCam {
 
     // ---- chase
     const ab = this.aspectBoost || 0;
-    const dist = (7.2 + speedN * 1.5) * (1 + ab * 0.20);
-    const height = (2.20 + speedN * 0.35) * (1 + ab * 0.20);
+    const dist = (8.7 + speedN * 1.6) * (1 + ab * 0.20);
+    const height = (3.05 + speedN * 0.40) * (1 + ab * 0.20);
     // Spring the offset in the car's own frame, not the world position. A
     // world-space spring tracking a target moving at v settles v*2z/w behind it:
     // at 45 m/s that was 19 m, which dropped the camera inside the cars behind.
@@ -134,9 +138,9 @@ export class ChaseCam {
     // look target: ahead of the car, sprung in the car frame so it swings into
     // corners without falling behind at speed
     const ls = 26, ld = 11;
-    [this.lookOff.x, this.lookOffVel.x] = springStep(this.lookOff.x, this.lookOffVel.x, fwd.x * (9 + speedN * 7), ls, ld, dt);
-    [this.lookOff.y, this.lookOffVel.y] = springStep(this.lookOff.y, this.lookOffVel.y, 1.15, ls, ld, dt);
-    [this.lookOff.z, this.lookOffVel.z] = springStep(this.lookOff.z, this.lookOffVel.z, fwd.z * (9 + speedN * 7), ls, ld, dt);
+    [this.lookOff.x, this.lookOffVel.x] = springStep(this.lookOff.x, this.lookOffVel.x, fwd.x * (12 + speedN * 8), ls, ld, dt);
+    [this.lookOff.y, this.lookOffVel.y] = springStep(this.lookOff.y, this.lookOffVel.y, 0.95, ls, ld, dt);
+    [this.lookOff.z, this.lookOffVel.z] = springStep(this.lookOff.z, this.lookOffVel.z, fwd.z * (12 + speedN * 8), ls, ld, dt);
     this.look.set(p.pos.x + this.lookOff.x, p.pos.y + this.lookOff.y, p.pos.z + this.lookOff.z);
 
     this.camera.position.copy(this.pos);

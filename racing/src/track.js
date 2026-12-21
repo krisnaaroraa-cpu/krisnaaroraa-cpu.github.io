@@ -2,11 +2,13 @@
 import * as THREE from 'three';
 import { WAYPOINTS } from './layout.js';
 import { clamp, lerp, smoothstep, fbm, ridged, noise2, mulberry32, TAU } from './util.js';
-import { asphaltTextures, gravelTexture, groundTextures, rockTexture, textTexture, checkerTexture } from './textures.js';
+import { asphaltTextures, gravelTexture, groundTextures, rockTexture, textTexture, checkerTexture, tyreTexture } from './textures.js';
 
 const SPACING = 2.0;
 
 // Lap sections as fractions of total length.
+const _v3tmp = new THREE.Vector3();
+
 export const SECTIONS = {
   startLine: 0.035,
   t1: 0.15,
@@ -88,6 +90,23 @@ export class Track {
       tunnel[i] = 0;
     }
 
+    // Soften elevation lips. A crest sharp enough to launch the car looks arcade and
+    // does it at any speed; a short kernel turns a lip into a rise without moving the
+    // layout. Applied before the tangents so the frames follow the softened profile.
+    {
+      const tmp = f32(count);
+      for (let i = 0; i < count; i++) {
+        let acc = 0, wsum = 0;
+        for (let d = -6; d <= 6; d++) {
+          const w = Math.exp(-(d * d) / (2 * 2.2 * 2.2));
+          acc += py[(i + d + count) % count] * w;
+          wsum += w;
+        }
+        tmp[i] = acc / wsum;
+      }
+      for (let i = 0; i < count; i++) py[i] = tmp[i];
+    }
+
     // tangents and frames
     for (let i = 0; i < count; i++) {
       const a = (i - 1 + count) % count, b = (i + 1) % count;
@@ -127,6 +146,8 @@ export class Track {
       rx[i] = rb.x; ry[i] = rb.y; rz[i] = rb.z;
       ux[i] = ub.x; uy[i] = ub.y; uz[i] = ub.z;
     }
+    this._buildRunoff();
+    this._buildRacingLine();
 
     // bounding box
     let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, maxY = -1e9, minY = 1e9;
@@ -220,7 +241,84 @@ export class Track {
     const half = this.width[n.index] * 0.5;
     const onRoad = Math.abs(n.lateral) <= half;
     const onKerb = !onRoad && Math.abs(n.lateral) <= half + 1.4 && Math.abs(this.curvSmooth[n.index]) > 1 / 130;
-    return { ...n, half, onRoad, onKerb };
+    // outside of the corner is the side the curvature sign points to
+    const outside = (Math.sign(this.curvSmooth[n.index]) || 1) * n.lateral > 0;
+    const both = !!(this.runoffBoth && this.runoffBoth[n.index]);
+    const ro = (both || outside) ? (this.runoff ? this.runoff[n.index] : 0) : 0;
+    const d = Math.abs(n.lateral) - half;
+    const onApron = !onRoad && !onKerb && ro > 0.5 && d <= ro;
+    const onGravel = !onRoad && !onKerb && ro > 0.5 && d > ro && d <= ro + 4.0;
+    return { ...n, half, onRoad, onKerb, onApron, onGravel };
+  }
+
+
+  // Run-off: kerb, then a short asphalt apron, then gravel, on the outside of fast
+  // corners only. Everywhere else the shoulder stays as it was, so a mistake is still
+  // punished - the apron exists to catch the two or three places that were throwing
+  // cars sixty metres down a hillside, not to make the circuit forgiving.
+  _buildRunoff() {
+    const n = this.count;
+    const ro = this.runoff = new Float32Array(n);
+    const both = this.runoffBoth = new Uint8Array(n);
+    const k = this.curvSmooth;
+    for (let i = 0; i < n; i++) {
+      const a = Math.abs(k[i]);
+      // fast, loaded corners: radius roughly 80-260 m
+      const s = smoothstep(1 / 300, 1 / 220, a) * (1 - smoothstep(1 / 90, 1 / 60, a));
+      ro[i] = s * 4.5;
+    }
+    // Sites where cars actually leave the road, measured (tools/excursions.mjs):
+    // 42.6% of the lap on an almost straight, 85.3% on a fast bend, 97.3% in the
+    // tightest hairpin. The curvature band misses all three, so place run-off from
+    // the departure sites themselves, both sides, with a 40 m taper.
+    // NOTE: an explicit site list (0.426 / 0.853 / 0.973, 40 m taper) was measured and
+    // made things worse: off distance 6.80% but off time 12.53 s and lap 91.4 s against
+    // 6.68% / 6.43 s / 82.1 s. A flat apron beside a corner the car cannot take just lets
+    // it slide further before it stops. Left off until the geometry is fixed.
+    this.runoffSites = [];
+    const taperM = 40;
+    for (const fr of this.runoffSites) {
+      const c = Math.round(fr * n);
+      const span = Math.round(taperM / this.spacing);
+      for (let d = -span; d <= span; d++) {
+        const i = ((c + d) % n + n) % n;
+        const w = 1 - Math.abs(d) / span;                 // linear taper
+        ro[i] = Math.max(ro[i], 4.5 * w * w);
+        if (w > 0.15) both[i] = 1;
+      }
+    }
+    // taper the ends so the apron blends into the shoulder
+    const tmp = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let acc = 0;
+      for (let d = -5; d <= 5; d++) acc += ro[(i + d + n) % n];
+      tmp[i] = acc / 11;
+    }
+    for (let i = 0; i < n; i++) ro[i] = tmp[i];
+  }
+
+  // hide rail chunks that are too far away to read
+  cullRails(cam) {
+    if (!this.railGroup) return;
+    const lim2 = 150 * 150;
+    for (const o of this.railGroup.children) {
+      if (!o.userData.railChunk) continue;
+      o.getWorldPosition(_v3tmp);
+      o.visible = _v3tmp.distanceToSquared(cam.position) < lim2;
+    }
+  }
+
+  // ground height as the terrain mesh actually renders it (bilinear over the grid)
+  sampledGround(x, z) {
+    const g = this.tGrid;
+    if (!g) return this.groundHeight(x, z);
+    const fx = (x - g.minX) / g.dx, fz = (z - g.minZ) / g.dz;
+    const i = Math.max(0, Math.min(g.nx - 2, Math.floor(fx)));
+    const j = Math.max(0, Math.min(g.nz - 2, Math.floor(fz)));
+    const tx = clamp(fx - i, 0, 1), tz = clamp(fz - j, 0, 1);
+    const h00 = g.H[j * g.nx + i], h10 = g.H[j * g.nx + i + 1];
+    const h01 = g.H[(j + 1) * g.nx + i], h11 = g.H[(j + 1) * g.nx + i + 1];
+    return lerp(lerp(h00, h10, tx), lerp(h01, h11, tx), tz);
   }
 
   // ------------------------------------------------------------- terrain
@@ -233,20 +331,39 @@ export class Track {
     const d = Math.abs(lat) - half;
     const roadY = this.py[i];
     let y;
+    // the road is banked, so the ground under it has to follow the banked plane:
+    // using the flat centreline height buried the terrain on the low side of the
+    // banking and let it poke up through the road surface, which is the tear that
+    // was launching cars at 42.6% of the lap
+    const bankY = this.py[i] + lat * this.ry[i];
     if (d <= 0) {
-      y = roadY - 0.30;
+      y = bankY - 0.30;
+    } else if (this.runoff && this.runoff[i] > 0.5 && d <= this.runoff[i] + 4.0 &&
+               (this.runoffBoth[i] || (Math.sign(this.curvSmooth[i]) || 1) * lat > 0)) {
+      // run-off is flat ground, not the hillside: this is what actually catches a car
+      y = roadY - 0.30 - 0.06 * d;
     } else {
       let slope = lat > 0 ? this.outer[i] : this.inner[i];
       // the cutting has rock walls on both sides
       if (this.cut[i] > 0.001) slope = lerp(slope, 2.1, this.cut[i]);
+      // a wheel that strays should find a flat verge, not a 45 degree hillside: measured
+      // at the three departure sites the ground leaves road level within 1-2 m, which is
+      // why a small error turned into a 60 m slide
       const t = Math.max(0, d - 1.6);
-      const rise = slope * t / (1 + t / 70);
+      let rise = slope * t / (1 + t / 70);
+      // keep the bank beside the road shallow for the first few metres: with the raw
+      // slope the ground climbed over the camera within 8 m of the edge, which is the
+      // V-trench the sweep caught at 43% of the lap (and where cars were leaving)
+      if (rise > 0) {
+        const cap = 1.2 + 0.30 * Math.max(0, d - 6);
+        if (rise > cap) rise = cap + (rise - cap) * smoothstep(6, 22, d);
+      }
       const amp = smoothstep(1.0, 26, d);
       const big = (fbm(x * 0.0035, z * 0.0035, 4) - 0.5) * 34 * amp;
       const mid = (fbm(x * 0.012, z * 0.012, 4) - 0.5) * 9 * amp;
       const fine = (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 1.4 * smoothstep(0.5, 8, d);
       y = roadY + rise + big + mid + fine;
-      if (d < 2.4) y = lerp(roadY - 0.30, y, smoothstep(0.6, 2.4, d));
+      if (d < 2.4) y = lerp(bankY - 0.34, y, smoothstep(0.6, 2.4, d));
     }
     // viaduct: the ground drops into a gorge
     const v = this.viaduct[i];
@@ -264,12 +381,59 @@ export class Track {
     return y;
   }
 
+
+  // Embankment skirt: a ribbon from the road edge down to the terrain, built at track
+  // resolution (2 m) rather than the 10 m terrain grid, so the road is visibly carried
+  // by ground instead of floating. Only built on the sides where the ground is below
+  // the road edge; a cutting needs nothing.
+  _roadSkirt() {
+    const n = this.count;
+    const pos = [], idx = [];
+    const COLS = 4;
+    let base = 0;
+    for (const side of [-1, 1]) {
+      const start = base;
+      for (let i = 0; i < n; i++) {
+        const half = this.width[i] * 0.5;
+        for (let c = 0; c < COLS; c++) {
+          const f = c / (COLS - 1);
+          const lat = side * (half + f * 7.5);
+          const x = this.px[i] + this.rx[i] * lat, z = this.pz[i] + this.rz[i] * lat;
+          const edge = this.py[i] + this.ry[i] * lat;
+          const g = this.groundHeight(x, z);
+          // top of the skirt is the road edge, bottom is the terrain
+          const y = Math.min(edge - 0.02, Math.max(g, edge - 26)) + (1 - f) * 0.02;
+          pos.push(x, y, z);
+          base++;
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        for (let c = 0; c < COLS - 1; c++) {
+          const a = start + i * COLS + c, b = start + i * COLS + c + 1;
+          const d = start + j * COLS + c, e = start + j * COLS + c + 1;
+          idx.push(a, d, b, b, d, e);
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x2b3519, roughness: 1.0, metalness: 0.0,
+      side: THREE.DoubleSide, envMapIntensity: 0.25 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    mesh.name = 'embankment';
+    return mesh;
+  }
+
   _terrainMesh() {
     const b = this.bbox;
     const margin = 520;
     const minX = b.minX - margin, maxX = b.maxX + margin;
     const minZ = b.minZ - margin, maxZ = b.maxZ + margin;
-    const N = this.opts.terrainRes || 300;
+    const N = this.opts.terrainRes || 420;
     const nx = N, nz = N;
     const dx = (maxX - minX) / (nx - 1), dz = (maxZ - minZ) / (nz - 1);
     const pos = new Float32Array(nx * nz * 3);
@@ -281,14 +445,31 @@ export class Track {
       for (let i = 0; i < nx; i++) {
         const x = minX + i * dx, z = minZ + j * dz;
         const k = j * nx + i;
-        const h = this.groundHeight(x, z);
+        let h = this.groundHeight(x, z);
         const n = this.nearestCoarse(x, z);
+        // Embankment fill: the road either sits on ground or is carried by something.
+        // With a 10 m terrain grid the corridor was under-sampled, so distant legs of
+        // the circuit hung in mid-air with a shadow gap under them. Where the ground is
+        // below the road edge, raise it to meet the edge within ~14 m; leave cuttings
+        // alone (there the ground is already above the road).
+        {
+          const halfW = this.width[n.index] * 0.5;
+          const dd = Math.abs(n.lateral) - halfW;
+          const w = 1 - smoothstep(0, 14, Math.max(0, dd));
+          if (w > 0) {
+            const edgeY = this.py[n.index] + n.lateral * this.ry[n.index] - 0.34;
+            if (h < edgeY) h = lerp(h, edgeY, w);
+          }
+        }
         H[k] = h;
         roadDist[k] = Math.abs(n.lateral) - this.width[n.index] * 0.5;
         pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
-        uv[k * 2] = x / 14; uv[k * 2 + 1] = z / 14;
+        uv[k * 2] = x / 6; uv[k * 2 + 1] = z / 6;
       }
     }
+    // keep the sampled grid so furniture can sit on the ground the player actually
+    // sees, not on the analytic surface (the two disagree by 10-20 m in places)
+    this.tGrid = { minX, minZ, dx, dz, nx, nz, H };
     // colours from slope + height + noise
     for (let j = 0; j < nz; j++) {
       for (let i = 0; i < nx; i++) {
@@ -307,11 +488,37 @@ export class Track {
         const dirt = [0.30 + n2 * 0.08, 0.25 + n2 * 0.07, 0.19 + n2 * 0.05];
         const alt = smoothstep(40, 110, h);
         const steep = smoothstep(0.55, 1.5, slope);
-        let c = grass.map((v, q) => lerp(v, dry[q], alt * 0.8));
+        // a hillside that is one value reads as a placeholder. Two large-scale patch noises
+        // (about 150 m and 45 m) mix three greens and a dry straw tone, so the ground has
+        // tonal structure at the scale the chase camera actually sees.
+        const patchA = fbm(x * 0.0065 + 11.3, z * 0.0065 - 4.7, 3);
+        const patchB = fbm(x * 0.022 - 31.1, z * 0.022 + 19.9, 3);
+        const greenDark = [0.100, 0.140, 0.058];
+        const greenMid = [0.230, 0.300, 0.120];
+        const greenLight = [0.330, 0.375, 0.165];
+        const straw = [0.430, 0.395, 0.205];
+        let base = greenDark.map((v, q) => lerp(v, greenMid[q], smoothstep(0.40, 0.62, patchA)));
+        base = base.map((v, q) => lerp(v, greenLight[q], smoothstep(0.46, 0.70, patchB) * 0.85));
+        base = base.map((v, q) => lerp(v, straw[q], smoothstep(0.60, 0.78, patchA * 0.6 + patchB * 0.4) * 0.75));
+        // a fine tonal noise at ~30 m so the ground mottles at the distance the chase camera
+        // sits, not only in 150 m patches that the whole visible hillside can fall inside
+        const tone = 0.78 + 0.44 * fbm(x * 0.034 + 7.1, z * 0.034 - 2.3, 2);
+        base = base.map((v) => v * tone);
+        let c = base.map((v, q) => lerp(v, dry[q], alt * 0.8));
         c = c.map((v, q) => lerp(v, rock[q], steep));
         const near = 1 - smoothstep(1.0, 5.0, roadDist[k]);
         c = c.map((v, q) => lerp(v, dirt[q], near * 0.85));
-        col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2];
+        // Vertex colours are LINEAR multipliers in three.js. These values were authored as if they
+        // were sRGB, so every green was about four times too bright, the hillside sat in the shoulder
+        // of the tone curve, and all of the tonal structure above was compressed into one flat sage.
+        // Vertex colours are LINEAR multipliers in three.js and these values were authored as sRGB.
+        // The conversion is the whole fix: no extra stop, no extra desaturation on top of it.
+        // linear, and lifted to the middle of the real grass range: these values were authored as
+        // sRGB and the straight conversion lands grass at 0.03-0.11 linear, the very bottom of it
+        const GAIN = 1.7;
+        col[k * 3] = Math.pow(Math.max(c[0], 0), 2.2) * GAIN;
+        col[k * 3 + 1] = Math.pow(Math.max(c[1], 0), 2.2) * GAIN;
+        col[k * 3 + 2] = Math.pow(Math.max(c[2], 0), 2.2) * GAIN;
       }
     }
     const idx = [];
@@ -329,10 +536,37 @@ export class Track {
     geo.computeVertexNormals();
     const gt = groundTextures();
     const mat = new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 1.0, metalness: 0.0, envMapIntensity: 0.25,
+      vertexColors: true, roughness: 1.0, metalness: 0.0, envMapIntensity: 0.06,
       map: gt.map, normalMap: gt.normalMap,
     });
     mat.normalScale.set(0.45, 0.45);
+    // The ground texture was mapped flat on x and z. On a steep face that is wrong twice: the tile is
+    // stretched along the slope into long rays, and where it is compressed it aliases into a honeycomb.
+    // Project by the surface instead: sample the same texture from all three world planes and weight by
+    // the surface normal, so texel density stays constant whatever the slope.
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTriScale = { value: 1 / 6 };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriNrm;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTriPos = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvTriNrm = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+uniform float uTriScale;
+varying vec3 vTriPos;
+varying vec3 vTriNrm;
+vec4 triTex(sampler2D t, vec3 p, vec3 w) {
+  return texture2D(t, p.zy * uTriScale) * w.x
+       + texture2D(t, p.xz * uTriScale) * w.y
+       + texture2D(t, p.xy * uTriScale) * w.z;
+}`)
+        .replace('#include <map_fragment>', `
+  vec3 tw = pow(abs(normalize(vTriNrm)), vec3(4.0));
+  tw /= max(tw.x + tw.y + tw.z, 1e-4);
+  diffuseColor *= triTex(map, vTriPos, tw);
+`);
+    };
+    mat.customProgramCacheKey = () => 'terrain-triplanar';
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.name = 'terrain';
@@ -386,7 +620,7 @@ export class Track {
     });
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffffff, map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap,
-      roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.30,
+      roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.08,
     });
     mat.map.wrapT = THREE.RepeatWrapping;
     const mesh = new THREE.Mesh(geo, mat);
@@ -523,14 +757,23 @@ export class Track {
     const t = this;
     const metal = new THREE.MeshStandardMaterial({ color: 0x4e545a, roughness: 0.9, metalness: 0.1, envMapIntensity: 0.18 });
     const rails = new THREE.Group();
+    this.railGroup = rails;
     // one continuous rail on each side, but only where the ground falls away
     for (const side of [-1, 1]) {
       const runs = [];
       let start = -1;
       for (let i = 0; i < this.count * 2; i++) {
         const k = i % this.count;
-        const slope = side > 0 ? this.outer[k] : this.inner[k];
-        const need = (slope < -0.55) && this.cut[k] < 0.35 && this.viaduct[k] < 0.4;
+        // ask the rendered ground, not the analytic slope: `outer`/`inner` are computed from
+        // groundHeight while the player drives on sampledGround, and they disagree. The old rule
+        // also suppressed rails wherever the inside was a cutting, which is exactly the last
+        // corner (93.7% of the lap): a cut on the inside with a 3.9 m drop 5 m past the outside
+        // edge and no barrier at all.
+        const half = this.width[k] * 0.5;
+        const latQ = side * (half + 5);
+        const qx = this.px[k] + this.rx[k] * latQ, qz = this.pz[k] + this.rz[k] * latQ;
+        const drop = (this.py[k] + this.ry[k] * latQ) - this.sampledGround(qx, qz);
+        const need = drop > 1.6 && this.viaduct[k] < 0.4;
         if (need && start < 0) start = i;
         if ((!need || i === this.count * 2 - 1) && start >= 0) {
           if (i - start > 6) runs.push([start, i]);
@@ -538,47 +781,66 @@ export class Track {
         }
       }
       for (const [a, b] of runs) {
-        const positions = [], idx = [];
-        const rows = b - a + 1;
-        for (let i = a; i <= b; i++) {
-          const k = i % this.count;
-          const half = t.width[k] * 0.5;
-          const lat = side * (half + 2.3);
-          const bx = t.px[k] + t.rx[k] * lat, bz = t.pz[k] + t.rz[k] * lat;
-          const by = t.py[k] + t.ry[k] * lat;
-          for (let q = 0; q < 3; q++) {
-            const h = 0.45 + q * 0.28;
-            positions.push(bx, by + h, bz);
+        // split long runs into ~80 m chunks so a chunk beyond 150 m can be culled:
+        // a rail that far away carries no information and a floating line carries wrong
+        // information
+        const CHUNK = 40;
+        for (let ca = a; ca < b; ca += CHUNK) {
+          const cb = Math.min(b, ca + CHUNK);
+          const positions = [], idx = [];
+          const rows = cb - ca + 1;
+          for (let i = ca; i <= cb; i++) {
+            const k = i % this.count;
+            const half = t.width[k] * 0.5;
+            // profile: a closed rectangular tube, 8 cm deep, 0.32 m tall, so the rail has
+            // a body instead of being a flat strip that reads as a line at an angle
+            const latIn = side * (half + 2.15), latOut = side * (half + 2.23);
+            const bx = t.px[k], bz = t.pz[k];
+            const yIn = t.py[k] + t.ry[k] * latIn, yOut = t.py[k] + t.ry[k] * latOut;
+            const xIn = bx + t.rx[k] * latIn, zIn = bz + t.rz[k] * latIn;
+            const xOut = bx + t.rx[k] * latOut, zOut = bz + t.rz[k] * latOut;
+            positions.push(xIn, yIn + 0.72, zIn);   // 0 inner top
+            positions.push(xOut, yOut + 0.72, zOut); // 1 outer top
+            positions.push(xOut, yOut + 0.40, zOut); // 2 outer bottom
+            positions.push(xIn, yIn + 0.40, zIn);    // 3 inner bottom
           }
-        }
-        for (let i = 0; i < rows - 1; i++) {
-          for (let q = 0; q < 2; q++) {
-            const p = i * 3 + q;
-            idx.push(p, p + 3, p + 1, p + 1, p + 3, p + 4);
+          for (let i = 0; i < rows - 1; i++) {
+            for (let q = 0; q < 4; q++) {
+              const p0 = i * 4 + q, p1 = i * 4 + (q + 1) % 4;
+              const p2 = (i + 1) * 4 + q, p3 = (i + 1) * 4 + (q + 1) % 4;
+              idx.push(p0, p2, p1, p1, p2, p3);
+            }
           }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geo.setIndex(idx);
+          geo.computeVertexNormals();
+          const mesh = new THREE.Mesh(geo, metal);
+          mesh.material.side = THREE.DoubleSide;
+          mesh.castShadow = false;
+          mesh.userData.railChunk = true;
+          rails.add(mesh);
+          // posts every 3 m, reaching the ground
+          const nPosts = Math.max(1, Math.floor((cb - ca) / 1.5));
+          const postGeo = new THREE.BoxGeometry(0.18, 1.0, 0.18);
+          const inst = new THREE.InstancedMesh(postGeo, metal, nPosts);
+          const m4 = new THREE.Matrix4();
+          for (let q = 0; q < nPosts; q++) {
+            const k = (ca + Math.round(q * 1.5)) % this.count;
+            const half = t.width[k] * 0.5;
+            const lat = side * (half + 2.19);
+            const bx2 = t.px[k] + t.rx[k] * lat, bz2 = t.pz[k] + t.rz[k] * lat;
+            const railY = t.py[k] + t.ry[k] * lat + 0.40;
+            const gy = t.sampledGround(bx2, bz2);
+            const hh = clamp(railY - gy + 0.1, 0.4, 9);
+            m4.makeTranslation(bx2, gy + hh / 2, bz2);
+            m4.scale(new THREE.Vector3(1, hh / 1.0, 1));
+            inst.setMatrixAt(q, m4);
+          }
+          inst.instanceMatrix.needsUpdate = true;
+          inst.userData.railChunk = true;
+          rails.add(inst);
         }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geo.setIndex(idx);
-        geo.computeVertexNormals();
-        const mesh = new THREE.Mesh(geo, metal);
-        mesh.material.side = THREE.DoubleSide;
-        mesh.castShadow = false;
-        rails.add(mesh);
-        // posts
-        const nPosts = Math.floor((b - a) / 3);
-        const postGeo = new THREE.BoxGeometry(0.10, 0.95, 0.10);
-        const inst = new THREE.InstancedMesh(postGeo, metal, nPosts);
-        const m4 = new THREE.Matrix4();
-        for (let q = 0; q < nPosts; q++) {
-          const k = (a + q * 3) % this.count;
-          const half = t.width[k] * 0.5;
-          const lat = side * (half + 2.3);
-          m4.makeTranslation(t.px[k] + t.rx[k] * lat, t.py[k] + t.ry[k] * lat + 0.48, t.pz[k] + t.rz[k] * lat);
-          inst.setMatrixAt(q, m4);
-        }
-        inst.instanceMatrix.needsUpdate = true;
-        rails.add(inst);
       }
     }
     return rails;
@@ -586,8 +848,12 @@ export class Track {
 
   _tyreWalls() {
     const group = new THREE.Group();
-    const geo = new THREE.CylinderGeometry(0.36, 0.36, 0.55, 10);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.9 });
+    const geo = new THREE.CylinderGeometry(0.36, 0.36, 0.55, 12);
+    // a flat 0x18181a cylinder read as a black plastic block: no tread, no sidewall,
+    // nothing for the light to catch. Texture gives it the stacked-tyre structure.
+    const tex = tyreTexture();
+    tex.repeat.set(1, 1);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.74, map: tex });
     const spots = [];
     // outside of the hairpin and the last corner
     for (let i = 0; i < this.count; i++) {
@@ -662,6 +928,7 @@ export class Track {
 
   build() {
     this.group.add(this._terrainMesh());
+    this.group.add(this._roadSkirt());
     this.group.add(this._roadMesh());
     this.group.add(this._shoulderMesh());
     this.group.add(this._kerbMesh());
@@ -673,5 +940,124 @@ export class Track {
     this.group.add(this._tyreWalls());
     this.group.add(this._viaduct());
     return this.group;
+  }
+
+  // ---- racing line ----------------------------------------------------------
+  // The centreline is not a racing line: a car that follows it has to turn in
+  // too early on entry and runs wide on exit, which is exactly the off-road
+  // signature we were chasing. Build the line the way a driver would: minimise
+  // the curvature of the path the car actually travels, inside the road, then
+  // smooth it. Minimum curvature is what produces wide entry, tight apex and
+  // wide exit without anyone tuning a correction term.
+  _buildRacingLine() {
+    // Minimum-curvature racing line, built as a path and not as a steering
+    // correction. The offset is parametrised by nodes every ~10 m; the cost is
+    // the total heading change of the path, and the descent moves a *window* of
+    // nodes at a time. Moving a single node only adds a kink, which is why the
+    // pointwise version sat at zero offset for every corner.
+    const n = this.count, sp = this.spacing;
+    const NODE = 5;
+    const nodes = Math.ceil(n / NODE);
+    const nodeO = new Float32Array(nodes);
+    const limitAt = (i) => Math.max(0.6, this.width[i] * 0.5 - 1.9);
+    const offAt = (i) => {
+      const f = i / NODE, j = Math.floor(f), t = f - j;
+      const a = nodeO[((j % nodes) + nodes) % nodes];
+      const b = nodeO[(((j + 1) % nodes) + nodes) % nodes];
+      return a + (b - a) * t;
+    };
+    const px = this.px, pz = this.pz, rx = this.rx, rz = this.rz;
+    const pt = (i) => {
+      const k = ((i % n) + n) % n;
+      const o = offAt(k);
+      return [px[k] + rx[k] * o, pz[k] + rz[k] * o];
+    };
+    const headAt = (i) => {
+      const a = pt(i - 1), b = pt(i), c = pt(i + 1);
+      const v1x = b[0] - a[0], v1z = b[1] - a[1];
+      const v2x = c[0] - b[0], v2z = c[1] - b[1];
+      const l1 = Math.hypot(v1x, v1z) || 1, l2 = Math.hypot(v2x, v2z) || 1;
+      return Math.acos(clamp((v1x * v2x + v1z * v2z) / (l1 * l2), -1, 1));
+    };
+    const WIN = 3;                                    // nodes moved together
+    const cost = (j, val) => {
+      const old = [];
+      for (let d = -WIN; d <= WIN; d++) {
+        const k = ((j + d) % nodes + nodes) % nodes;
+        old.push([k, nodeO[k]]);
+        // taper the window so the band bends rather than steps
+        const w = 1 - Math.abs(d) / (WIN + 1);
+        nodeO[k] = clamp(nodeO[k] + val * w, -limitAt(k * NODE), limitAt(k * NODE));
+      }
+      let acc = 0;
+      const c = j * NODE;
+      for (let k2 = c - 2 * NODE * WIN; k2 <= c + 2 * NODE * WIN; k2++) acc += headAt(k2);
+      for (const [k, v] of old) nodeO[k] = v;
+      return acc;
+    };
+    for (let pass = 0; pass < 18; pass++) {
+      const step = 0.9 * (1 - pass / 18) + 0.2;
+      for (let j = 0; j < nodes; j++) {
+        const base = cost(j, 0);
+        if (cost(j, step) < base) cost(j, step), applyWindow(j, step);
+        else if (cost(j, -step) < base) applyWindow(j, -step);
+      }
+      const prev = nodeO.slice();
+      for (let j = 0; j < nodes; j++) {
+        nodeO[j] = (prev[(j - 1 + nodes) % nodes] + 2 * prev[j] + prev[(j + 1) % nodes]) * 0.25;
+      }
+    }
+    function applyWindow(j, val) {
+      for (let d = -WIN; d <= WIN; d++) {
+        const k = ((j + d) % nodes + nodes) % nodes;
+        const w = 1 - Math.abs(d) / (WIN + 1);
+        nodeO[k] = clamp(nodeO[k] + val * w, -limitAt(k * NODE), limitAt(k * NODE));
+      }
+    }
+    // MEASURED: with cross-track feedback in the autopilot, the offset line is worse
+    // than the centreline (13.77% off distance vs 9.94%, lap 85.1 vs 80.3), because a
+    // moving target fights the feedback term. Ship the centreline until the line can be
+    // compared fairly; set RACING_LINE_ON to true to re-test.
+    const RACING_LINE_ON = false;
+    const o = this.racingLine = new Float32Array(n);
+    for (let i = 0; i < n; i++) o[i] = RACING_LINE_ON ? clamp(offAt(i), -limitAt(i), limitAt(i)) : 0;
+    // fade the line out across the grid and the start straight: a standing start
+    // on an offset line puts the car half a lane wide before it has any speed
+    const fade = 26;                                   // samples (~52 m either side)
+    for (let d = -fade; d <= fade && RACING_LINE_ON; d++) {
+      const si = Math.round(SECTIONS.startLine * n) % n;   // startIndex is set later in the constructor
+      const i = ((si + d) % n + n) % n;
+      const w = Math.min(1, Math.abs(d) / fade);
+      o[i] *= w;
+    }
+    return this._finishLine();
+  }
+
+  // curvature of the line itself, which is what the car will actually have to do
+  _finishLine() {
+    const n = this.count, o = this.racingLine;
+    const px = this.px, pz = this.pz, rx = this.rx, rz = this.rz;
+    const pt = (i) => {
+      const k = ((i % n) + n) % n;
+      return [px[k] + rx[k] * o[k], pz[k] + rz[k] * o[k]];
+    };
+    const cl = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = pt(i - 1), b = pt(i), c = pt(i + 1);
+      const v1x = b[0] - a[0], v1z = b[1] - a[1];
+      const v2x = c[0] - b[0], v2z = c[1] - b[1];
+      const l1 = Math.hypot(v1x, v1z) || 1, l2 = Math.hypot(v2x, v2z) || 1;
+      const cross = (v1x * v2z - v1z * v2x) / (l1 * l2);
+      const dot = clamp((v1x * v2x + v1z * v2z) / (l1 * l2), -1, 1);
+      cl[i] = Math.acos(dot) * Math.sign(cross || 1) / (2 * this.spacing);
+    }
+    const cls = new Float32Array(n);
+    const K = 5;
+    for (let i = 0; i < n; i++) {
+      let acc = 0;
+      for (let k2 = -K; k2 <= K; k2++) acc += cl[(i + k2 + n) % n];
+      cls[i] = acc / (2 * K + 1);
+    }
+    this.curvLine = cls;
   }
 }
