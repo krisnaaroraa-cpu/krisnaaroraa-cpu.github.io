@@ -480,7 +480,11 @@ export class CarPhysics {
     // ---- engine force
     const torque = torqueAt(this.rpm) * this.throttle * (this.shiftTimer > 0 ? 0.05 : 1);
     let driveF = torque * GEARS[this.gear - 1] * FINAL * 0.92 / this.wheelR;
-    if (this.vLong < -0.5) driveF = 0;
+    // A car rolling backwards had no drive at all, so the throttle could not arrest the roll: it sat
+    // rolling back at 1.9 m/s with the throttle flat and never recovered, which is what the AI cars and
+    // the demo driver were doing after they lost the line. Forward drive stays available; what must not
+    // happen is the engine pushing the car backwards when it is coasting.
+    if (this.vLong < -0.5 && this.throttle < 0.02) driveF = 0;
 
     // ---- loads
     const g = 9.81;
