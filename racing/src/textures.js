@@ -80,6 +80,12 @@ export function asphaltTextures() {
       // The road is what the eye follows at speed, and at 26 + 22 of noise the surface read as flat grey.
       // More aggregate contrast and deeper wheel tracks give it something to move against.
       let v = 74 + fine[i] * 34 + coarse[i] * 30 - track * 13;
+      // Tone. A flat grey with fine noise reads as static at speed; the eye needs value changes at
+      // the scale it actually travels. Two cycles down the tile keeps it seamless, the crown of the
+      // road is lighter than its edges, and the coarse aggregate carries more weight.
+      v += Math.sin((y / H) * Math.PI * 4) * 9;
+      v += (coarse[i] - 0.5) * 26;
+      v += Math.exp(-Math.pow((u - 0.5) / 0.26, 2)) * 10;
       // darker seam down the middle and at the edges
       v -= Math.exp(-Math.pow((u - 0.5) / 0.012, 2)) * 10;
       v -= (Math.exp(-Math.pow(u / 0.02, 2)) + Math.exp(-Math.pow((1 - u) / 0.02, 2))) * 14;

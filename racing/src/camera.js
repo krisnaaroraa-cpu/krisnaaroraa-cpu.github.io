@@ -146,8 +146,9 @@ export class ChaseCam {
     // three-quarter view with the road beside it
     if (hero > 0.001) {
       const sideX = Math.cos(p.yaw), sideZ = -Math.sin(p.yaw);
-      this.pos.x += sideX * hero * 3.4;
-      this.pos.z += sideZ * hero * 3.4;
+      // 3.4 m put the camera over the verge, where a tree could sit between it and the car
+      this.pos.x += sideX * hero * 2.2;
+      this.pos.z += sideZ * hero * 2.2;
     }
     // keep the camera above the ground
     // the terrain mesh is sampled coarsely, so the analytic height can sit below

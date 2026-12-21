@@ -27,9 +27,14 @@ export class AIDriver {
 
   placeOnGrid(slot) {
     const t = this.track;
-    const idx = (t.startIndex - 14 - slot * 9 + t.count) % t.count;
-    const lateral = (slot % 2 === 0 ? -1 : 1) * (t.width[idx] * 0.22);
-    this.car.reset(idx, lateral / (t.width[idx] * 0.5));
+    // Two cars per row, 13 nodes (26 m) between rows, +/-0.32 of the half width. The grid used to be one
+    // car per row 9 nodes (18 m) apart at 0.22 of the half width, and the chase camera - which sits about
+    // 10 m behind the player - landed inside the car in the row behind, filling the right third of a
+    // 390-wide frame with a dark car body. Row spacing has to clear the camera, not just the bodywork.
+    const row = Math.floor(slot / 2);
+    const idx = (t.startIndex - 14 - row * 13 + t.count) % t.count;
+    const lateral = (slot % 2 === 0 ? -1 : 1) * 0.32;
+    this.car.reset(idx, lateral);
     this.lastIdx = idx;
     this.totalDist = 0;
     this.lap = 1;
@@ -105,14 +110,38 @@ export class AIDriver {
     // brake if it is still carrying real speed.
     if (Math.abs(surf.lateral) > surf.half + 1.5) {
       const back = -Math.sign(surf.lateral) * 0.85;
-      if (speed < 6) return { throttle: 0.55, brake: 0, steer: back, handbrake: 0 };
-      return { throttle: 0.10, brake: clamp((speed - 10) / 12, 0, 0.35), steer: back, handbrake: 0 };
+      // Full throttle to get back, not 0.55. Off the road the rolling resistance and the reduced
+      // grip mean 0.55 throttle only makes about 0.6 m/s^2: 1.5 m/s after two and a half seconds,
+      // which is under the 4 m the progress watchdog expects, so the car was teleported while it
+      // was actually crawling out. A driver floors it.
+      if (speed < 6) return { throttle: 1.0, brake: 0, steer: back, handbrake: 0 };
+      return { throttle: 0.15, brake: clamp((speed - 10) / 12, 0, 0.35), steer: back, handbrake: 0 };
     }
     return { throttle, brake, steer, handbrake: 0 };
   }
 
   step(dt, others) {
     let inp = this.control(dt, others);
+    // Backing out. A car pinned nose-first against the barrier has all of its throttle turned into
+    // velocity into the wall, the wall cancels that velocity every frame, and at zero speed the
+    // steering generates no lateral force, so it cannot turn out. It sat there until the 2.5 s
+    // progress watchdog teleported it. A driver reverses. Do that before the watchdog fires.
+    const pStep = this.car.physics;
+    const spNow = Math.hypot(pStep.vLong, pStep.vLat);
+    if (spNow < 1.0 && inp.throttle > 0.3) this.stuckT = (this.stuckT || 0) + dt;
+    else this.stuckT = 0;
+    this.reverseCool = Math.max(0, (this.reverseCool || 0) - dt);
+    if (this.reverseT > 0) {
+      this.reverseT -= dt;
+      inp = { throttle: -0.75, brake: 0, steer: -Math.sign(inp.steer || 1), handbrake: 0 };
+    } else if (this.stuckT > 1.1 && this.reverseCool <= 0) {
+      // only when it has actually stopped, and not again for three seconds: reversing on any slow
+      // moment made the car ping-pong on the verge instead of driving out of it
+      this.stuckT = 0;
+      this.reverseT = 1.1;
+      this.reverseCool = 3.0;
+      inp = { throttle: -0.75, brake: 0, steer: -Math.sign(inp.steer || 1), handbrake: 0 };
+    }
     // unstick: judge by progress, not by throttle
     this.progT = (this.progT || 0) + dt;
     if (this.progT > 2.5) {
@@ -128,9 +157,19 @@ export class AIDriver {
       this.recoverLog = this.recoverLog || [];
       const sp0 = Math.hypot(p2.vLong, p2.vLat);
       const sf0 = this.track.surface(p2.pos.x, p2.pos.z);
+      // nearest other car, so a cluster of events at one lap fraction can be told apart from five
+      // separate incidents: if the field arrives in a bunch there, the neighbours will be close.
+      let near = 999;
+      for (const o of others) {
+        if (o === this) continue;
+        const d = Math.hypot(o.car.physics.pos.x - p2.pos.x, o.car.physics.pos.z - p2.pos.z);
+        if (d < near) near = d;
+      }
       this.recoverLog.push({
         f: +(k / this.track.count).toFixed(3), idx: k, lat: +sf0.lateral.toFixed(2),
         half: +sf0.half.toFixed(2), v: +sp0.toFixed(1), vLong: +p2.vLong.toFixed(1),
+        vLat: +p2.vLat.toFixed(1), yawRate: +(p2.yawRate || 0).toFixed(2), near: +near.toFixed(1),
+        air: !!p2.airborne, gear: p2.gear, rpm: Math.round(p2.rpm || 0), onRoad: !!sf0.onRoad,
         thr: +inp.throttle.toFixed(2), brk: +inp.brake.toFixed(2), steer: +inp.steer.toFixed(2),
       });
       p2.pos.set(this.track.px[k], 0, this.track.pz[k]);

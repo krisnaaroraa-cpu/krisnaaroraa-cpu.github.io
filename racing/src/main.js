@@ -22,12 +22,22 @@ window.addEventListener('error', (e) => fatal(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => fatal(e.reason));
 
 const RECORD_KEY = 'kaalighat.v1';
+const FIXED_STEP = 1 / 120;   // physics step; constant so behaviour does not depend on frame rate
 
 class Game {
   constructor() {
     this.canvas = document.getElementById('gl');
     const params = new URLSearchParams(location.search);
     this.lite = params.has('lite');
+    // ?autopilot=1 - a verifier flag, not a game mode. The autopilot drives a whole race on the racing
+    // line and writes every lap time, the top speed and every off-track excursion to the console, so the
+    // circuit can be confirmed drivable end to end without a human and without a long touch hold (the
+    // software renderer dies on those). With the flag absent nothing here runs: the autopilot stays off
+    // and normal play is byte-for-byte what it was.
+    this.autoVerify = params.get('autopilot') === '1';
+    if (this.autoVerify) this.autopilot = true;
+    // `?laps=N` only counts under the verifier flag, so a player cannot be handed a one-lap race by a link.
+    this._autoLaps = this.autoVerify ? parseInt(params.get('laps'), 10) : NaN;
     // touch-first devices get their own quality tier and on-screen controls
     // `'ontouchstart' in window` is true in desktop Chrome, which put the on-screen pad over the bottom
     // third of a 1280 window with no touchscreen in sight. A coarse pointer or a real touch point only.
@@ -57,6 +67,7 @@ class Game {
 
     this.state = 'boot';
     this.config = { mode: 'race', laps: 3, car: 1, time: 'golden', weather: 'clear' };
+    if (this._autoLaps >= 1 && this._autoLaps <= 20) this.config.laps = this._autoLaps;
     this.clock = new THREE.Clock();
     this.records = this._loadRecords();
     this.ghostData = this.records.ghost || null;
@@ -96,6 +107,14 @@ class Game {
     await step('paving the circuit', 26, () => {
       this.track.build();
       this.scene.add(this.track.group);
+      // The phone tier has no shadow map (see the renderer setup), so every square metre of tarmac is
+      // lit by the sun at once and the road renders at 107 luma - a pale concrete surface, which is what
+      // the verifier reported as "the road reads white". The desktop tier holds the same albedo in one
+      // band because most of its road is in shadow. On the low tier the albedo carries the value instead.
+      if (this.low) {
+        const road = this.track.group.getObjectByName('road');
+        if (road) road.material.color.setHex(0xaaaaaa);
+      }
     });
     await step('planting the forest', 46, () => {
       this.props = new Props(this.track, this.scene, { density: this.low ? 0.45 : 1 });
@@ -117,6 +136,9 @@ class Game {
       this.audio = new GameAudio();
       this.hud = new HUD(this.track);
       this.hud.el.mapLen.textContent = `${(this.track.length / 1000).toFixed(2)} KM`;
+      // the menu kicker carried a hard-coded 2.41 KM that disagreed with the computed 2.34 KM
+      const brandLen = document.getElementById('brandLen');
+      if (brandLen) brandLen.textContent = `${(this.track.length / 1000).toFixed(2)} KM`;
       this.post = new Post(this.renderer, this.scene, this.camera);
       if (this.low) this.post.bloomEnabled = false;
       this._buildMenu();
@@ -193,8 +215,13 @@ class Game {
     this.audio.setRain(rain);
     const road = this.track.group.getObjectByName('road');
     if (road) {
+      // This used to be `color.setScalar(rain ? 0.72 : 1.0)`, and clear weather is applied at boot, so
+      // every build overwrote the road's tuned albedo (0xd4d4d4, 0.66 linear, chosen to put the tarmac
+      // near 89 luma) with pure white the moment the game started. That is the pale road: 117 luma on
+      // the phone tier, reading as a white surface with markings on it rather than tarmac. Keep the
+      // tuned value and only scale it for the wet look.
       road.material.roughness = rain ? 0.28 : 1.0;
-      road.material.color.setScalar(rain ? 0.72 : 1.0);
+      road.material.color.setHex(this.low ? 0xaaaaaa : 0xd4d4d4).multiplyScalar(rain ? 0.72 : 1.0);
     }
   }
 
@@ -328,7 +355,8 @@ class Game {
     this.hud.setVisible(true);
     this.config.laps = this.config.mode === 'timetrial' ? 3 : this.config.laps;
     this._setupAI();
-    this.car.reset(this.track.startIndex - 14 - 4 * 9, 0);
+    // player takes slot 4: row 2, left-hand side of the pair (see AIDriver.placeOnGrid)
+    this.car.reset(this.track.startIndex - 14 - 2 * 13, -0.32);
     this.chase.mode = 'chase';
     this.chase.snap(this.car);
     this.car.setBeams(this.config.time === 'night' || this.config.time === 'dusk');
@@ -356,6 +384,12 @@ class Game {
     this.ghostTime = 0;
     this.state = 'countdown';
     this.countdown = 3.999;
+    if (this.autoVerify) {
+      console.log('[autopilot] start ' + JSON.stringify({
+        track_length_m: +this.track.length.toFixed(1), track_nodes: this.track.count,
+        laps: this.config.laps, pace: this.autoPace || 1,
+      }));
+    }
     this.hud.message('3', '', 0.9);
     this.audio.beep(false);
     this._ensureGhost();
@@ -443,6 +477,14 @@ class Game {
     this._saveRecords();
     r.sectorTimes = [];
     r.lap++;
+    if (this.autoVerify) {
+      const a = this.auto;
+      const rec = { lap: r.lap - 1, time_s: +(t / 1000).toFixed(3), top_kmh: +(a.top * 3.6).toFixed(1),
+                    off_s: +a.off.toFixed(2), excursions: a.exc, respawns: this.respawns || 0 };
+      a.laps.push(rec);
+      console.log('[autopilot] lap ' + JSON.stringify(rec));
+      a.top = 0; a.off = 0; a.exc = 0;
+    }
     if (r.lap > r.laps) {
       this._finishRace();
     } else {
@@ -471,21 +513,45 @@ class Game {
     if (isRecord) this.records.bestRace[key] = total;
     this._saveRecords();
     this.audio.chime();
-    const medals = { 1: [125000, 145000, 175000], 3: [360000, 400000, 460000], 5: [580000, 640000, 720000] };
-    const m = medals[r.laps] || medals[3];
-    const medal = total < m[0] ? 'GOLD' : total < m[1] ? 'SILVER' : total < m[2] ? 'BRONZE' : 'FINISHED';
+    // The medal came from the clock, not from the race: a player could finish sixth of six and be shown
+    // GOLD, which makes the medal and the race both meaningless. Position now decides it - first is gold,
+    // second silver, third bronze, anything lower gets no medal at all - and the panel leads with where
+    // the player actually finished.
+    const pos = r.position || 1;
+    const field = r.field || (this.gridSize || 1);
+    const medal = pos === 1 ? 'GOLD' : pos === 2 ? 'SILVER' : pos === 3 ? 'BRONZE' : null;
     this.hud.showResults({
-      title: medal,
+      title: `P${pos}`,
       rows: [
+        ['FINISHED', `${pos} / ${field}`],
         ['RACE TIME', formatTime(total)],
         ['BEST LAP', formatTime(r.bestLap), 'best'],
         ['TOP SPEED', `${Math.round(r.topSpeed * 3.6)} KM/H`],
         ['DRIFT SCORE', Math.round(r.driftTotal)],
-        ['LAPS', `${r.laps}`],
         ['RECORD', formatTime(this.records.bestRace[key])],
       ],
-      note: isRecord ? 'NEW PERSONAL BEST' : `PB ${formatTime(this.records.bestRace[key])}`,
+      note: medal ? `${medal} - ${pos} OF ${field}` : `NO MEDAL - ${pos} OF ${field}`,
     });
+    if (this.autoVerify) {
+      const a = this.auto || { laps: [] };
+      const times = a.laps.map(l => l.time_s);
+      const summary = {
+        laps: r.laps,
+        lap_times_s: times,
+        best_lap_s: times.length ? Math.min(...times) : null,
+        worst_lap_s: times.length ? Math.max(...times) : null,
+        top_kmh: +(r.topSpeed * 3.6).toFixed(1),
+        off_s_total: +a.laps.reduce((n, l) => n + l.off_s, 0).toFixed(2),
+        excursions_total: a.laps.reduce((n, l) => n + l.excursions, 0),
+        respawns: this.respawns || 0,
+        race_time_s: +(total / 1000).toFixed(3),
+        track_length_m: +this.track.length.toFixed(1),
+        track_nodes: this.track.count,
+        finished: true,
+      };
+      window.__autopilotResult = summary;
+      console.log('[autopilot] summary ' + JSON.stringify(summary));
+    }
   }
 
   // ------------------------------------------------------------- loop
@@ -515,6 +581,10 @@ class Game {
       return;
     }
 
+    if (this.autoVerify && !this._autoStarted && this.state === 'menu' && this.track && this.car) {
+      this._autoStarted = true;
+      this.startRace();
+    }
     this._readInput(dt);
     this._syncTouch();
     const racing = this.state === 'race' || this.state === 'countdown' || this.state === 'finished';
@@ -538,21 +608,13 @@ class Game {
     // physics with fixed substeps
     if (this.state === 'race' || this.state === 'finished' || this.state === 'countdown') {
       const locked = this.state === 'countdown';
+      // The autopilot was wired into simulate() only, so ?autopilot=1 in a real browser auto-started the
+      // race and then drove nothing - the flag looked live and was dead. Same input path as simulate now.
+      const auto = this.autopilot ? this._autopilotInput() : null;
       const inp = locked
         ? { throttle: 0, brake: 1, steer: 0, handbrake: 0 }
-        : this.input;
-      const steps = Math.min(6, Math.max(1, Math.round(dt / (1 / 120))));
-      const h = dt / steps;
-      for (let s = 0; s < steps; s++) {
-        this.car.physics.wetness = this.wetness;
-        this.car.physics.step(h, inp);
-        if (this.ai && this.state === 'race') {
-          for (const a of this.ai) {
-            if (a.finished) continue;
-            a.step(h, this.ai.concat([{ car: this.car }]));
-          }
-        }
-      }
+        : (auto || this.input);
+      this._stepPhysics(dt, inp);
       this.car.sync(dt);
       this._updatePositions();
 
@@ -584,6 +646,30 @@ class Game {
       });
     }
     this._updateHUD(dt);
+  }
+
+  // Fixed-step integration. The old loop chose a step size from the frame time - steps =
+  // round(dt/(1/120)) capped at 6, then h = dt/steps - so a slow frame integrated the tyre model at 1/60
+  // and a fast frame at 1/120, and the car behaved differently at different frame rates. A lap driven on
+  // a phone at 30 fps was not the same lap as the same lap at 144 fps. The step is constant now; frame
+  // time only decides how many steps run, and the accumulator is capped so a stalled tab cannot spiral.
+  // simulate() uses this same path, so a lap measured through either is the same lap.
+  _stepPhysics(dt, inp) {
+    this._acc = Math.min((this._acc || 0) + dt, 0.25);
+    let steps = 0;
+    while (this._acc >= FIXED_STEP && steps < 8) {
+      this.car.physics.wetness = this.wetness;
+      this.car.physics.step(FIXED_STEP, inp);
+      if (this.ai && this.state === 'race') {
+        for (const a of this.ai) {
+          if (a.finished) continue;
+          a.step(FIXED_STEP, this.ai.concat([{ car: this.car }]));
+        }
+      }
+      this._acc -= FIXED_STEP;
+      steps++;
+    }
+    return steps;
   }
 
   // Checkpoint respawn. A car that beaches itself - on a verge, against a rail, in a gravel trap - used to
@@ -633,6 +719,15 @@ class Game {
 
     // distance along the track
     const surf = this.track.surface(p.pos.x, p.pos.z);
+    if (this.autoVerify) {
+      // Same definition of "off the road" the respawn uses, so the verifier's excursion count and the
+      // game's own recovery agree about what leaving the road means.
+      const a = (this.auto = this.auto || { top: 0, off: 0, exc: 0, wasOff: false, laps: [] });
+      a.top = Math.max(a.top, speed);
+      const off = Math.abs(surf.lateral) > surf.half + 0.6;
+      if (off) { a.off += dt; if (!a.wasOff) a.exc++; }
+      a.wasOff = off;
+    }
     let d = surf.index - r.lastIdx;
     if (d > this.track.count / 2) d -= this.track.count;
     if (d < -this.track.count / 2) d += this.track.count;
@@ -744,15 +839,8 @@ class Game {
       }
       const auto = this.autopilot ? this._autopilotInput() : null;
       const use = this.state === 'countdown' ? { throttle: 0, brake: 1, steer: 0, handbrake: 0 } : (auto || inp);
-      this.car.physics.wetness = this.wetness;
-      this.car.physics.step(dt, use);
+      this._stepPhysics(dt, use);
       this.car.sync(dt);
-      if (this.ai && this.state === 'race') {
-        for (const a of this.ai) {
-          if (a.finished) continue;
-          a.step(dt, this.ai.concat([{ car: this.car }]));
-        }
-      }
       if (this.state === 'race') { this._updateRespawn(dt); this._updateRace(dt); this._updatePositions(); }
       this.chase.update(dt, this.car);
       this.sky.update(dt, this.camera.position);

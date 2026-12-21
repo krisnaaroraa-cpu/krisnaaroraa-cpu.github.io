@@ -107,9 +107,9 @@ export class Props {
     const rnd = mulberry32(4242);
     const b = track.bbox;
     const species = [
-      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.45, 1.3], height: 8.4, tint: [0x2c4722, 0x6f9450] },
-      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.5, 1.2], height: 7.0, tint: [0x37522a, 0x86a552] },
-      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.55, 1.2], height: 8.0, tint: [0x3c5a2c, 0x8aa95a] },
+      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.45, 1.3], height: 8.4, tint: [0x3d5c30, 0x84a862] },
+      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.5, 1.2], height: 7.0, tint: [0x4a6d38, 0x9ab768] },
+      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.55, 1.2], height: 8.0, tint: [0x4e6f3a, 0x9dbb6e] },
     ];
     for (const sp of species) {
       const proto = sp.make();
@@ -125,10 +125,14 @@ export class Props {
         inst.push({ mesh: im, base: m.position.clone(), proto: m });
       }
       let placed = 0, tries = 0;
+      // The opening shot swings the camera off the car's centreline, and at 1.5 s a single conifer
+      // 10 m away filled the right half of a 1280 frame. The start area is kept clear of forest.
+      const sx = track.px[track.startIndex], sz = track.pz[track.startIndex];
       while (placed < sp.count && tries < sp.count * 30) {
         tries++;
         const x = lerp(b.minX - 380, b.maxX + 380, rnd());
         const z = lerp(b.minZ - 380, b.maxZ + 380, rnd());
+        if (Math.hypot(x - sx, z - sz) < 26) continue;
         const n = track.nearestCoarse(x, z);
         if (n.distance < 9) continue;
         const h = track.sampledGround(x, z);

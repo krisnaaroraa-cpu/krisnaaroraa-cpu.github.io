@@ -578,13 +578,20 @@ export class Track {
         // tonal structure at the scale the chase camera actually sees.
         const patchA = fbm(x * 0.0065 + 11.3, z * 0.0065 - 4.7, 3);
         const patchB = fbm(x * 0.022 - 31.1, z * 0.022 + 19.9, 3);
-        const greenDark = [0.086, 0.120, 0.050];
+        const greenDark = [0.105, 0.145, 0.062];
         const greenMid = [0.230, 0.300, 0.120];
         const greenLight = [0.345, 0.395, 0.160];
         const straw = [0.470, 0.425, 0.205];
-        let base = greenDark.map((v, q) => lerp(v, greenMid[q], smoothstep(0.40, 0.62, patchA)));
-        base = base.map((v, q) => lerp(v, greenLight[q], smoothstep(0.46, 0.70, patchB) * 0.85));
-        base = base.map((v, q) => lerp(v, straw[q], smoothstep(0.60, 0.78, patchA * 0.6 + patchB * 0.4) * 0.75));
+        // Narrower windows: wide smoothsteps blend everything into one mass at distance. With the
+        // transitions at 0.06-0.10 of the noise instead of 0.22 the hillside breaks into bands the
+        // eye can separate, which is what makes a low-poly landscape read as a place.
+        let base = greenDark.map((v, q) => lerp(v, greenMid[q], smoothstep(0.44, 0.52, patchA)));
+        base = base.map((v, q) => lerp(v, greenLight[q], smoothstep(0.50, 0.58, patchB) * 0.85));
+        base = base.map((v, q) => lerp(v, straw[q], smoothstep(0.62, 0.68, patchA * 0.6 + patchB * 0.4) * 0.75));
+        // an altitude band as well: the low ground by the road stays the darkest green and the
+        // shoulders above it lighten, so distance up the hill is legible
+        const bandAlt = smoothstep(18, 26, h) * 0.55 + smoothstep(58, 66, h) * 0.45;
+        base = base.map((v, q) => lerp(v, greenLight[q], bandAlt * 0.45));
         // a fine tonal noise at ~30 m so the ground mottles at the distance the chase camera
         // sits, not only in 150 m patches that the whole visible hillside can fall inside
         const tone = 0.78 + 0.44 * fbm(x * 0.034 + 7.1, z * 0.034 - 2.3, 2);
@@ -850,7 +857,9 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
 
   _guardrails() {
     const t = this;
-    const metal = new THREE.MeshStandardMaterial({ color: 0x4e545a, roughness: 0.9, metalness: 0.1, envMapIntensity: 0.18 });
+    // Galvanised steel, not white. At 0x4e545a under a warm sun the rail rendered as a bright line
+    // across the frame with no structure the eye could read.
+    const metal = new THREE.MeshStandardMaterial({ color: 0x3b4248, roughness: 0.72, metalness: 0.35, envMapIntensity: 0.25 });
     const rails = new THREE.Group();
     this.railGroup = rails;
     // one continuous rail on each side, but only where the ground falls away
@@ -874,6 +883,34 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
           if (i - start > 6) runs.push([start, i]);
           start = -1;
         }
+      }
+      // A dark strip on the ground under the rail. The barrier had no contact with the ground it
+      // stands on, which is most of why it read as a line drawn across the frame rather than an
+      // object in it.
+      for (const [a, b] of runs) {
+        const pos = [], idx = [];
+        let n = 0;
+        for (let i = a; i <= b; i++) {
+          const k = i % this.count;
+          const half = t.width[k] * 0.5;
+          const l0 = side * (half + 1.85), l1 = side * (half + 2.65);
+          for (const l of [l0, l1]) {
+            const x = t.px[k] + t.rx[k] * l, z = t.pz[k] + t.rz[k] * l;
+            pos.push(x, t.py[k] + t.ry[k] * l + 0.035, z);
+          }
+          if (i > a) { const q = (n - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+          n++;
+        }
+        const g2 = new THREE.BufferGeometry();
+        g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g2.setIndex(idx);
+        g2.computeVertexNormals();
+        const shade = new THREE.Mesh(g2, new THREE.MeshBasicMaterial({
+          color: 0x10140e, transparent: true, opacity: 0.38, depthWrite: false,
+          polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+        }));
+        shade.renderOrder = 2;
+        rails.add(shade);
       }
       for (const [a, b] of runs) {
         // split long runs into ~80 m chunks so a chunk beyond 150 m can be culled:
@@ -912,12 +949,16 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
           geo.computeVertexNormals();
           const mesh = new THREE.Mesh(geo, metal);
           mesh.material.side = THREE.DoubleSide;
+          // Casting from the rails doubled the draw calls (1,100 -> 2,666): every chunk is drawn
+          // again in the shadow pass. The barrier's shadow is worth having but not at that price -
+          // it comes back when the rail chunks are merged into one geometry per side.
           mesh.castShadow = false;
+          mesh.receiveShadow = true;
           mesh.userData.railChunk = true;
           rails.add(mesh);
           // posts every 3 m, reaching the ground
           const nPosts = Math.max(1, Math.floor((cb - ca) / 1.5));
-          const postGeo = new THREE.BoxGeometry(0.18, 1.0, 0.18);
+          const postGeo = new THREE.BoxGeometry(0.24, 1.15, 0.24);
           const inst = new THREE.InstancedMesh(postGeo, metal, nPosts);
           const m4 = new THREE.Matrix4();
           for (let q = 0; q < nPosts; q++) {

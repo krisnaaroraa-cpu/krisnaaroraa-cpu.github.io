@@ -268,6 +268,10 @@ export class Effects {
     }
 
     const p = car.physics;
+    // p.surface is only filled in by the first physics step. A frame can be drawn before that - the loop
+    // starts as the build finishes - and the unguarded p.surface.onRoad below threw "Cannot read
+    // properties of null", which surfaced as the red fatal box over the results screen.
+    if (!p.surface) return;
     const speed = Math.hypot(p.vLong, p.vLat);
     const fwd = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw));
     const right = new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw));

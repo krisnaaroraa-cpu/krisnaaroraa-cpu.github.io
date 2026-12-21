@@ -153,6 +153,10 @@ export class HUD {
   showResults(data) {
     const r = $('results');
     r.classList.remove('hidden');
+    // The in-race HUD sat behind the translucent panel and its lap and sector text showed through the
+    // results grid as ghost numbers. Hide it while the panel is up; startRace turns it back on.
+    const h = $('hud');
+    if (h) h.classList.add('hidden');
     $('resTitle').textContent = data.title;
     $('resGrid').innerHTML = data.rows.map(([k, v, cls]) =>
       `<div><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span></div>`).join('');

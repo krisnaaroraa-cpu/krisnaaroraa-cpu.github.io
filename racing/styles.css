@@ -249,6 +249,22 @@ html, body {
   .res-grid { gap: 12px; }
 }
 
+/* The results panel is the moment a stranger decides whether the game was worth playing, and on a
+   390-wide phone the 3-column grid put 2:47.410 hard against 0:52.883 with no gap, wrapped 204 KM/H
+   onto two lines and split the button label over three. Two columns, nowrap values, and a button that
+   does not break its own label. */
+@media (max-width: 560px) {
+  .results-inner { padding: 26px 16px; gap: 12px; }
+  .results-inner h2 { font-size: 64px; }
+  .res-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; width: 100%; }
+  .res-grid div { align-items: center; text-align: center; }
+  .res-grid .v { font-size: 23px; white-space: nowrap; }
+  .res-medal { font-size: 11px; letter-spacing: .14em; }
+  .res-actions { flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .res-actions .start.small, .res-actions .ghost-btn { white-space: nowrap; }
+}
+.res-grid .v { white-space: nowrap; }
+
 /* ---------------------------------------------------------------- touch */
 #touch { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: none; }
 #touch.on { display: block; }
