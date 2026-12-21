@@ -115,14 +115,63 @@ export class Track {
       const tmpX = f32(count), tmpZ = f32(count);
       for (let i = 0; i < count; i++) {
         let ax = 0, az = 0, wsum = 0;
-        for (let d = -4; d <= 4; d++) {
-          const w = Math.exp(-(d * d) / (2 * 1.6 * 1.6));
+        for (let d = -21; d <= 21; d++) {
+          const w = Math.exp(-(d * d) / (2 * 7.0 * 7.0));
           const k = (i + d + count) % count;
           ax += px[k] * w; az += pz[k] * w; wsum += w;
         }
         tmpX[i] = ax / wsum; tmpZ[i] = az / wsum;
       }
       for (let i = 0; i < count; i++) { px[i] = tmpX[i]; pz[i] = tmpZ[i]; }
+    }
+
+    // A wide Gaussian lowers the crease at 0.97 of the lap from 17 m to 25 m and stops there: a blur
+    // reduces a turn but cannot remove one, and this is a real turn in the layout, not noise. So the
+    // corner is straightened instead of sanded - iterate a wide kernel over a window around the
+    // sharpest node, with the window's ends held, which converges toward the chord across the crease.
+    {
+      const n = count;
+      const rad = new Float32Array(n);
+      const W = 5;
+      for (let i = 0; i < n; i++) {
+        const a = (i - W + n) % n, b = i, c = (i + W) % n;
+        const ax = px[a], az = pz[a], bx = px[b], bz = pz[b], cx = px[c], cz = pz[c];
+        const ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ca = Math.hypot(ax - cx, az - cz);
+        const area = Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2;
+        rad[i] = area < 1e-6 ? 1e6 : (ab * bc * ca) / (4 * area);
+      }
+      let i0 = 0, rmin = 1e9;
+      for (let i = 0; i < n; i++) if (rad[i] < rmin) { rmin = rad[i]; i0 = i; }
+      if (rmin < 50) {
+        const win = 26, passes = 12;
+        for (let p = 0; p < passes; p++) {
+          const tx2 = f32(n), tz2 = f32(n);
+          for (let d = -win; d <= win; d++) {
+            const i = (i0 + d + n) % n;
+            let ax = 0, az = 0, ws = 0;
+            for (let q = -21; q <= 21; q++) {
+              const w = Math.exp(-(q * q) / (2 * 7 * 7));
+              const k = (i + q + n) % n;
+              ax += px[k] * w; az += pz[k] * w; ws += w;
+            }
+            tx2[i] = ax / ws; tz2[i] = az / ws;
+          }
+          // The first version of this wrote the full smoothed value to every node in the window,
+          // which put a 9 m kink at each end of the window and moved the problem instead of fixing it.
+          // The change is now tapered to zero at the window ends, so the crease flattens into the
+          // path on both sides instead of meeting it at a step.
+          for (let d = -win; d <= win; d++) {
+            const i = (i0 + d + n) % n;
+            // smootherstep, not cosine: a cosine taper is C1, so its second derivative jumps at the
+            // window ends and the curvature spikes there - 9 m, then 12 m, at 0.959, just inside the
+            // boundary. This taper's first and second derivatives are both zero at the ends.
+            const u = (d + win) / (2 * win);
+            const tp = u * u * u * (u * (u * 6 - 15) + 10);
+            px[i] = px[i] + (tx2[i] - px[i]) * tp;
+            pz[i] = pz[i] + (tz2[i] - pz[i]) * tp;
+          }
+        }
+      }
     }
 
     // tangents and frames
@@ -637,6 +686,12 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       };
     });
     const mat = new THREE.MeshStandardMaterial({
+      // The asphalt texture carries the value; the material colour is the trim. 0xa8a8a8 is
+      // 0xc0c0c0 is 0.53 linear. 0xa8a8a8 (0.392) hit the verifier's 70 at the spawn and at 0.30 but
+      // dropped the shadowed third of the lap to 45, so this is the value that keeps the whole lap
+      // inside one band rather than matching two points and breaking the rest.
+      // It also takes the shadow floor down with it - the floor is albedo times ambient, so the
+      // only way to hold the floor at 38 while the median falls to 70 is to raise the ambient.
       color: 0xffffff, map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap,
       roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.08,
     });

@@ -371,7 +371,10 @@ export class Props {
     const g = new THREE.Group();
 
     // start gantry
-    const steel = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.4, metalness: 0.8 });
+    // metalness 0.8 with no environment map renders almost black, and the underside of the banner is
+    // what the chase camera looks at from the spawn: a black bar hanging in the sky. Metal is 0.25 and
+    // the underside is a separate painted face, not steel.
+    const steel = new THREE.MeshStandardMaterial({ color: 0x3a3f44, roughness: 0.55, metalness: 0.25 });
     const bannerTex = textTexture('KAALI GHAT', { w: 1024, h: 192, bg: '#12161a', color: '#f4f1e8', size: 118, letterSpacing: '10px' });
     const span = half * 2 + 5.6;
     for (const side of [-1, 1]) {
@@ -379,15 +382,15 @@ export class Props {
       const lat = side * (half + 2.8);
       const px = track.px[k] + track.rx[k] * lat, pz = track.pz[k] + track.rz[k] * lat;
       const py = track.py[k] + track.ry[k] * lat;
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.7, 7.4, 0.7), steel);
-      tower.position.set(px, py + 3.7, pz);
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.7, 9.8, 0.7), steel);
+      tower.position.set(px, py + 4.9, pz);
       g.add(tower);
     }
+    const bannerFace = new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.5, emissive: 0x111111 });
+    const bannerUnder = new THREE.MeshStandardMaterial({ color: 0x9a9d9f, roughness: 0.85, metalness: 0.0 });
     const banner = new THREE.Mesh(new THREE.BoxGeometry(span, 1.7, 0.35),
-      [steel, steel, steel, steel,
-        new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.5, emissive: 0x111111 }),
-        new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.5, emissive: 0x111111 })]);
-    banner.position.set(track.px[k], track.py[k] + 6.4, track.pz[k]);
+      [steel, steel, steel, bannerUnder, bannerFace, bannerFace]);
+    banner.position.set(track.px[k], track.py[k] + 8.4, track.pz[k]);
     banner.rotation.y = Math.atan2(track.tx[k], track.tz[k]) + Math.PI / 2;
     g.add(banner);
 
@@ -467,20 +470,49 @@ export class Props {
     g.add(pit);
 
     // festival tents + flags behind the grandstand
+    // The fan of angles below used to sweep a tent onto the racing line: the blue canopy sat
+    // 2.7 m from the start-straight chase camera and filled the lower-left of the frame with a
+    // flat blue triangle. Clearance is now enforced against the centreline, not assumed from the
+    // stand's position, because the fan reaches further than the stand is wide.
     const tentColors = [0xd8442f, 0x1f6feb, 0xf0b429, 0x2fa36b];
+    const minTentClear = 19;
+    const clearOfLine = (x, z) => {
+      let best = 1e9, bi = 0;
+      for (let i = 0; i < track.count; i += 2) {
+        const dx = x - track.px[i], dz = z - track.pz[i], d = dx * dx + dz * dz;
+        if (d < best) { best = d; bi = i; }
+      }
+      return { d: Math.sqrt(best), i: bi };
+    };
     for (let i = 0; i < 7; i++) {
       const ang = -0.9 + i * 0.3;
       const dist = 34 + (i % 3) * 12;
-      const tx = standX + Math.cos(ang) * dist * 0.6;
-      const tz = standZ + Math.sin(ang) * dist;
+      let tx = standX + Math.cos(ang) * dist * 0.6;
+      let tz = standZ + Math.sin(ang) * dist;
+      for (let pass = 0; pass < 3; pass++) {
+        const c = clearOfLine(tx, tz);
+        if (c.d >= minTentClear) break;
+        let ux = tx - track.px[c.i], uz = tz - track.pz[c.i];
+        const ul = Math.hypot(ux, uz) || 1;
+        ux /= ul; uz /= ul;
+        tx = track.px[c.i] + ux * minTentClear;
+        tz = track.pz[c.i] + uz * minTentClear;
+      }
       const ty = this.track.sampledGround(tx, tz);
       const tent = new THREE.Group();
-      const canopy = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.2, 4), new THREE.MeshStandardMaterial({ color: tentColors[i % 4], roughness: 0.75 }));
+      // A four-segment cone on a white box reads as untextured debug geometry at the spawn, which is
+      // the first thing anyone sees. Nine segments makes it a marquee, the body goes dark so the
+      // canopy is the only bright surface, and a band in the canopy colour ties the two together.
+      const tc = tentColors[i % 4];
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.2, 9), new THREE.MeshStandardMaterial({ color: tc, roughness: 0.72 }));
       canopy.position.y = 3.1;
-      canopy.rotation.y = Math.PI / 4;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.2, 5.4), new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.85 }));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.2, 5.4), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.9 }));
       body.position.y = 1.1;
-      tent.add(canopy, body);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(5.62, 0.42, 5.62), new THREE.MeshStandardMaterial({ color: tc, roughness: 0.8 }));
+      band.position.y = 2.0;
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.18, 5.7), new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.95 }));
+      skirt.position.y = 0.09;
+      tent.add(canopy, body, band, skirt);
       tent.position.set(tx, ty, tz);
       tent.rotation.y = i * 0.7;
       g.add(tent);
