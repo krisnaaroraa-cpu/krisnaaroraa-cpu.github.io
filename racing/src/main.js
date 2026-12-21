@@ -370,7 +370,10 @@ class Game {
       lastLap: null,
       bestLap: this.records.bestLap || null,
       totalDist: 0,
-      lastIdx: this.track.startIndex - 12,
+      // must match the grid slot the car is actually placed on (startRace resets it to row 2 of the
+      // grid). It said startIndex - 12, 28 nodes (56 m) ahead of the real position, so on the first
+      // frame the player's distance read -56 m and the HUD showed POS 6/6 from the grid.
+      lastIdx: this.track.startIndex - 14 - 2 * 13,
       sectorTimes: [],
       lastSector: 0,
       sectorBase: this.records.bestSectors || null,
@@ -991,6 +994,7 @@ class Game {
       driftScore: p.driftScore,
       driftMult: r.driftMult || 1,
       pos: p.pos,
+      yaw: p.yaw,
       position: r.position || 1,
       field: r.field || 1,
       ghostPos: this.ghostCar && this.ghostCar.root.visible ? this.ghostCar.root.position : null,

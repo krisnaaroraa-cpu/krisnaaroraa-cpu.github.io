@@ -157,8 +157,12 @@ function makeWheel(radius, width, rimColor = 0xc8ccd2) {
   g.add(shoulderRing);
   // The arch is a 0.47 m cut with nothing inside it, so it read as a hole. This dark ring sits at
   // the arch mouth and is the shadow the cut was missing; it turns the hole into a well.
-  const archShadow = new THREE.Mesh(new THREE.RingGeometry(R * 0.97, R * 1.13, 26, 1),
-    new THREE.MeshBasicMaterial({ color: 0x0a0b0d, transparent: true, opacity: 0.62,
+  // The ring ran to R*1.13 and read as a wide black annulus around the tyre, so the eye took that
+  // annulus for the arch and the wheel looked undersized in its own opening. Measured: the paint lip
+  // sits 5% (front) and 12% (rear) over the tyre radius, well inside the 15% that would be a real
+  // mismatch - so the arch cut is not the bug, the drawn shadow is. 0.97..1.06 is a lip shadow now.
+  const archShadow = new THREE.Mesh(new THREE.RingGeometry(R * 0.97, R * 1.06, 26, 1),
+    new THREE.MeshBasicMaterial({ color: 0x0a0b0d, transparent: true, opacity: 0.50,
       side: THREE.DoubleSide, depthWrite: false }));
   archShadow.rotation.y = Math.PI / 2;
   archShadow.position.x = W * 0.95;
@@ -243,14 +247,23 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     // on the car once the lamps came down, which is the same defect the old white lamp bar was. The
     // coat is softer and the base rougher, so the highlight is a sheen that keeps its shape instead of
     // clipping to white.
-    // Measured, four builds, same camera: the blown white area on the nose is 11.8% of that crop at
-    // roughness 0.24 / clearcoat 1.0, 13.5% at 0.26 / coat 0, and 18.6% at 0.45 / coat 0.15. Roughening
-    // the paint SPREADS the highlight over more of the panel instead of dimming it, which is the
-    // opposite of what "soft sheen" sounds like. So the original values stay until the sheen is attacked
-    // with a lever that lowers its intensity - the sun's specular on this material - not its tightness.
-    color: colorHex, metalness: 0.66, roughness: 0.24,
+    // The nose crown blew to pure white. Measured on the car's own pixels (mask = car visible vs car
+    // hidden, so background white is never counted): 16.4% blown at metalness 0.66 / roughness 0.24 /
+    // clearcoat 1.0. Lever by lever: specularIntensity 0.1 -> 14.1%; specularIntensity 0.1 + metalness
+    // 0.3 -> 11.1%; clearcoat 0 + specularIntensity 0 -> 14.7%; clearcoat 0 + specular 0 + metal 0.5 ->
+    // 13.1%; and 0.0% only once the coat and the dielectric lobe are both gone AND the metal lobe is
+    // spread: metalness 0.25, roughness 0.70, clearcoat 0, specularIntensity 0.
+    // The clearcoat at roughness 0.06 was the worst single contributor - a mirror-sharp white lobe that
+    // any small change to it barely moved.
+    // Gloss is back, from the one lever that does not clip: clearcoat at HIGH roughness. Measured with
+    // metalness 0.25 / roughness 0.70 / specularIntensity 0 held fixed:
+    //   clearcoat 0.35 @ 0.55 -> 14.2% blown | 0.60 @ 0.60 -> 17.9% | 1.0 @ 0.70 -> 10.3%
+    //   clearcoat 0.50 @ 0.85 -> 0.1%       | 0.25 @ 0.90 -> 0.0% | 0.80 @ 1.00 -> 0.0%
+    // A sharp coat is a mirror lobe that clips; a rough coat is a broad sheen that does not.
+    color: colorHex, metalness: 0.25, roughness: 0.70,
     roughnessMap: paintRough,
-    clearcoat: 1.0, clearcoatRoughness: 0.06,
+    clearcoat: 0.80, clearcoatRoughness: 1.0,
+    specularIntensity: 0.0,
     envMapIntensity: 1.15,
   });
   // the sky's env map is applied to these two only, never through scene.environment

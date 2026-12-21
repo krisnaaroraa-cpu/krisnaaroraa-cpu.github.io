@@ -49,11 +49,17 @@ export class HUD {
       const [x, y] = this.mapProj(t.px[k], t.pz[k]);
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 9;
+    // The map was two thin white strokes at 0.18 and 0.62 alpha on a near-black panel, which at 1280
+    // read as an empty box: a minimap that shows nothing is worse than none. A dark casing for the road
+    // bed, then a bright road band wide enough to read at a glance, then a faint centre line.
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = 13;
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.62)';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = 'rgba(236,240,246,0.95)';
+    ctx.lineWidth = 6.5;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,98,110,0.85)';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
     // start line
     const k = t.startIndex;
@@ -120,9 +126,24 @@ export class HUD {
       ctx.beginPath(); ctx.arc(gx, gy, 3, 0, Math.PI * 2); ctx.fill();
     }
     const [cx, cy] = this.mapProj(s.pos.x, s.pos.z);
-    ctx.fillStyle = '#ff8a3d';
-    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+    // A dot tells you where the car is but not which way it points, which is the thing you need on a
+    // circuit with a hairpin. A triangle in the car's own heading, plus the dot for the position.
+    if (typeof s.yaw === 'number') {
+      const hx = Math.sin(s.yaw), hy = Math.cos(s.yaw);   // world heading on the map plane
+      const L = 9.5, Wd = 5.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + hx * L, cy + hy * L);
+      ctx.lineTo(cx - hx * 5.5 + hy * Wd, cy - hy * 5.5 - hx * Wd);
+      ctx.lineTo(cx - hx * 5.5 - hy * Wd, cy - hy * 5.5 + hx * Wd);
+      ctx.closePath();
+      ctx.fillStyle = '#ff8a3d';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 1.4; ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ff8a3d';
+      ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
 
     if (this.msgTimer > 0) {
       this.msgTimer -= dt;
