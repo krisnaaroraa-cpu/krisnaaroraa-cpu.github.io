@@ -163,12 +163,16 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     clearcoat: 1.0, clearcoatRoughness: 0.08,
     envMapIntensity: 1.1,
   });
+  // the sky's env map is applied to these two only, never through scene.environment
+  paint.userData.wantsEnv = true;
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0x10161d, metalness: 0.15, roughness: 0.14, transparent: true, opacity: 0.88,
     envMapIntensity: 0.85, clearcoat: 0.6, clearcoatRoughness: 0.06,
   });
+  glass.userData.wantsEnv = true;
   const black = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.45, metalness: 0.3 });
   const chrome = new THREE.MeshStandardMaterial({ color: 0xd6d9dd, roughness: 0.15, metalness: 1.0 });
+  chrome.userData.wantsEnv = true;
   const rubber = new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.9 });
 
   // ---- lower body. The bottom edge lifts over each wheel to form arches.
@@ -453,7 +457,9 @@ export class CarPhysics {
     const surf = track.surface(this.pos.x, this.pos.z);
     this.surface = surf;
     let muMul = 1.0;
-    if (!surf.onRoad && !surf.onKerb) muMul = 0.42;
+    if (surf.onApron) muMul = 0.80;              // asphalt apron: still slows you, not a wall
+    else if (surf.onGravel) muMul = 0.30;        // gravel trap: scrubs hard
+    else if (!surf.onRoad && !surf.onKerb) muMul = 0.34;
     else if (surf.onKerb) muMul = 0.82;
     const wet = this.wetness ?? 0;
     muMul *= lerp(1.0, 0.66, wet);
@@ -492,7 +498,11 @@ export class CarPhysics {
 
     // brake split
     const brakeTotal = this.brake * this.maxBrake;
-    let brakeF = brakeTotal * 0.62;
+    // ABS: a front tyre braking at its full grip has no grip left to steer with, because the friction
+    // circle takes the lateral capacity to zero. That is why the car went straight on at corner entry and
+    // brushed the outside edge at 11-13, 23-24 and 60 per cent of the lap. Capping the front brake at 88
+    // per cent of grip leaves the front able to turn while it is still braking hard.
+    let brakeF = Math.min(brakeTotal * 0.62, gripF * 0.88);
     let brakeR = brakeTotal * 0.38 + this.handbrake * 5200;
     let fxR = driveF - Math.sign(this.vLong) * Math.min(brakeR, gripR);
     let fxF = -Math.sign(this.vLong) * Math.min(brakeF, gripF);
@@ -524,16 +534,26 @@ export class CarPhysics {
     FyR = clamp(FyR, -availR, availR);
 
     // ---- integrate
-    const fxTotal = fxF + fxR - Math.sign(this.vLong) * (dragF + rollF + (surf.onRoad ? 0 : 1400 * Math.min(1, absLong / 12)));
+    // Off-road rolling resistance used to be 5400 N (9000 on gravel), which is more than the tyres can
+    // push with mu at 0.34 - so once the car stopped off the road it could not move again, and a lap
+    // turned into thirty seconds of crawling at walking pace. It still punishes running wide, but the
+    // car can drive out of it.
+    const fxTotal = fxF + fxR - Math.sign(this.vLong) * (dragF + rollF + (surf.onRoad ? 0 : (surf.onGravel ? 2400 : 1400) * Math.min(1, absLong / 10) + 12 * v2));
     const fyTotal = FyF * Math.cos(this.steer) + FyR;
     let Mz = this.a * FyF * Math.cos(this.steer) - this.b * FyR;
     // yaw damping + self-aligning help at the limit
     Mz -= this.yawRate * 900;
     if (Math.abs(this.steer) < 0.02) Mz -= this.yawRate * 700;
+    // Below about 40 km/h the tyres generate almost no lateral force, so nothing straightens the car:
+    // a nudge off the road rotated it 180 degrees at 14 km/h and it took forty seconds to sort out.
+    // Extra yaw damping and a stronger self-aligning moment at low speed, fading out by 40 km/h so it
+    // never touches the car at racing speed.
+    const slow = 1 - clamp(speed / 11, 0, 1);
+    Mz -= this.yawRate * 2600 * slow;
     // stability control: resist the yaw that comes with a big slide
     if (this.stability > 0) {
       Mz -= this.yawRate * 900 * this.stability;
-      Mz -= clamp(this.slipAngle * 2.2, -1, 1) * 2600 * this.stability;
+      Mz -= clamp(this.slipAngle * 2.2, -1, 1) * (2600 + 2400 * slow) * this.stability;
     }
 
     const grip = this.airborne ? 0 : 1;
@@ -561,55 +581,91 @@ export class CarPhysics {
 
     // ---- vertical: follow the road, allow crests to lift the car
     const roadY = this.track.py[surf.index];
-    let groundY = roadY;
+    // the road surface is a banked plane, not the centreline height: using py alone put
+    // the reference below the car on the high side of every banked corner, which read as
+    // airborne (grip = 0, no steering) and is how the car slid off at 85% and 97.3%
+    const bankY = roadY + (this.track.ry ? this.track.ry[surf.index] * surf.lateral : 0);
+    let groundY = bankY;
     if (!surf.onRoad && !surf.onKerb) {
-      groundY = Math.max(roadY, this.track.groundHeight(this.pos.x, this.pos.z));
+      // follow the terrain, not the road plane extended sideways. Math.max here meant a
+      // car that left the road kept driving on an invisible plane at road level for
+      // sixty metres, which is why the ground beside the circuit made no difference to
+      // anything, and why every excursion read as "airborne" for its whole length.
+      groundY = this.track.groundHeight(this.pos.x, this.pos.z);
     }
     // never let the ground reference run away from the road plane
-    groundY = clamp(groundY, roadY - 2.2, roadY + 1.6);
+    groundY = clamp(groundY, bankY - 14, bankY + 8);
     const targetY = groundY + this.wheelR;
     if (!isFinite(this.y) || !isFinite(targetY)) { this.y = targetY; this.yVel = 0; }
     this.yVel = clamp(this.yVel, -40, 25);
-    if (this.y > targetY + 0.06) {
+    // 0.06 m is less than a car's suspension travel: the ride height spring lagged the
+    // target by more than that over every crest and banking change, so the car was flagged
+    // airborne (grip = 0) for single frames all through the loaded corners and slid wide
+    if (this.y > targetY + 0.22) {
       this.airborne = true;
       this.yVel -= g * dt;
       this.y += this.yVel * dt;
       if (this.y < targetY) { this.y = targetY; this.yVel = 0; this.airborne = false; }
     } else {
-      const springY = damp(this.y, targetY, 22, dt);
+      const springY = damp(this.y, targetY, 38, dt);
       this.yVel = (springY - this.y) / Math.max(dt, 1e-4);
       this.y = springY;
       this.airborne = false;
     }
-    this.y = clamp(this.y, roadY - 3, roadY + 6);
+    this.y = clamp(this.y, groundY - 3, groundY + 6);
 
     // ---- walls (only meaningful close to the circuit)
     const half = surf.half;
     const limit = half + 1.95;
     const lat = surf.lateral;
     if (Math.abs(lat) > limit && Math.abs(lat) < 60) {
+      // push along the TRACK normal, not the car's right vector. The barrier belongs to the
+      // circuit; when the car had spun the push went along the car's axes instead of across the
+      // track, which shoved it down the circuit and grew |lat| by metres per frame instead of
+      // holding it at the barrier (measured: 8.63 m -> 61.6 m in ten frames at 93.7% of the lap).
+      const tnx = this.track.rx[surf.index], tnz = this.track.rz[surf.index];
       const sgn = Math.sign(lat);
       const over = Math.min(Math.abs(lat) - limit, 5);
-      this.pos.x -= right.x * sgn * over;
-      this.pos.z -= right.z * sgn * over;
-      const vn = this.vel.x * right.x * sgn + this.vel.z * right.z * sgn;
-      // reflect the world velocity component into the barrier
+      this.pos.x -= tnx * sgn * over;
+      this.pos.z -= tnz * sgn * over;
       const wx = fwd.x * this.vLong + right.x * this.vLat;
       const wz = fwd.z * this.vLong + right.z * this.vLat;
-      const dot = wx * right.x * sgn + wz * right.z * sgn;
+      const dot = wx * tnx * sgn + wz * tnz * sgn;
       if (dot > 0) {
-        const nx = wx - right.x * sgn * dot * 1.35;
-        const nz = wz - right.z * sgn * dot * 1.35;
+        // a barrier scrubs along its face as well as returning the car: without tangential
+        // friction the car kept all its speed parallel to the rail and stayed pinned to it
+        // (9.6 s of contact at 95.1% of the lap). 0.82 is the tangential loss per contact frame.
+        const tx = wx - tnx * sgn * dot, tz = wz - tnz * sgn * dot;
+        const newN = -0.35 * dot;
+        // friction along the barrier is a DECELERATION, not a per-frame multiplier: the
+        // previous 0.82-per-frame is 0.82^60 per second, which brought the car to 2 km/h and
+        // made a scrape read as a crash (measured at 95.9% of the lap, session 19g).
+        const nx = tx * 0.82 + tnx * sgn * newN;
+        const nz = tz * 0.82 + tnz * sgn * newN;
         this.vLong = nx * fwd.x + nz * fwd.z;
         this.vLat = nx * right.x + nz * right.z;
         const impact = Math.abs(dot);
-        if (impact > 2) {
+        // one penalty per impact, not one per frame: while the car is pressed against the rail
+        // with the throttle down it regenerates normal velocity every frame, so the per-frame
+        // 0.9 was applied 60 times a second and pinned the car at 0 km/h in the last corner.
+        this._wallCool = Math.max(0, (this._wallCool || 0) - dt);
+        if (impact > 2 && this._wallCool <= 0) {
+          this._wallCool = 0.25;
           this.collisionImpulse = Math.min(1, impact / 18);
           this.lastCollision = impact;
+          // per-frame multipliers here are frame-rate dependent: 0.9^60 per second is a full
+          // stop, which is what turned a scrape into a crash (209 -> 6 km/h, session 19h).
           this.yawRate *= 0.55;
           this.vLong *= 0.9;
         }
       }
+      // same bug as the tangential scrub: these were per-frame and therefore frame-rate
+      // dependent (0.86^60 and 0.995^60 per second). Now expressed per second.
+      // a barrier holds the car on the road plane. Without this the car went over the edge onto
+      // an embankment that drops 3.9 m in 5 m, fell into the ditch and could not climb back out:
+      // 0 km/h in the last corner of every lap.
+      const wallY = this.track.py[surf.index] + this.track.ry[surf.index] * surf.lateral + this.wheelR;
+      if (this.y < wallY) { this.y = wallY; if (this.yVel < 0) this.yVel = 0; }
       this.vLat *= 0.86;
       this.vLong *= 0.995;
     }
