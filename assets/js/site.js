@@ -452,7 +452,7 @@
       frontMedia.innerHTML = "";
       frontVideo = null;
       if (frontMedia) frontMedia.className = "front-media" + (d && d.ratio === "9:16" ? " tall" : "");
-      if (d && d.kind === "video" && d.src) {
+      if (d && d.kind === "video" && d.src && !d.frontPoster) {
         var v = document.createElement("video");
         v.src = d.src; v.poster = d.poster || ""; v.muted = true; v.loop = true;
         v.playsInline = true; v.autoplay = true; v.preload = "auto";
@@ -461,11 +461,14 @@
         frontVideo = v;
         if (reduced) { v.removeAttribute("autoplay"); v.pause(); }
         else { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
-      } else if (d && (d.poster || d.src)) {
+      } else if (d && (d.poster || d.src)) {   // includes video pieces flagged frontPoster
         var im = document.createElement("img");
         im.src = d.poster || d.src; im.alt = d.title;
         frontMedia.appendChild(im);
       }
+      // a still front has nothing to unmute: keep the control off the page rather than
+      // showing a sound toggle that does nothing
+      if (soundBtn) { soundBtn.hidden = !frontVideo; soundBtn.style.display = frontVideo ? "" : "none"; }
     }
     var entry = null;
     (idx.days || []).forEach(function (e) { if (e.date === (d && d.date)) entry = e; });

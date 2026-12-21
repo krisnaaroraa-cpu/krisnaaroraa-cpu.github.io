@@ -5,13 +5,22 @@
    Nothing else on the site needs touching.
    ───────────────────────────────────────────────────────────── */
 window.WORKS = {
-  updated: "18 December 2026",
+  updated: "21 December 2026",
   reel: {
     src: "assets/media/reel.mp4",
     poster: "assets/media/reel-poster.jpg",
     meta: "REEL 2026 · 0:45 · CUT FROM THE PIECES BELOW"
   },
   pieces: [
+    {
+      id: "gold-or-get-out", title: "Gold Or Get Out?", category: "edit", kind: "video",
+      src: "assets/media/gold-or-get-out.mp4", poster: "assets/media/gold-or-get-out-poster.jpg", ratio: "9:16",
+      meta: "Hook-first promo cut · 0:12 · vertical",
+      blurb: "His hook-first promo cut over a Roblox game promo.",
+      note: "Edit, captions and type by Raaghav Arora, cut in Python and FFmpeg. The footage belongs to the Roblox game promo it was supplied for. Re-presented at true size from a 576x1024 render, so the picture is upscaled rather than native 1080 detail.",
+      tools: ["Python", "FFmpeg"],
+      queued: "2026-12-21"
+    },
     {
       id: "iris", title: "IRIS", category: "3d", kind: "video",
       src: "assets/media/iris.mp4", poster: "assets/media/iris-poster.jpg", ratio: "4:5",

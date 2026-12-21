@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-21",
+  "title": "Gold Or Get Out?",
+  "category": "edit",
+  "kind": "video",
+  "src": "assets/media/gold-or-get-out.mp4",
+  "poster": "assets/media/gold-or-get-out-poster.jpg",
+  "ratio": "9:16",
+  "meta": "Hook-first promo cut · 0:12 · vertical",
+  "blurb": "His hook-first promo cut over a Roblox game promo.",
+  "note": "Edit, captions and type by Raaghav Arora, cut in Python and FFmpeg. The footage belongs to the Roblox game promo it was supplied for. Re-presented at true size from a 576x1024 render, so the picture is upscaled rather than native 1080 detail.",
+  "tools": [
+    "Python",
+    "FFmpeg"
+  ],
+  "pieces": [
+    {
+      "title": "Gold Or Get Out?",
+      "category": "edit",
+      "kind": "video",
+      "src": "assets/media/gold-or-get-out.mp4",
+      "poster": "assets/media/gold-or-get-out-poster.jpg",
+      "ratio": "9:16",
+      "meta": "Hook-first promo cut · 0:12 · vertical",
+      "blurb": "His hook-first promo cut over a Roblox game promo.",
+      "note": "Edit, captions and type by Raaghav Arora, cut in Python and FFmpeg. The footage belongs to the Roblox game promo it was supplied for. Re-presented at true size from a 576x1024 render, so the picture is upscaled rather than native 1080 detail.",
+      "order": 1,
+      "tools": [
+        "Python",
+        "FFmpeg"
+      ],
+      "frontPoster": true
+    }
+  ],
+  "count": 1,
+  "frontPoster": true
+}
