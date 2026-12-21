@@ -208,6 +208,8 @@ html.still .rv{opacity:1;transform:none;transition:none}
 @media(max-width:980px){
   .nav-links,.nav-tel{display:none}
   .burger{display:block}
+  .nav-right .btn{display:none}
+  .nav-right>a:first-child{font-size:9px;letter-spacing:.08em;white-space:nowrap}
   .sec-h,.proof,.book,.visit{grid-template-columns:1fr}
   .proc{grid-template-columns:1fr 1fr}
   .pk{grid-template-columns:1fr}
@@ -217,6 +219,9 @@ html.still .rv{opacity:1;transform:none;transition:none}
 }
 @media(max-width:700px){
   .hero{min-height:auto}
+  /* the header credit is too wide to sit beside the brand and the menu at this size;
+     it stays visible in the demo banner, which names him and links back */
+  .nav-right>a:first-child{display:none}
   .hero .wrap{padding-top:120px;padding-bottom:34px}
   .work{grid-template-columns:1fr}
   .form{grid-template-columns:1fr}
