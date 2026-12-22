@@ -2582,6 +2582,12 @@ body .fn .fn-m{display:flex;flex-wrap:wrap;gap:20px;margin:14px 0 0;min-width:0}
 body .fn .fn-m div{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.6}
 body .fn .fn-m b{display:block;font-size:clamp(20px,2vw,28px);letter-spacing:-.02em;opacity:1;margin-top:4px;color:var(--acc,#ff3d1f)}
 @media(max-width:760px){body .fn{grid-template-columns:1fr}}
+
+/* the marquee and the logo strip both run tracks wider than their clipped boxes.
+   The document counted that clipped width as scrollable, so scrollWidth ran to ~900
+   on a 390 screen; nothing was reachable (scrollX stayed 0) but a browser that does
+   not honour body overflow-x would have let it travel. Clamp the document itself. */
+html{overflow-x:clip}
 </style>
 
 </body></html>

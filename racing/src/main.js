@@ -355,8 +355,10 @@ class Game {
     this.hud.setVisible(true);
     this.config.laps = this.config.mode === 'timetrial' ? 3 : this.config.laps;
     this._setupAI();
-    // player takes slot 4: row 2, left-hand side of the pair (see AIDriver.placeOnGrid)
-    this.car.reset(this.track.startIndex - 14 - 2 * 13, -0.32);
+    // player takes slot 3: row 2 of 3, right-hand side of the pair (see AIDriver.placeOnGrid). Main's
+    // call, 21 Dec: mid-grid, because a demo that opens on POS 6/6 reads as a losing position before
+    // the player has touched the throttle.
+    this.car.reset(this.track.startIndex - 14 - 13, 0.32);
     this.chase.mode = 'chase';
     this.chase.snap(this.car);
     this.car.setBeams(this.config.time === 'night' || this.config.time === 'dusk');
@@ -373,7 +375,10 @@ class Game {
       // must match the grid slot the car is actually placed on (startRace resets it to row 2 of the
       // grid). It said startIndex - 12, 28 nodes (56 m) ahead of the real position, so on the first
       // frame the player's distance read -56 m and the HUD showed POS 6/6 from the grid.
-      lastIdx: this.track.startIndex - 14 - 2 * 13,
+      lastIdx: this.track.startIndex - 14 - 13,
+      // nodes behind the start line, same formula the AI use: the grid slot is startIndex - 14 - 13,
+      // so the car is 27 nodes back
+      startOffset: -(14 + 13) * this.track.spacing,
       sectorTimes: [],
       lastSector: 0,
       sectorBase: this.records.bestSectors || null,
@@ -405,7 +410,7 @@ class Game {
     }
     let slot = 0;
     this.ai.forEach((a) => {
-      if (slot === 4) slot++;            // the player takes slot 4
+      if (slot === 3) slot++;            // the player takes slot 3 (row 2 of 3, right-hand side)
       a.placeOnGrid(slot++);
     });
     this.gridSize = this.ai.length + 1;
@@ -776,8 +781,8 @@ class Game {
 
   _updatePositions() {
     if (!this.ai) return;
-    const standings = [{ dist: this.race ? this.race.totalDist : 0, player: true }]
-      .concat(this.ai.map((a) => ({ dist: a.totalDist, ai: a })));
+    const standings = [{ dist: (this.race ? (this.race.startOffset || 0) + this.race.totalDist : 0), player: true }]
+      .concat(this.ai.map((a) => ({ dist: (a.startOffset || 0) + a.totalDist, ai: a })));
     standings.sort((x, y) => y.dist - x.dist);
     this.race.position = standings.findIndex((s) => s.player) + 1;
     this.race.field = standings.length;

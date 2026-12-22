@@ -71,8 +71,8 @@ p{margin:0}
 #loader .pc{font-family:var(--mono);font-size:10px;letter-spacing:.28em;color:rgba(233,235,236,.55)}
 /* progress + nav */
 #prog{position:fixed;top:0;left:0;height:2px;width:0;background:var(--gold);z-index:120}
-nav{position:fixed;top:0;left:0;right:0;z-index:110;background:rgba(233,235,236,.92);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .25s}
-nav.scrolled{border-bottom-color:var(--line)}
+#nav{position:fixed;top:0;left:0;right:0;z-index:110;background:rgba(233,235,236,.92);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .25s}
+#nav.scrolled{border-bottom-color:var(--line)}
 .nav-in{display:flex;align-items:center;justify-content:space-between;gap:24px;height:76px}
 .brand{display:flex;align-items:baseline;gap:10px}
 .brand b{font-size:24px;font-weight:700;letter-spacing:-.045em}
@@ -222,7 +222,8 @@ html.still .rv{opacity:1;transform:none;transition:none}
   /* the header credit is too wide to sit beside the brand and the menu at this size;
      it stays visible in the demo banner, which names him and links back */
   .nav-right>a:first-child{display:none}
-  .hero .wrap{padding-top:120px;padding-bottom:34px}
+  .hero .wrap{padding-top:172px;padding-bottom:34px}
+  .chip,.open-chip{max-width:calc(100% - 40px);padding:7px 11px;font-size:10px}
   .work{grid-template-columns:1fr}
   .form{grid-template-columns:1fr}
   .f-top{grid-template-columns:1fr 1fr}
@@ -1013,8 +1014,8 @@ if(bgcv){
 #srail .rl:hover b,#srail .rl.on b{opacity:1;transform:translateX(0)}
 #srail .rl i{width:22px;height:2px;background:var(--ink,#f2efe8);opacity:.5;transition:width .25s,background .25s,opacity .25s;display:block}
 #srail .rl.on i{width:40px;background:var(--acc,#ff3d1f);opacity:1}
-#srail .rl.on b{border-color:var(--acc,#ff3d1f);color:var(--acc,#ff3d1f)}
-@media (max-width:900px){#srail{right:8px;gap:7px}#srail .rl b{display:none}#srail .rl i{width:14px}#srail .rl.on i{width:26px}}
+#srail .rl.on b{background:rgba(0,0,0,.78);border-color:var(--acc,#ff3d1f);color:#f4f2ee}
+@media (max-width:900px){#srail{display:none;right:8px;gap:7px}#srail .rl b{display:none}#srail .rl i{width:14px}#srail .rl.on i{width:26px}}
 </style>
 <script>
 (function(){

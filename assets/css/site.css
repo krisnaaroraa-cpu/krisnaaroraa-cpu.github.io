@@ -543,6 +543,15 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
   font-size:clamp(14px,1.3vw,17px);line-height:1.65;color:rgba(244,240,232,.74);
   max-width:56ch;margin:0 0 22px;
 }
+.front-honest,.lb-honest{
+  font-size:13px;line-height:1.55;color:rgba(244,240,232,.9);
+  max-width:52ch;margin:0 0 18px;padding-left:12px;border-left:2px solid var(--amber);
+}
+.front-honest b,.lb-honest b{
+  display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--amber);margin:0 0 4px;font-weight:400;
+}
+.lb-honest{margin:14px 0 18px}
 .front-pending{
   font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
   color:rgba(255,179,71,.9);margin:0 0 18px;
@@ -613,8 +622,11 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
 /* phone: the piece screens in its own band at the top, the words sit on
    black below it. No caption ever runs behind a paragraph. */
 @media (max-width:1023px){
-  .front{padding-top:calc(58vh + 8px);padding-bottom:calc(76px + 14px);justify-content:flex-end}
-  .front-media{position:absolute;top:0;left:0;right:0;bottom:auto;height:58vh;width:100%}
+  .front{padding-top:calc(54vh + 8px);padding-bottom:calc(76px + 14px);justify-content:flex-end}
+  /* a portrait piece in a landscape mount sits in a letterbox with dead space either
+     side; give the box a portrait shape instead. The piece is contained, never cropped. */
+  .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{height:min(46svh,440px)}
+  .front-media{position:absolute;top:0;left:0;right:0;bottom:auto;height:54vh;width:100%}
   .front-media.tall video,.front-media.tall img{object-fit:contain;object-position:center bottom}
   .front-scrim{
     background:linear-gradient(180deg,rgba(6,6,8,.55) 0%,rgba(6,6,8,0) 26%,rgba(6,6,8,.55) 46%,#060608 56%);
@@ -745,6 +757,9 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
   .front.t3{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);
     grid-template-areas:"inner media" "bottom bottom";column-gap:clamp(30px,4vw,68px)}
   .front.t2 .front-media{height:min(66vh,600px)}
+  /* a portrait piece in a landscape box floats between two dark bars; let the frame
+     take the piece's own shape instead, so the frame hugs the work and nothing is cropped */
+  .front.portrait.t2 .front-media{width:calc(min(66vh,600px) * 0.8);justify-self:start}
   .front.t3 .front-media{height:min(66vh,600px);width:100%;margin-left:0;border-left:1px solid rgba(255,179,71,.34);border-right:1px solid rgba(255,179,71,.34)}
   .front.t3 .front-line{display:block}
   .front.t2 .front-media{grid-area:media}

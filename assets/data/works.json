@@ -1,8 +1,28 @@
 {
   "site": "/",
-  "generated": "2026-12-21",
-  "count": 10,
+  "generated": "2026-12-22",
+  "count": 11,
   "pieces": [
+    {
+      "id": "fold-thirty",
+      "title": "FOLD / THIRTY",
+      "category": "3d",
+      "kind": "video",
+      "type": "video",
+      "added": "2026-12-22",
+      "url": "/assets/media/fold30-web.mp4",
+      "media": "/assets/media/fold30-web.mp4",
+      "poster": "/assets/media/fold30-poster.jpg",
+      "ratio": "4:5",
+      "href": null,
+      "anchor": "/index.html#piece-fold-thirty",
+      "openUrl": "/index.html#piece-fold-thirty",
+      "meta": "3D · design study · 0:30 · vertical · sound",
+      "blurb": "A steel plate stands in a dark room and folds open along a single seam. The light travels down the face as it moves, and the name comes up under it.",
+      "note": "A 3D design study made for this portfolio: not client work, not a commission. One continuous shot, modelled and rendered in 3D, 1080 by 1350 at 24 frames a second: a steel plate in a dark room folds open along one seam and takes his name. No footage, no stock, no found type.",
+      "honesty": "Modelled and rendered in 3D. Made for this portfolio, not client work.",
+      "tools": []
+    },
     {
       "id": "spill-thirty",
       "title": "SPILL",
@@ -20,6 +40,7 @@
       "meta": "Motion · embossed type, light and sound · 0:30 · vertical · sound",
       "blurb": "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
       "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
+      "honesty": "Every frame drawn in code. Every sound synthesised.",
       "tools": [
         "Python",
         "FFmpeg"
@@ -42,6 +63,7 @@
       "meta": "Motion · light, tension and sound · 0:30 · vertical · sound",
       "blurb": "A weight lands on a taut sheet and leaves. The impression keeps spreading after it is gone, the creases run out to the edges, and what is left is the dent: off centre, held, and not put right.",
       "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. The name arrives as a credit after the material has stopped moving. Score and grade by him.",
+      "honesty": "Every frame drawn in code. Every sound synthesised.",
       "tools": [
         "Python",
         "FFmpeg"
@@ -64,6 +86,7 @@
       "meta": "Motion · kinetic type and sound design · 1:10 · vertical · sound",
       "blurb": "A video call from an unknown number, a drugs parcel in your name, two lakh demanded on the spot. The reel walks the digital arrest scam, then the four red flags, the facts, and what to do instead.",
       "note": "Made for the I4C / Ministry of Home Affairs Cyber Suraksha Reel Making Competition 2026. Every frame is code-generated motion and every sound is synthesised: no stock footage, no third-party music, no logos. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. The competition result is not out; this is an entry, not client work.",
+      "honesty": "",
       "tools": [
         "Python",
         "FFmpeg"
@@ -86,6 +109,7 @@
       "meta": "3D · Blender interior, modelled and lit",
       "blurb": "A living room built from an empty file: walls, furniture, cloth and the light that falls across them, modelled and lit in Blender.",
       "note": "Modelled, textured and lit in Blender. The still is the finished scene captured from the working view with the editor chrome cropped away; a clean render out of the scene is still to come.",
+      "honesty": "",
       "tools": [
         "Blender"
       ]
@@ -107,6 +131,7 @@
       "meta": "Demo website · strength studio · Kanpur",
       "blurb": "A strength and conditioning studio site: programmes, timetable, coaches and a free-trial sign-up flow, with a motion layer that reacts to scroll.",
       "note": "Demo site, not client work. Lohavira is an invented brand; the forms are mock-ups and do not send or book anything.",
+      "honesty": "",
       "tools": [
         "HTML",
         "CSS",
@@ -130,6 +155,7 @@
       "meta": "Demo website · restaurant & terrace · Kanpur",
       "blurb": "A restaurant and terrace site built around the menu, private dining and table requests, with a warm room-at-night palette.",
       "note": "Demo site, not client work. Bhunno is an invented brand; the forms are mock-ups and do not send or book anything.",
+      "honesty": "",
       "tools": [
         "HTML",
         "CSS",
@@ -153,6 +179,7 @@
       "meta": "Demo website · architecture & interiors · Kanpur",
       "blurb": "An architecture and interiors site built around a project gallery and a four-stage process, with a bone and cobalt palette.",
       "note": "Demo site, not client work. Aalind Studio is an invented brand; the forms are mock-ups and do not send or book anything.",
+      "honesty": "",
       "tools": [
         "HTML",
         "CSS",
@@ -176,6 +203,7 @@
       "meta": "Demo website · car & two-wheeler detailing · Kanpur",
       "blurb": "A detailing site with an interactive paint comparison, priced packages and a vehicle enquiry form, built to sell a premium service in one scroll.",
       "note": "Demo site, not client work. Chhaon is an invented brand; the forms are mock-ups and do not send or book anything.",
+      "honesty": "",
       "tools": [
         "HTML",
         "CSS",
@@ -199,6 +227,7 @@
       "meta": "Web · dental studio · single file, no framework",
       "blurb": "A dental studio site built around the two things patients actually want answered: will it hurt, and what will it cost. Prices on the page, four steps of a visit, and a list of what the practice does not do.",
       "note": "Original build: designed and coded by Raaghav Arora for this portfolio. Invented brand for a demo; no client, no brief, no campaign. Stock photographs from Pexels, licensed for reuse, inlined as base64 and labelled as stock on the page.",
+      "honesty": "",
       "tools": [
         "HTML",
         "CSS",
@@ -223,6 +252,7 @@
       "meta": "Demo website · JEE and NEET coaching · Kanpur",
       "blurb": "A coaching institute site that sells the test series rather than a topper: batch sizes, the week hour by hour, how the Sunday paper is set and marked, and a diagnostic-test booking flow.",
       "note": "Demo site, not client work. Shikshavira is an invented brand; the forms are mock-ups and do not send or book anything.",
+      "honesty": "",
       "tools": [
         "HTML",
         "CSS",

@@ -37,6 +37,10 @@ export class AIDriver {
     this.car.reset(idx, lateral);
     this.lastIdx = idx;
     this.totalDist = 0;
+    // Grid offset in metres behind the front row. Positions are sorted on startOffset + totalDist, so
+    // the grid order shows on the HUD from the first frame instead of a tie at zero that put the player
+    // first. Lap counting still uses totalDist, which starts at 0 for everyone.
+    this.startOffset = -(((t.startIndex - idx) % t.count + t.count) % t.count) * t.spacing;
     this.lap = 1;
     this.bestLap = null;
     this.lastLap = null;

@@ -1,0 +1,32 @@
+{
+ "date": "2026-12-22",
+ "title": "FOLD / THIRTY",
+ "category": "3d",
+ "kind": "video",
+ "src": "assets/media/fold30-web.mp4",
+ "poster": "assets/media/fold30-poster.jpg",
+ "cardPoster": "assets/media/fold30-thumb.jpg",
+ "ratio": "4:5",
+ "meta": "3D · design study · 0:30 · vertical · sound",
+ "blurb": "A steel plate stands in a dark room and folds open along a single seam. The light travels down the face as it moves, and the name comes up under it.",
+ "note": "A 3D design study made for this portfolio: not client work, not a commission. One continuous shot, modelled and rendered in 3D, 1080 by 1350 at 24 frames a second: a steel plate in a dark room folds open along one seam and takes his name. No footage, no stock, no found type.",
+ "honesty": "Modelled and rendered in 3D. Made for this portfolio, not client work.",
+ "tools": [],
+ "pieces": [
+  {
+   "title": "FOLD / THIRTY",
+   "category": "3d",
+   "kind": "video",
+   "src": "assets/media/fold30-web.mp4",
+   "poster": "assets/media/fold30-poster.jpg",
+   "cardPoster": "assets/media/fold30-thumb.jpg",
+   "ratio": "4:5",
+   "meta": "3D · design study · 0:30 · vertical · sound",
+   "blurb": "A steel plate stands in a dark room and folds open along a single seam. The light travels down the face as it moves, and the name comes up under it.",
+   "note": "A 3D design study made for this portfolio: not client work, not a commission. One continuous shot, modelled and rendered in 3D, 1080 by 1350 at 24 frames a second: a steel plate in a dark room folds open along one seam and takes his name. No footage, no stock, no found type.",
+   "honesty": "Modelled and rendered in 3D. Made for this portfolio, not client work.",
+   "tools": [],
+   "order": 1
+  }
+ ]
+}

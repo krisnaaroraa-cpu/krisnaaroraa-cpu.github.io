@@ -13,6 +13,19 @@ window.WORKS = {
   },
   pieces: [
     {
+      id: "fold-thirty", title: "FOLD / THIRTY", category: "3d", kind: "video",
+      type: "video",
+      url: "/assets/media/fold30-web.mp4",
+      added: "2026-12-22",
+      src: "assets/media/fold30-web.mp4", poster: "assets/media/fold30-poster.jpg",
+      cardPoster: "assets/media/fold30-thumb.jpg", ratio: "4:5",
+      meta: "3D · design study · 0:30 · vertical · sound",
+      blurb: "A steel plate stands in a dark room and folds open along a single seam. The light travels down the face as it moves, and the name comes up under it.",
+      note: "A 3D design study made for this portfolio: not client work, not a commission. One continuous shot, modelled and rendered in 3D, 1080 by 1350 at 24 frames a second: a steel plate in a dark room folds open along one seam and takes his name. No footage, no stock, no found type.",
+      honesty: "Modelled and rendered in 3D. Made for this portfolio, not client work.",
+      tools: []
+    },
+    {
       id: "spill-thirty", title: "SPILL", category: "motion", kind: "video",
       type: "video",
       url: "/assets/media/spill-thirty.mp4",
@@ -21,6 +34,7 @@ window.WORKS = {
       meta: "Motion · embossed type, light and sound · 0:30 · vertical · sound",
       blurb: "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
       note: "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
+      honesty: "Every frame drawn in code. Every sound synthesised.",
       tools: ["Python", "FFmpeg"]
     },
     {
@@ -32,6 +46,7 @@ window.WORKS = {
       meta: "Motion · light, tension and sound · 0:30 · vertical · sound",
       blurb: "A weight lands on a taut sheet and leaves. The impression keeps spreading after it is gone, the creases run out to the edges, and what is left is the dent: off centre, held, and not put right.",
       note: "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. The name arrives as a credit after the material has stopped moving. Score and grade by him.",
+      honesty: "Every frame drawn in code. Every sound synthesised.",
       tools: ["Python", "FFmpeg"]
     },
     {

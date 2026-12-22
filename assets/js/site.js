@@ -307,7 +307,7 @@
                 id: "day-" + e.date + "-" + String(q.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-"),
                 title: q.title, category: q.category || e.category, kind: q.kind || "video",
                 src: q.src, poster: q.poster, ratio: q.ratio || e.ratio, meta: q.meta,
-                blurb: q.blurb, note: q.note, tools: q.tools
+                blurb: q.blurb, note: q.note, honesty: q.honesty, tools: q.tools
               }
             });
           });
@@ -381,6 +381,14 @@
     lbMeta.textContent = p.meta || "";
     lbBlurb.textContent = p.blurb || "";
 
+    var oldHonest = lb.querySelector(".lb-honest"); if (oldHonest) oldHonest.remove();
+    if (p.honesty) {
+      var hEl = el("p", "lb-honest", p.honesty);
+      var hLab = document.createElement("b");
+      hLab.textContent = "Honesty";
+      hEl.insertBefore(hLab, hEl.firstChild);
+      lbBlurb.parentNode.insertBefore(hEl, lbBlurb);
+    }
     var old = lb.querySelector(".lb-note"); if (old) old.remove();
     if (p.note) {
       var nt = el("p", "lb-note", p.note);
@@ -464,10 +472,34 @@
     return {
       id: "day-" + d.date, title: d.title, category: d.category, kind: d.kind,
       src: d.src, poster: d.poster, ratio: d.ratio || "16:9", fit: d.fit,
-      meta: d.meta, blurb: d.blurb, note: d.note, tools: d.tools || [], href: d.href,
+      meta: d.meta, blurb: d.blurb, note: d.note, honesty: d.honesty, tools: d.tools || [], href: d.href,
       anchor: "days/" + d.date + ".json"
     };
   }
+  /* the honesty label: on the front, in the first screen, for the piece on show.
+     When every piece of the day carries the same claim it says so, because the
+     front only ever shows one of them and the claim is the day's, not one take's. */
+  function paintFrontHonesty(d) {
+    if (!frontLineEl || !frontLineEl.parentNode) return;
+    var host = frontLineEl.parentNode;
+    var old = host.querySelector(".front-honest");
+    var pieces = (d && d.pieces && d.pieces.length) ? d.pieces : (d ? [d] : []);
+    var same = !!(d && d.honesty) && pieces.length > 0 && pieces.every(function (p) { return p.honesty === d.honesty; });
+    if (!d || !d.honesty) { if (old) old.remove(); return; }
+    if (!old) {
+      old = document.createElement("p");
+      old.className = "front-honest";
+      frontLineEl.parentNode.insertBefore(old, frontLineEl.nextSibling);
+    }
+    old.innerHTML = "";
+    var lab = document.createElement("b");
+    var n = pieces.length;
+    var words = n === 2 ? "both" : n === 3 ? "all three" : "all " + n;
+    lab.textContent = same && n > 1 ? "Honesty \u00b7 " + words + " pieces from this day" : "Honesty";
+    old.appendChild(lab);
+    old.appendChild(document.createTextNode(d.honesty));
+  }
+
   function paintFront(d, idx, todayIso) {
     frontPiece = d ? dayPiece(d) : null;
     // the cover mount rotates with the day, so the front is never the same two
@@ -486,7 +518,8 @@
       var forced = null;
       try { forced = new URLSearchParams(location.search).get("treat"); } catch (e) {}
       var t = forced && /^[123]$/.test(forced) ? Number(forced) : ((n - 1) % 3) + 1;
-      front.className = "front t" + t;
+      var portrait = !!(d && d.ratio && (function (r) { var q = String(r).split(":"); return q.length === 2 && Number(q[1]) > Number(q[0]); })(d.ratio));
+      front.className = "front t" + t + (portrait ? " portrait" : "");
     })();
     if (frontMedia) {
       frontMedia.innerHTML = "";
@@ -517,6 +550,7 @@
       if (frontDayEl) frontDayEl.textContent = "DAY " + String(d.day || entry && entry.day || "").padStart(2, "0") + " · " + prettyDate(d.date);
       if (frontTitleEl) frontTitleEl.textContent = d.title;
       if (frontLineEl) frontLineEl.textContent = d.blurb || d.meta || "";
+    paintFrontHonesty(d);
       if (frontOpen) frontOpen.hidden = false;
       if (frontPending) {
         if (d.date !== todayIso) {
