@@ -850,7 +850,13 @@
     var bar = el("div", "transport");
     bar.setAttribute("aria-hidden", "false");
     var tc = el("span", "tc", "TC 00:00:00:00");
-    var sec = el("span", "sec", "SC 01 · OVERTURE");
+    // the scene label is two spans so a phone can drop the scene NAME and keep the
+    // number whole. Clipping it put "SC 01 · OVERT" at the frame edge, and a word that
+    // stops mid-letter reads as broken rather than as small.
+    var sec = el("span", "sec");
+    var secNum = el("span", "sec-n", "SC 01");
+    var secName = el("span", "sec-name", " · OVERTURE");
+    sec.appendChild(secNum); sec.appendChild(secName);
     var track = document.createElement("input");
     track.type = "range"; track.min = "0"; track.max = "1000"; track.value = "0"; track.step = "1";
     track.className = "track";
@@ -869,7 +875,8 @@
         if (n && n.offsetTop <= y) cur = SECS[i];
       }
       var idx = SECS.indexOf(cur) + 1;
-      sec.textContent = "SC " + (idx < 10 ? "0" : "") + idx + " · " + cur[1];
+      secNum.textContent = "SC " + (idx < 10 ? "0" : "") + idx;
+      secName.textContent = " · " + cur[1];
     }
     track.addEventListener("input", function () {
       dragging = true;

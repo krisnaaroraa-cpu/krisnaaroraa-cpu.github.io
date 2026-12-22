@@ -625,7 +625,7 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
   .front{padding-top:calc(54vh + 8px);padding-bottom:calc(76px + 14px);justify-content:flex-end}
   /* a portrait piece in a landscape mount sits in a letterbox with dead space either
      side; give the box a portrait shape instead. The piece is contained, never cropped. */
-  .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{height:min(46svh,440px)}
+  .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{height:min(46svh,440px);width:calc(min(46svh,440px) * 0.8);margin-inline:auto}
   .front-media{position:absolute;top:0;left:0;right:0;bottom:auto;height:54vh;width:100%}
   .front-media.tall video,.front-media.tall img{object-fit:contain;object-position:center bottom}
   .front-scrim{
@@ -757,9 +757,7 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
   .front.t3{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);
     grid-template-areas:"inner media" "bottom bottom";column-gap:clamp(30px,4vw,68px)}
   .front.t2 .front-media{height:min(66vh,600px)}
-  /* a portrait piece in a landscape box floats between two dark bars; let the frame
-     take the piece's own shape instead, so the frame hugs the work and nothing is cropped */
-  .front.portrait.t2 .front-media{width:calc(min(66vh,600px) * 0.8);justify-self:start}
+
   .front.t3 .front-media{height:min(66vh,600px);width:100%;margin-left:0;border-left:1px solid rgba(255,179,71,.34);border-right:1px solid rgba(255,179,71,.34)}
   .front.t3 .front-line{display:block}
   .front.t2 .front-media{grid-area:media}
@@ -895,7 +893,7 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
 /* the header is fixed, so anything scrolled to must start below it:
    an anchor jump or a scrollIntoView should never land a card under the nav */
 section[id], #grid, #logDays, #filters { scroll-margin-top: 74px; }
-@media (max-width:520px){ section[id], #grid, #logDays, #filters { scroll-margin-top: 66px; } }
+@media (max-width:760px){ section[id], #grid, #logDays, #filters { scroll-margin-top: 76px; } }
 
 /* ── THE OPENING ──────────────────────────────────────────────
    A three-level cut game that gates the portfolio. The playhead
@@ -1022,3 +1020,29 @@ body.is-gated main>[data-gate]{display:none}
 .tool-links a{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(244,176,72,.34);padding-bottom:2px}
 .tool-links a:hover{border-bottom-color:var(--amber)}
 .tool-close{margin:22px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,240,232,.55);max-width:60ch;line-height:1.7}
+
+/* the portrait frame, desktop only. It has to sit above the 1024 line: this file's
+   mount rules start at 900, so a rule placed there also caught the tablet range and
+   beat the phone rule, leaving a portrait piece in a 1.148 box between 900 and 1023. */
+@media (min-width:1024px){
+  .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{width:calc(min(66vh,600px) * 0.8);justify-self:start}
+}
+/* Phones: all six destinations, always visible, in a second row under the brand.
+   The old rule hid Selected, Range, Index and Lab at this width and offered nothing
+   in their place, so four of the six sections were unnavigable on the device most
+   buyers use. A drawer would hide them behind a control nobody presses on arrival;
+   a row shows them. Each link carries a 40px target so a thumb can hit it. */
+@media (max-width:760px){
+  #nav{flex-wrap:wrap;row-gap:0;padding-top:10px;padding-bottom:4px}
+  #nav .brand{flex:0 0 auto}
+  #nav .nav-links{flex:0 0 100%;justify-content:space-between;gap:4px;font-size:9.5px;letter-spacing:.14em}
+  #nav .nav-links a{display:flex;align-items:center;min-height:40px;padding:0 2px}
+  #nav .nav-links a.sm-hide{display:flex}
+}
+
+/* a phone keeps the scene number and drops the scene name: a whole short label beats
+   a long one cut mid-word at the frame edge */
+@media (max-width:600px){
+  .transport .sec-name{display:none}
+  .transport .sec{white-space:nowrap}
+}
