@@ -1,6 +1,6 @@
 {
  "start": "2026-12-21",
- "last": "2026-12-22",
+ "last": "2026-12-23",
  "days": [
   {
    "date": "2026-12-21",
@@ -34,14 +34,30 @@
    "ratio": "4:5",
    "meta": "3D \u00b7 design study \u00b7 0:30 \u00b7 vertical \u00b7 sound",
    "count": 1
+  },
+  {
+   "date": "2026-12-23",
+   "day": 3,
+   "hasPiece": false,
+   "title": null,
+   "category": null,
+   "kind": null,
+   "poster": null,
+   "src": null,
+   "href": null,
+   "ratio": null,
+   "meta": null,
+   "count": 0,
+   "titles": [],
+   "note": "No piece today by choice, not a gap. The daily run resumes on 24 December."
   }
  ],
  "posted": 4,
- "span": 2,
+ "span": 3,
  "gaps": 0,
  "counts": {
   "motion": 3,
   "3d": 1
  },
- "generated": "2026-12-22T21:41:16"
+ "generated": "2026-12-23T11:19:03"
 }
