@@ -166,6 +166,23 @@ for (const p of works.pieces) {
   }
 }
 
+// ---- 8. a credential on the page needs its record and its source document ---
+const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const creds = prov.credentials || {};
+const shown = [...idxHtml.matchAll(/<a class="cred" href="([^"]+)"/g)].map(m => norm(m[1]));
+if (!shown.length) note('no credentials shown on the page');
+for (const src of shown) {
+  const rec = Object.values(creds).find(c => norm(c.source) === src);
+  if (!rec) { fail(`credential ${src} is on the page with no record in provenance.json`); continue; }
+  if (!String(rec.basis || '').trim()) fail(`credential ${src} has no basis - say where the facts on the card come from`);
+  if (!fs.existsSync(path.join(ROOT, src))) fail(`credential ${src} is linked but the document is missing from the tree`);
+  if (!rec.issued) fail(`credential ${src} has no issue date`);
+  note(`credential ${src} verified: ${rec.issuer}, issued ${rec.issued}, basis recorded`);
+}
+for (const [k, c] of Object.entries(creds)) {
+  if (!fs.existsSync(path.join(ROOT, norm(c.source)))) fail(`credential record ${k} points at a missing document: ${c.source}`);
+}
+
 // ---- verdict ---------------------------------------------------------------
 if (problems.length) {
   console.error('CLAIM CHECK FAILED: ' + problems.length + ' problem(s)');

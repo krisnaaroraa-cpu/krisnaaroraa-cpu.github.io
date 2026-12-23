@@ -162,5 +162,27 @@
    "Fees, batch sizes, teaching weeks, test results and their denominators, faculty names",
    "Response promises: a make-up hour on Saturday, no registration charge"
   ]
+ },
+ "credentials": {
+  "DH-UIUX-2026-011": {
+   "issuer": "DevHarbour",
+   "title": "UI/UX Design Challenge — Certificate of Participation",
+   "issued": "2026-12-21",
+   "held": "2026-12-20",
+   "source": "assets/credentials/devharbour-uiux-2026-011.jpg",
+   "issuer_url": "https://devharbour.in/",
+   "verification": "none: devharbour.in has no public page that resolves a credential ID (checked 23 Dec 2026). The ID is printed as issued and the issuer's site is named; no checkable link is claimed.",
+   "basis": "The certificate image supplied by the owner (IMG_0637, 2048x1340). The holder, the challenge, both dates, the credential ID and the signature are read off that image; nothing on the card is added from memory."
+  },
+  "11185763": {
+   "issuer": "Simplilearn",
+   "title": "Create Engaging Video with Google Vids",
+   "issued": "2026-12-19",
+   "held": null,
+   "source": "assets/credentials/simplilearn-google-vids-11185763.pdf",
+   "issuer_url": "https://www.simplilearn.com/",
+   "verification": "the certificate PDF is the source; no online verification URL is claimed on the page.",
+   "basis": "The PDF supplied by the owner; the course name, issue date and certificate code are read from that document."
+  }
  }
 }
