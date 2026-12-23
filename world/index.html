@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>MERIDIAN — open world</title>
+<link rel="stylesheet" href="./src/ui/hud.css" />
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui"></div>
+<div id="start">
+  <div class="start-inner">
+    <div class="start-kicker">OPEN WORLD</div>
+    <h1 class="start-title">MERIDIAN</h1>
+    <div class="start-sub">A city, a car, and somewhere to be.</div>
+    <button class="start-btn" id="start-btn">DRIVE</button>
+    <div class="start-keys">W A S D drive &middot; mouse look &middot; F get in or out &middot; J delivery &middot; K circuit &middot; ESC pause</div>
+    <a class="start-site" id="start-site" href="#" target="_blank" rel="noopener">the portfolio &nearr;</a>
+  </div>
+</div>
+<div id="boot">
+  <div class="boot-inner">
+    <div class="boot-title">MERIDIAN</div>
+    <div class="boot-sub">A city, a car, and somewhere to be.</div>
+    <div class="boot-bar"><i></i></div>
+    <div class="boot-status">building the city…</div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

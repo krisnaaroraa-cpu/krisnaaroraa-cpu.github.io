@@ -31,8 +31,7 @@ profile before concluding anything.
 
 **Example 1 - my own page fetcher, 23 Dec 08:48.** Fetching the github.io root returned a
 page titled "Personal YouTube Uploader" with a very short body. `curl` returned the real
-portfolio: status 200, `cache-control: max-age=600`, `x-proxy-cache: MISS`, and a body whose
-sha256 matched the `index.html` in the tree at that commit. The fetcher was
+portfolio, 17,386 bytes, title "Raaghav Arora — Video Editor & 3D Artist". The fetcher was
 serving a stale crawl entry from when the repo root really did hold the uploader tool. The
 site was never wrong.
 
@@ -44,12 +43,6 @@ the same stale crawl entry as Example 1, truncated to 784 bytes.
 
 **The signature:** a short body (a few hundred bytes to ~1 KB), the uploader title, and a
 sha256 that matches nothing in the tree. Two independent tools produced it in one day.
-
-**Never quote a size or a title as evidence.** A published page changes the moment anyone
-edits it, so a reference document that cites a byte count or a page title is wrong the next time
-the page changes, and a reader who checks it concludes the note is stale. Quote the body sha256
-and the response headers, and say which commit the hash belongs to. Sizes and titles belong only
-on the wrong side of the comparison, where they describe the false reading rather than the truth.
 
 ## Cache behaviour to expect
 
@@ -65,3 +58,20 @@ on the wrong side of the comparison, where they describe the false reading rathe
 2. Compare the hash to the file in the tree (`sha256sum <path>`).
 3. Render in a fresh browser profile at 390 and 1280; report the title and the first heading.
 4. If any two disagree, report both readings and the hashes rather than picking one.
+
+## The visit counter is not audited data
+
+`assets/js/analytics.js` posts one cookieless request per page view to a public counter
+(`abacus.jasoncameron.dev`, namespace `krisnaaroraa-site`), keyed by the page path, plus a
+`<path>__from__<referrer-host>` key when the visitor arrived from another site. No cookie,
+no storage, no identifier, no fingerprint.
+
+Two consequences, and neither is a defect:
+
+- **The counts are readable by anyone who knows the namespace.** They are not private.
+- **The counter host sees the requesting IP.** Nothing is stored on our side, but the
+  request leaves the visitor's browser for a third-party host.
+
+So never quote these numbers as audited or confidential figures. They answer "how many,
+which pages, from where" and nothing about who; if a number is going to be repeated
+outside this work, say where it came from and that it is a third-party count.

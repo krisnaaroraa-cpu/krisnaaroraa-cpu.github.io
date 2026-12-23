@@ -555,7 +555,7 @@
       if (frontPending) {
         if (d.date !== todayIso) {
           frontPending.hidden = false;
-          frontPending.textContent = "Day " + (entry && entry.day) + " is the latest. Nothing posted for today yet.";
+          frontPending.textContent = "Latest: the piece above. Today's is in progress.";
         } else { frontPending.hidden = true; frontPending.textContent = ""; }
       }
     } else {
@@ -968,3 +968,6 @@
   var y = byId("year");
   if (y) y.textContent = new Date().getFullYear();
 })();
+
+/* analytics: loaded late, counted once, never in the way of the page. */
+(function(){try{var s=document.createElement('script');s.src='assets/js/analytics.js';s.defer=true;document.head.appendChild(s);}catch(e){}})();
