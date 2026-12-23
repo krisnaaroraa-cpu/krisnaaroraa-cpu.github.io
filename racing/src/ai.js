@@ -192,12 +192,28 @@ export class AIDriver {
       inp = { throttle: -0.70, brake: 0, steer: clamp(wallSide * 0.85, -1, 1), handbrake: 0 };
     }
     // unstick: judge by progress, not by throttle
+    // ---- rescue criterion
+    // It used to be track progress alone: under 4 m of index movement in 2.5 s. That is a proxy that fails
+    // in both directions. Measured from the car's side, three of six rescues fired on a car ON the road at
+    // 6.7-8.8 m/s, full throttle, accelerating, with its lateral coming back toward the centre - moving
+    // perfectly well, but sideways, so its index barely advanced. It is a false positive that throws away
+    // a recovery in progress. Distance from the road and speed are the quantities that actually say
+    // "stuck", so they are the criterion now, and the window stays at 2.5 s because a longer one costs a
+    // genuinely stuck car real time. A car that is simply not moving is caught by its own timer, so a
+    // criterion that never fires is not possible.
     this.progT = (this.progT || 0) + dt;
+    const spdCrit = Math.hypot(pStep.vLong, pStep.vLat);
+    const offNow = Math.max(0, Math.abs(sNow.lateral) - sNow.half);
+    if (spdCrit < 2.0) this.stuckT = (this.stuckT || 0) + dt; else this.stuckT = 0;
     if (this.progT > 2.5) {
-      if (this.lastCheck !== undefined && Math.abs(this.totalDist - this.lastCheck) < 4) this.recoverNow = true;
+      const noProgress = this.lastCheck !== undefined && Math.abs(this.totalDist - this.lastCheck) < 4;
+      const closer = this.lastOffCheck !== undefined && offNow < this.lastOffCheck - 0.3;
+      if (noProgress && !closer && spdCrit < 4) this.recoverNow = true;
       this.lastCheck = this.totalDist;
+      this.lastOffCheck = offNow;
       this.progT = 0;
     }
+    if (this.stuckT > 2.5) { this.recoverNow = true; this.stuckT = 0; }
     if (this.recoverNow) {
       this.recoverNow = false;
       const k = this.lastIdx;
@@ -255,6 +271,16 @@ export class AIDriver {
       this.pinned = (this.pinned || 0) + dt;
       if (this.pinned > 2.0) {
         const k = surf.index;
+        // INSTRUMENT: the pinned branch used to teleport with no record, so the rescue count from
+        // recoverLog was only half the story. Same fields as the progress-watchdog log.
+        this.pinLog = this.pinLog || [];
+        this.pinLog.push({ f: +(surf.index / this.track.count).toFixed(3), idx: surf.index,
+          lat: +surf.lateral.toFixed(2), half: +surf.half.toFixed(2), v: +wallSpeed.toFixed(2),
+          vLong: +this.car.physics.vLong.toFixed(2), vLat: +this.car.physics.vLat.toFixed(2),
+          yawRate: +(this.car.physics.yawRate || 0).toFixed(2), air: !!this.car.physics.airborne,
+          gear: this.car.physics.gear, rpm: Math.round(this.car.physics.rpm || 0),
+          onRoad: !!surf.onRoad, thr: +(this.applied?.throttle ?? 0), brk: +(this.applied?.brake ?? 0),
+          steer: +(this.applied?.steer ?? 0) });
         this.car.physics.pos.set(this.track.px[k], 0, this.track.pz[k]);
         this.car.physics.pos.y = this.track.py[k] + 0.34;
         this.car.physics.y = this.track.py[k] + 0.34;
