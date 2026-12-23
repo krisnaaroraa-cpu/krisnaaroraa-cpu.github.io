@@ -13,6 +13,19 @@ window.WORKS = {
   },
   pieces: [
     {
+      id: "the-room-remembers", title: "The Room Remembers", category: "3d", kind: "video",
+      type: "video",
+      url: "/assets/media/the-room-remembers.mp4",
+      added: "2026-12-22",
+      src: "assets/media/the-room-remembers.mp4", poster: "assets/media/the-room-remembers-poster.png",
+      cardPoster: "assets/media/the-room-remembers-thumb.png", ratio: "16:9",
+      meta: "3D · silhouette short · 0:35 · 16:9 · silent",
+      blurb: "A one-take silhouette short: one window, one practical, held exposure. A lamp clicks on an empty chair, a man enters and sits, and the shadows form a second seated shape beside him.",
+      note: "A Blender short made for this showreel. One take, one room, one window and one practical, held exposure. Rendered and shipped ungraded: no colour correction, no brightening for the web, no grade of any kind. Silent, and nothing stock, nothing third-party, no client material.",
+      honesty: "A Blender short, one take, shipped ungraded: no colour correction, no brightening.",
+      tools: ["Blender"]
+    },
+    {
       id: "fold-thirty", title: "FOLD / THIRTY", category: "3d", kind: "video",
       type: "video",
       url: "/assets/media/fold30-web.mp4",

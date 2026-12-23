@@ -90,7 +90,7 @@ button{font:inherit;color:inherit}
 }
 .brand{font-family:var(--mono);font-size:11px;letter-spacing:.26em;font-weight:500;color:var(--ink)}
 .nav-links{display:flex;align-items:center;gap:clamp(14px,2vw,30px);font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase}
-.nav-links a{color:rgba(244,240,232,.72);transition:color .2s ease}
+.nav-links a{color:rgba(244,240,232,.88);transition:color .2s ease}
 .nav-links a:hover{color:var(--amber)}
 .nav-play{color:var(--amber)!important;border:1px solid rgba(255,179,71,.4);padding:6px 10px}
 .nav-play:hover{background:rgba(255,179,71,.1)}
