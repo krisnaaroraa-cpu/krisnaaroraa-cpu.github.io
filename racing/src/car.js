@@ -1049,6 +1049,7 @@ export class CarPhysics {
     this.stability = opts.stability ?? 0.65;
     this.downforce = 1.35; // ClA
     this.drag = 0.78;      // CdA
+    this.draft = 1;        // slipstream factor, 1 in clear air; set each step by the field
     this.maxBrake = 21000;
 
     this.pos = new THREE.Vector3();
@@ -1170,7 +1171,10 @@ export class CarPhysics {
     const g = 9.81;
     const v2 = speed * speed;
     const aero = 0.5 * 1.2 * this.downforce * v2;
-    const dragF = 0.5 * 1.2 * this.drag * v2;
+    // Slipstream: draft is set by the field each step (1 = clear air). A car tucked in behind another has
+    // less air to push, which is the physical reason a genuinely faster car can close and pass on a
+    // straight instead of stalling behind a wall.
+    const dragF = 0.5 * 1.2 * this.drag * v2 * (this.draft ?? 1);
     const rollF = 0.016 * this.mass * g;
     const axEst = this.longG;
     let FzF = this.mass * (g * this.b - axEst * this.cgH) / this.L + aero * 0.42;

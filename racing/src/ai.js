@@ -84,7 +84,11 @@ export class AIDriver {
     const localZ = dx * sin + dz * cos;
     const alpha = Math.atan2(localX, Math.max(2, localZ));
     const Ld = Math.max(7, Math.hypot(localX, localZ));
-    const delta = Math.atan2(2 * p.L * Math.sin(alpha), Ld) - p.yawRate * 0.07;
+    // Understeer feedforward, ungated: the kinematic pursuit angle is for a car with no slip, and this car
+    // needs its measured 0.0043 rad per m/s2 on top. With the lateral feedback removed below, this is the
+    // experiment: are the two terms doing the same job?
+    const kSigned = -t.curvSmooth[aheadIdx];
+    const delta = Math.atan2(2 * p.L * Math.sin(alpha), Ld) + 0.0043 * clamp(speed * speed * kSigned, -12, 12) - p.yawRate * 0.07;
     const maxSteer = lerp(0.52, 0.095, smoothstep(0, 50, speed));
     // Lateral feedback. Pure pursuit computes an angle to a point on the line and steers to that angle;
     // when the car is displaced but already pointed at the aim point the angle is near zero, so it
@@ -96,7 +100,9 @@ export class AIDriver {
     const wantLat = t.racingLine[surf.index] + this.line * 1.3;
     const latErr = wantLat - surf.lateral;
     const latSteer = clamp(-latErr * 0.9 / Math.max(12, speed), -0.22, 0.22);
-    const steer = clamp(delta / maxSteer + latSteer, -1, 1);
+    // EXPERIMENT: the lateral feedback is OFF, and the understeer term above is doing the aiming. If the
+    // field stays off the grass without it, the two were redundant and the term was the better tool.
+    const steer = clamp(delta / maxSteer, -1, 1);
 
     // ---- speed: brake for the tightest corner in the window ahead
     // Braking budget from the friction circle, not a flat number. The pass used to allow 8.0 m/s2 of
@@ -125,7 +131,21 @@ export class AIDriver {
       const aBrake = Math.max(3.0, Math.sqrt(Math.max(0, A_MAX * A_MAX - aLatHere * aLatHere))) * this.skill;
       target = Math.min(target, Math.sqrt(vc * vc + 2 * aBrake * d));
     }
-    target *= this.pace;
+    // RUBBER BAND. The AI's pace target tracks the player within a capped band: a car ahead of the player
+    // runs slightly below its ability, a car behind slightly above. This is standard practice in racing
+    // games and it is why the field stays in sight of a player whose pace cannot be known in advance -
+    // measured before this, the player's gap to the car ahead went 6 m, then 134, 240, 560 m, and a
+    // four-minute race was a time trial after the first minute. It acts on the pace TARGET only, so the
+    // cars still drive honestly and only their commitment varies. The band is capped at +/-6%: wide enough
+    // to keep the field in sight, narrow enough that a good player still breaks away and a bad one is
+    // still caught.
+    const bandRaw = this.playerGap === undefined ? 1 : clamp(1 - this.playerGap / 300, 0.94, 1.06);
+    // ...but only where the car is not already at the limit. Slowing a car mid-corner is what puts it on
+    // the grass: ungated, the band took off-road from 4.4% to 14.7% and rescues from 3 to 13. On a straight
+    // lifting costs time and nothing else, which is exactly what the band is for.
+    const bandGate = 1 - clamp((speed * speed * kAhead) / 11.4, 0, 1);
+    const band = 1 + (bandRaw - 1) * bandGate;
+    target *= this.pace * band;
     if (blocked) target *= 0.86;
 
     const throttle = speed < target ? clamp((target - speed) / 4 + 0.3, 0, 1) : 0;

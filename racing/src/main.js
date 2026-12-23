@@ -619,13 +619,18 @@ class Game {
       const locked = this.state === 'countdown';
       // The autopilot was wired into simulate() only, so ?autopilot=1 in a real browser auto-started the
       // race and then drove nothing - the flag looked live and was dead. Same input path as simulate now.
-      const auto = this.autopilot ? this._autopilotInput() : null;
+      const auto = this.autopilot ? this._autopilotInput(dt) : null;
       const inp = locked
         ? { throttle: 0, brake: 1, steer: 0, handbrake: 0 }
         : (auto || this.input);
       this._stepPhysics(dt, inp);
       this.car.sync(dt);
-      this._updatePositions();
+      // The respawn was only ever called from simulate(), so in real play there was no recovery path at
+      // all: leave the road and stop, and the car sat there for the rest of the race with R (restart the
+      // whole race) as the only exit. Confirmed live on the built page, not by reading: _cpHist stayed 0
+      // and respawns stayed 0 over 49 seconds of wall clock with the car parked 4 m off the road.
+      if (this.state === 'race') this._updateRespawn(dt);
+      this._updatePositions(dt);
 
       if (this.state === 'race') this._updateRace(dt);
     }
@@ -665,13 +670,35 @@ class Game {
   // simulate() uses this same path, so a lap measured through either is the same lap.
   _stepPhysics(dt, inp) {
     this._acc = Math.min((this._acc || 0) + dt, 0.25);
+    // SLIPSTREAM. A car within a few lengths of the one directly ahead, and roughly in line with it, has
+    // less air to push: up to 50% less drag at 8 m, tapering to nothing at 30 m. This is what lets a car
+    // that is genuinely faster but not fast enough to drive round get past on a straight, and it does
+    // nothing at all on an empty road. Measured on the built page before this: a player 1.3 s a lap faster
+    // than the leader made four passes in the first 44 s and none in the following 256.
+    if (this.ai) {
+      const field = this.ai.map((a) => a.car.physics).concat([this.car.physics]);
+      for (const p of field) {
+        let gap = Infinity;
+        for (const q of field) {
+          if (q === p) continue;
+          const dx = q.pos.x - p.pos.x, dz = q.pos.z - p.pos.z;
+          const ahead = dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw);
+          const side = Math.abs(dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw));
+          if (ahead > 1 && ahead < 30 && side < 2.2 && ahead < gap) gap = ahead;
+        }
+        p.draft = gap < 30 ? 1 - 0.5 * clamp((30 - gap) / 22, 0, 1) : 1;
+      }
+    }
     let steps = 0;
     while (this._acc >= FIXED_STEP && steps < 8) {
       this.car.physics.wetness = this.wetness;
       this.car.physics.step(FIXED_STEP, inp);
       if (this.ai && this.state === 'race') {
+        // each AI needs its gap to the player for the pace band; the player's distance lives on the race
+        const pd = (this.race ? (this.race.startOffset || 0) + this.race.totalDist : 0);
         for (const a of this.ai) {
           if (a.finished) continue;
+          a.playerGap = (a.startOffset || 0) + a.totalDist - pd;
           a.step(FIXED_STEP, this.ai.concat([{ car: this.car }]));
         }
       }
@@ -702,21 +729,26 @@ class Game {
       // "slower than 2 m/s" test and sat there for the rest of the run (measured at 0.994 of the lap,
       // 2 m past the edge, throttle down, speed oscillating between 1 and 5 km/h). Three seconds of
       // history and under 4 m travelled is a car that is not going anywhere, whatever the speedo says.
-      this._cpHist = this._cpHist || [];
-      this._cpHist.push([p.pos.x, p.pos.z]);
-      if (this._cpHist.length > 180) this._cpHist.shift();
-      if (this._cpHist.length >= 180) {
-        const h = this._cpHist[0];
+      // ELAPSED TIME, not samples. The window used to be a 180-entry position history: three seconds at
+      // 60 fps and three MINUTES at 1 fps, so the worse the device the longer a stuck player waited, on the
+      // one path that exists to help them. The anchor is the position at the start of the current window,
+      // so the test is the same "has it moved less than 4 m" that it always was, over three real seconds.
+      this._cpT = (this._cpT || 0) + dt;
+      if (!this._cpAnchor) this._cpAnchor = [p.pos.x, p.pos.z];
+      if (this._cpT >= 3) {
+        const h = this._cpAnchor;
         if (Math.hypot(p.pos.x - h[0], p.pos.z - h[1]) < 4) {
           this.car.reset(this._cpIdx ?? surf.index, this._cpLat ?? 0);
           this.race.time += 2000;
-          this._cpHist = [];
           this.respawns = (this.respawns || 0) + 1;
         }
+        this._cpT = 0;
+        this._cpAnchor = null;
       }
       return;
     }
-    this._cpHist = [];
+    this._cpT = 0;
+    this._cpAnchor = null;
   }
 
   _updateRace(dt) {
@@ -783,25 +815,25 @@ class Game {
     }
   }
 
-  _updatePositions() {
+  _updatePositions(dt = 1 / 60) {
     if (!this.ai) return;
     const standings = [{ dist: (this.race ? (this.race.startOffset || 0) + this.race.totalDist : 0), player: true }]
       .concat(this.ai.map((a) => ({ dist: (a.startOffset || 0) + a.totalDist, ai: a })));
-    // The sort flipped 3rd and 4th nine times in four tenths of a second when two cars were
-    // centimetres apart on total distance, which reads as a broken display. Quantising the distance
-    // does not fix it - it just moves the boundary somewhere else, and a first attempt at that made
-    // 130 flips in 25 s. Real hysteresis does: inside a 0.5 m deadband the previous order stands, so
-    // a car has to be genuinely past to take the place.
+    // The sort flipped 3rd and 4th nine times in four tenths of a second when two cars were centimetres
+    // apart on total distance, which reads as a broken display. The fix then was a 0.5 m deadband, which
+    // is a DISTANCE: right when the field was spread over 42 s, wrong when it is spread over 1.2 s (the
+    // field went from 94 order changes in 300 s to 16 swaps a lap of pure flicker), and it would be wrong
+    // again the next time the field changed. A dwell is a TIME constant and does not care how close the
+    // cars are. The same lesson as the respawn's 180-sample window and the autopilot's 1/60 this morning:
+    // measure in seconds, not in whatever happens to be convenient.
     const key = (e) => (e.player ? 'P' : (e.ai && e.ai.name) || '?');
-    const prev = this._prevRank || new Map();
-    standings.forEach((e, i) => { e._prev = prev.has(key(e)) ? prev.get(key(e)) : i; });
-    standings.sort((x, y) => {
-      const d = y.dist - x.dist;
-      if (Math.abs(d) > 0.5) return d;
-      return x._prev - y._prev;
-    });
-    this._prevRank = new Map(standings.map((e, i) => [key(e), i]));
-    this.race.position = standings.findIndex((s) => s.player) + 1;
+    standings.sort((x, y) => y.dist - x.dist);
+    const rawOrder = standings.map(key), rawKey = rawOrder.join(',');
+    if (rawKey !== this._rankRaw) { this._rankRaw = rawKey; this._rankRawT = 0; }
+    this._rankRawT = (this._rankRawT || 0) + dt;
+    // a new order has to HOLD for half a second before it is shown
+    if (!this._rankOrder || this._rankRawT >= 0.5) this._rankOrder = rawOrder;
+    this.race.position = this._rankOrder.indexOf('P') + 1;
     this.race.field = standings.length;
     // AI laps and finish
     for (const a of this.ai) {
@@ -862,11 +894,11 @@ class Game {
         this.countdown -= dt;
         if (this.countdown <= 1) { this.state = 'race'; }
       }
-      const auto = this.autopilot ? this._autopilotInput() : null;
+      const auto = this.autopilot ? this._autopilotInput(dt) : null;
       const use = this.state === 'countdown' ? { throttle: 0, brake: 1, steer: 0, handbrake: 0 } : (auto || inp);
       this._stepPhysics(dt, use);
       this.car.sync(dt);
-      if (this.state === 'race') { this._updateRespawn(dt); this._updateRace(dt); this._updatePositions(); }
+      if (this.state === 'race') { this._updateRespawn(dt); this._updateRace(dt); this._updatePositions(dt); }
       this.chase.update(dt, this.car);
       this.sky.update(dt, this.camera.position);
       this.effects.update(dt, this.camera, this.car, this.wetness);
@@ -876,7 +908,7 @@ class Game {
     }
   }
 
-  _autopilotInput() {
+  _autopilotInput(dt = 1 / 60) {
     const p = this.car.physics, t = this.track;
     const surf = t.surface(p.pos.x, p.pos.z);
     const speed = Math.hypot(p.vLong, p.vLat);
@@ -884,7 +916,10 @@ class Game {
     // ran 2 m wide at the 0.945-0.978 complex, stopped dead on the grass and stayed there for the
     // rest of the run - full throttle, zero speed, 92 s and no lap. Back out, then rejoin.
     const offEdge = Math.abs(surf.lateral) > surf.half - 0.5;
-    this._stuckT = (speed < 2 && offEdge) ? (this._stuckT || 0) + 1 / 60 : 0;
+    // dt, not a hardcoded 1/60: this advanced one sixtieth of a second per CALL, so at 30 fps the demo
+    // driver's stuck detection took twice as long to fire and at 144 fps it fired 2.4x too early. Same
+    // class of bug as the respawn's 180-sample window, and the same fix: count the time you were given.
+    this._stuckT = (speed < 2 && offEdge) ? (this._stuckT || 0) + dt : 0;
     if (this._stuckT > 0.8) {
       // In reverse the steering geometry inverts: steering toward the road while backing up walks the
       // tail into the barrier and the car sits at exactly 0 m/s for as long as you hold it. Steer away.
