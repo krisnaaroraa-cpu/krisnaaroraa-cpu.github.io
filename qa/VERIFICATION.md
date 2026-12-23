@@ -1,0 +1,60 @@
+# How to verify what the live site is actually serving
+
+Written 23 December 2026 after two independent tools reported the same wrong page on the
+same morning. Read this before believing any single reading about a host.
+
+## The rule
+
+A status code is not a page, and a title is not a file. When two readings disagree about
+what a host serves, settle it with **the sha256 of the body plus the `x-proxy-cache` and
+`cache-control` response headers** - never with the title, the byte count, or the visible
+content alone.
+
+```bash
+curl -s -o body -D hdr -w 'status=%{http_code} size=%{size_download} url=%{url_effective}\n' URL
+sha256sum body
+grep -iE '^(server|cache-control|age|etag|content-length|x-proxy-cache|last-modified)' hdr
+```
+
+Then compare that hash against the file in the tree. If they match, the host is serving
+that file. If they do not, fetch again with a cache-busting query string and a fresh
+profile before concluding anything.
+
+## The two hosts
+
+| Host | What it is |
+|---|---|
+| `https://krisnaaroraa-cpu.github.io/` | **The site.** GitHub Pages serves the repo root. This is the address on his profiles and in applications. |
+| `https://raaghav-arora.surge.sh/` | **Retired 23 Dec 2026.** Returns 404 with Surge's own "page not found" page (8,247 bytes). Do not publish to it, do not link to it. |
+
+## Known false readings, with the examples
+
+**Example 1 - my own page fetcher, 23 Dec 08:48.** Fetching the github.io root returned a
+page titled "Personal YouTube Uploader" with a very short body. `curl` returned the real
+portfolio, 17,386 bytes, title "Raaghav Arora — Video Editor & 3D Artist". The fetcher was
+serving a stale crawl entry from when the repo root really did hold the uploader tool. The
+site was never wrong.
+
+**Example 2 - another agent's crashed browser, 23 Dec 15:57.** Reported "surge returns 200
+with the real portfolio" and "github.io root is Personal YouTube Uploader, 784 bytes". A
+fresh incognito browser with caching disabled and raw curl both said: surge 404, github.io
+200 with the portfolio. The first claim was a cache in front of a dying tab; the second was
+the same stale crawl entry as Example 1, truncated to 784 bytes.
+
+**The signature:** a short body (a few hundred bytes to ~1 KB), the uploader title, and a
+sha256 that matches nothing in the tree. Two independent tools produced it in one day.
+
+## Cache behaviour to expect
+
+- The github.io root serves `cache-control: max-age=600`. A reading up to ten minutes old
+  is possible from any tool that respects it. That is fine for a portfolio; it is only a
+  reason to ask for a hash when two readings disagree.
+- `x-proxy-cache: MISS` on a fresh fetch means the edge fetched from origin.
+- Surge's 404 body is always 8,247 bytes with `<title>page not found</title>`.
+
+## What a complete check looks like
+
+1. `curl` status + headers + body hash for each URL.
+2. Compare the hash to the file in the tree (`sha256sum <path>`).
+3. Render in a fresh browser profile at 390 and 1280; report the title and the first heading.
+4. If any two disagree, report both readings and the hashes rather than picking one.
