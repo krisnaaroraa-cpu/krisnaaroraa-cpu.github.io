@@ -72,7 +72,8 @@ window.WORKS = {
       blurb: "A video call from an unknown number, a drugs parcel in your name, two lakh demanded on the spot. The reel walks the digital arrest scam, then the four red flags, the facts, and what to do instead.",
       note: "Made for the I4C / Ministry of Home Affairs Cyber Suraksha Reel Making Competition 2026. Every frame is code-generated motion and every sound is synthesised: no stock footage, no third-party music, no logos. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. The competition result is not out; this is an entry, not client work.",
       tools: ["Python", "FFmpeg"],
-      queued: "2026-12-21"
+      queued: "2026-12-21",
+      honesty: "Made for the I4C Cyber Suraksha competition, not for a client: every frame code-generated, every sound synthesised.",
     },
     {
       id: "room-build", title: "Room Build", category: "3d", kind: "image",
@@ -82,7 +83,8 @@ window.WORKS = {
       meta: "3D · Blender interior, modelled and lit",
       blurb: "A living room built from an empty file: walls, furniture, cloth and the light that falls across them, modelled and lit in Blender.",
       note: "Modelled, textured and lit in Blender. The still is the finished scene captured from the working view with the editor chrome cropped away; a clean render out of the scene is still to come.",
-      tools: ["Blender"]
+      tools: ["Blender"],
+      honesty: "Modelled and lit in Blender for this portfolio.",
     },
     {
       id: "web-lohavira", title: "Lohavira", category: "web", kind: "site",
