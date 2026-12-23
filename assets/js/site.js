@@ -139,7 +139,7 @@
       a.rel = "noopener";
       var chrome = el("div", "webchrome");
       chrome.appendChild(el("i")); chrome.appendChild(el("i")); chrome.appendChild(el("i"));
-      chrome.appendChild(el("span", "url", (location.host || "raaghav-arora.surge.sh") + "/" + (p.href || "")));
+      chrome.appendChild(el("span", "url", (location.host || "krisnaaroraa-cpu.github.io") + "/" + (p.href || "")));
       a.appendChild(chrome);
       var im = document.createElement("img");
       im.src = p.poster; im.alt = p.title + " — demo website"; im.loading = "lazy";
