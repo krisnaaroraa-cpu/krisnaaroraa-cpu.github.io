@@ -136,7 +136,12 @@ export class Post {
     u.uFlash.value = s.flash;
     u.uExposure.value = s.exposure ?? 1;
     u.uWet.value = s.wet ?? 0;
-    u.uGrain.value = 0;  // grain removed: it is a still-frame cost, not atmosphere
+    // Grain is on again, at 1.6%: the sky is a smooth gradient and an 8-bit framebuffer quantises it
+    // into arcs, so the grain's real job is to break those steps up. At this strength it also pulls the
+    // low-poly geometry, the sky and the HUD toward one image instead of three stacked ones. The old
+    // reason for switching it off (cost) does not hold - it is one hash per pixel in a pass that
+    // already runs.
+    u.uGrain.value = 0.016;
     this.composer.render(dt);
   }
 }

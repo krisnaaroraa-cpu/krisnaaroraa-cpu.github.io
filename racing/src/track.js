@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { WAYPOINTS } from './layout.js';
 import { clamp, lerp, smoothstep, fbm, ridged, noise2, mulberry32, TAU } from './util.js';
-import { asphaltTextures, gravelTexture, groundTextures, rockTexture, textTexture, checkerTexture, tyreTexture } from './textures.js';
+import { asphaltTextures, gravelTexture, groundTextures, rockTexture, textTexture, checkerTexture, tyreTexture, concreteTexture } from './textures.js';
 
 const SPACING = 2.0;
 
@@ -10,7 +10,11 @@ const SPACING = 2.0;
 const _v3tmp = new THREE.Vector3();
 
 export const SECTIONS = {
-  startLine: 0.035,
+  // The line used to sit 3.5% into the lap - 82 m after the 100 m radius last corner - so cars crossed
+  // it at 111 km/h, mid-corner-exit, with nothing decided there. It is now at 10.5%, near the end of
+  // the start straight, so the lap is decided by how well a car gets out of that corner and a lap ends
+  // at terminal speed.
+  startLine: 0.105,
   t1: 0.15,
   climb: 0.24,
   cutting: 0.415,
@@ -698,16 +702,31 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
     const t = this;
     const tex = asphaltTextures();
     tex.map.repeat.set(1, 1);
-    const geo = this._strip(5, (k, j) => {
+    // Nine columns instead of five, and a per-vertex tint: the texture tiles every 9 m, so any tone
+    // variation baked into it repeats at that spacing and reads as flat grey from the driver's seat.
+    // The tint is in world space along the lap, so it never tiles, and the dark bands follow the racing
+    // line - which is where tyres actually polish and rubber the surface.
+    const geo = this._strip(9, (k, j) => {
       const half = t.width[k] * 0.5;
-      const u = j / 4;
+      const u = j / 8;
       const lat = (u * 2 - 1) * half;
       const crown = 0.07 * (1 - Math.pow(u * 2 - 1, 2));
+      const sM = t.sArr[k];
+      // long-wave tone: patches of darker and lighter tarmac tens of metres long
+      const long = 0.90 + 0.14 * (0.5 + 0.5 * Math.sin(sM * 0.0125 + Math.sin(sM * 0.0031) * 2.4));
+      // tyre wear: two bands following the racing line, plus a lighter polished centre between them
+      const rl = t.racingLine ? t.racingLine[k] : 0;
+      const wear = 0.115 * Math.exp(-Math.pow((lat - rl - 0.85) / 0.55, 2))
+                 + 0.115 * Math.exp(-Math.pow((lat - rl + 0.85) / 0.55, 2));
+      const polish = 0.045 * Math.exp(-Math.pow((lat - rl) / 0.45, 2));
+      // and a slightly darker edge, where the surface is never swept
+      const edge = 0.10 * Math.pow(Math.min(1, Math.abs(lat) / Math.max(half, 1)), 8);
+      const c = Math.max(0.55, long + polish - wear - edge);
       return {
         x: t.px[k] + t.rx[k] * lat,
         y: t.py[k] + t.ry[k] * lat + crown,
         z: t.pz[k] + t.rz[k] * lat,
-        u: u, v: t.sArr[k] / 9,
+        u: u, v: sM / 9, c: [c, c, c],
       };
     });
     const mat = new THREE.MeshStandardMaterial({
@@ -721,7 +740,7 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       // the road is a bright grey slab with no weight to it. 0xd4d4d4 is 0.66 linear on top of the texture's
       // own value, which puts the tarmac near 89 luma instead of 107-112 - dark enough to read as asphalt
       // against the grass instead of as concrete.
-      color: 0xd4d4d4, map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap,
+      color: 0xd4d4d4, map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap, vertexColors: true,
       roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.08,
     });
     mat.map.wrapT = THREE.RepeatWrapping;
@@ -1018,7 +1037,10 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
 
   _viaduct() {
     const group = new THREE.Group();
-    const concrete = new THREE.MeshStandardMaterial({ color: 0x8a8781, roughness: 0.9 });
+    // Panel joints every 3 m along the deck, so the u coordinate is s/3 and v runs up the parapet.
+    const cTex = concreteTexture();
+    cTex.repeat.set(1, 1);
+    const concrete = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cTex, roughness: 0.9 });
     // parapets along the deck
     for (const side of [-1, 1]) {
       const positions = [], idx = [];
@@ -1026,6 +1048,7 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       for (let i = 0; i < this.count; i++) if (this.viaduct[i] > 0.02) pts.push(i);
       if (pts.length < 3) continue;
       const a = pts[0], b = pts[pts.length - 1];
+      const uvs = [];
       for (let i = a; i <= b; i++) {
         const k = i % this.count;
         const half = this.width[k] * 0.5 + 0.35;
@@ -1033,6 +1056,9 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
         const bx = this.px[k] + this.rx[k] * lat, bz = this.pz[k] + this.rz[k] * lat;
         const by = this.py[k] + this.ry[k] * lat;
         for (let q = 0; q < 2; q++) positions.push(bx, by + q * 1.05, bz);
+        // u advances one panel (3 m) per 3 m of deck; v is the height up the parapet
+        const uu = (this.sArr[k] || 0) / 3.0;
+        uvs.push(uu, 1, uu, 0);
       }
       for (let i = 0; i < b - a; i++) {
         const p = i * 2;
@@ -1040,6 +1066,7 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       geo.setIndex(idx);
       geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, concrete);

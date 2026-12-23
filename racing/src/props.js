@@ -2,7 +2,7 @@
 // roadside furniture and the waterfall under the viaduct.
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, noise2, mulberry32, TAU } from './util.js';
-import { textTexture, rockTexture } from './textures.js';
+import { textTexture, rockTexture, concreteTexture, checkerTexture } from './textures.js';
 
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
@@ -394,17 +394,36 @@ export class Props {
       const lat = side * (half + 2.8);
       const px = track.px[k] + track.rx[k] * lat, pz = track.pz[k] + track.rz[k] * lat;
       const py = track.py[k] + track.ry[k] * lat;
+      // The towers were 0.7 m boxes cut flat at 9.8 m, and at 60 m a dark banner between two dark
+      // lines reads as a shape floating in the sky with nothing holding it. A cap and a base on each
+      // tower, and a light frame around the banner, give the structure ends and edges.
       const tower = new THREE.Mesh(new THREE.BoxGeometry(0.7, 9.8, 0.7), steel);
       tower.position.set(px, py + 4.9, pz);
-      g.add(tower);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.22, 1.05), new THREE.MeshStandardMaterial({ color: 0x6e747a, roughness: 0.5, metalness: 0.3 }));
+      cap.position.set(px, py + 9.9, pz);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.5, 1.3), new THREE.MeshStandardMaterial({ color: 0x6e6b66, roughness: 0.95 }));
+      foot.position.set(px, py + 0.25, pz);
+      g.add(tower, cap, foot);
     }
-    const bannerFace = new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.5, emissive: 0x111111 });
+    const bannerFace = new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.5, emissive: 0x2a2f36, emissiveIntensity: 0.6 });
     const bannerUnder = new THREE.MeshStandardMaterial({ color: 0x9a9d9f, roughness: 0.85, metalness: 0.0 });
     const banner = new THREE.Mesh(new THREE.BoxGeometry(span, 1.7, 0.35),
       [steel, steel, steel, bannerUnder, bannerFace, bannerFace]);
     banner.position.set(track.px[k], track.py[k] + 8.4, track.pz[k]);
-    banner.rotation.y = Math.atan2(track.tx[k], track.tz[k]) + Math.PI / 2;
+    // The extra +PI/2 turned the banner 90 degrees: its 20.6 m span pointed down the road instead of
+    // across it, so at 60 m it projected as a small dark quad hanging in the sky between the two towers,
+    // which is exactly what it looked like. A box's local X is the span, and for a road heading
+    // (tx, tz) that is rotation.y = atan2(tx, tz) with no extra quarter turn.
+    banner.rotation.y = Math.atan2(track.tx[k], track.tz[k]);
     g.add(banner);
+    // a light frame around the banner so its silhouette has an edge instead of ending in sky
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.55, metalness: 0.25 });
+    for (const dy of [-0.92, 0.92]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(span + 0.3, 0.14, 0.5), frameMat);
+      rail.position.set(track.px[k], track.py[k] + 8.4 + dy, track.pz[k]);
+      rail.rotation.y = Math.atan2(track.tx[k], track.tz[k]);
+      g.add(rail);
+    }
 
     // grandstand on the outside of the straight
     const standX = track.px[k] + track.rx[k] * (half + 16);
@@ -434,9 +453,13 @@ export class Props {
     // Crowd. Cubes at 0.49 m spacing with 28% of the seats empty put one 0.62 m box every 1.7 m
     // along a 60 m stand, which from the road is a dashed line, not a crowd. A lathed figure with
     // shoulders and a head, seated shoulder to shoulder, reads as people at the same instance cost.
+    // At 40 m the old profile - a body that pinched straight into a neck - read as a pin or a bottle.
+    // Real spectators at that distance are a blob with a head on it, so the silhouette gets a shoulder
+    // line: the widest point sits at 0.68 of the height and drops hard into the neck.
     const personProf = [
-      [0.030, 0.00], [0.150, 0.03], [0.165, 0.16], [0.175, 0.34], [0.205, 0.50],
-      [0.190, 0.62], [0.135, 0.70], [0.105, 0.74], [0.112, 0.86], [0.100, 0.96],
+      [0.030, 0.00], [0.150, 0.03], [0.165, 0.16], [0.180, 0.34], [0.205, 0.50],
+      [0.230, 0.60], [0.262, 0.68], [0.255, 0.72],
+      [0.130, 0.77], [0.100, 0.82], [0.112, 0.89], [0.100, 0.97],
       [0.055, 1.03], [0.0, 1.05],
     ].map(([r, y]) => new THREE.Vector2(r, y));
     const crowdGeo = new THREE.LatheGeometry(personProf, 7);
@@ -446,12 +469,22 @@ export class Props {
     crowd.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CROWD_MAX * 3), 3);
     const rnd = mulberry32(7);
     let cq = 0;
+    // Empty seats come in clumps, not evenly: a uniform 14% gap still reads as a grid of identical
+    // figures because every row has the same rhythm. Two to six adjacent seats empty, then a run of
+    // occupied ones, plus a jitter along the row and a few people standing.
+    let runLeft = 0, occupied = true;
     for (let row = 0; row < 7; row++) {
+      runLeft = 0; occupied = true;
       for (let s = 0; s < 116 && cq < CROWD_MAX; s++) {
-        if (rnd() > 0.86) continue;
-        dummy.position.set(-29 + s * 0.52, 0.9 + row * 0.55 + 0.04, -row * 1.5 + (rnd() - 0.5) * 0.26);
-        dummy.rotation.set(0, rnd() * 0.5 - 0.25, 0);
-        dummy.scale.set(0.94 + rnd() * 0.16, 0.92 + rnd() * 0.22, 0.94 + rnd() * 0.16);
+        if (runLeft <= 0) { occupied = rnd() < 0.84; runLeft = 2 + Math.floor(rnd() * 5); }
+        runLeft--;
+        if (!occupied) continue;
+        const standing = rnd() < 0.06;
+        dummy.position.set(-29 + s * 0.52 + (rnd() - 0.5) * 0.14, 0.9 + row * 0.55 + 0.04,
+                           -row * 1.5 + (rnd() - 0.5) * 0.42);
+        dummy.rotation.set(0, rnd() * 0.9 - 0.45, 0);
+        const sy = standing ? 1.22 + rnd() * 0.12 : 0.90 + rnd() * 0.20;
+        dummy.scale.set(0.92 + rnd() * 0.20, sy, 0.92 + rnd() * 0.20);
         dummy.updateMatrix();
         crowd.setMatrixAt(cq, dummy.matrix);
         // random full-hue colours merged into a rainbow confetti slab at distance, which is
@@ -479,13 +512,27 @@ export class Props {
 
     // pit garages on the inside
     const pit = new THREE.Group();
+    // The garages were six flat 0x76726c boxes with no map, and from the grid they are the largest
+    // surface in the frame - a blank grey slab. Concrete panels every ~3 m, a darker plinth and a
+    // lighter fascia at the roofline give the mass edges the eye can read.
+    const gTex = concreteTexture();
+    gTex.repeat.set(2.7, 1.3);
+    const garageMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: gTex, roughness: 0.92 });
+    const plinthMat = new THREE.MeshStandardMaterial({ color: 0x6a6762, roughness: 0.95 });
+    const fasciaMat = new THREE.MeshStandardMaterial({ color: 0x9a968f, roughness: 0.88 });
     const pitWall = new THREE.Mesh(new THREE.BoxGeometry(58, 1.1, 0.6), new THREE.MeshStandardMaterial({ color: 0x8e8a83, roughness: 0.85 }));
     pitWall.position.set(0, 0.55, 0);
     pit.add(pitWall);
     for (let i = 0; i < 6; i++) {
-      const garage = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 9), new THREE.MeshStandardMaterial({ color: 0x76726c, roughness: 0.92 }));
+      const garage = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 9), garageMat);
       garage.position.set(-24 + i * 9.6, 2.1, -5.5);
       pit.add(garage);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(8.12, 0.55, 9.12), plinthMat);
+      plinth.position.set(-24 + i * 9.6, 0.275, -5.5);
+      pit.add(plinth);
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(8.12, 0.32, 9.12), fasciaMat);
+      fascia.position.set(-24 + i * 9.6, 4.05, -5.5);
+      pit.add(fascia);
       const door = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 3.2), new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.6 }));
       door.position.set(-24 + i * 9.6, 1.8, -0.95);
       pit.add(door);
@@ -502,7 +549,7 @@ export class Props {
     // flat blue triangle. Clearance is now enforced against the centreline, not assumed from the
     // stand's position, because the fan reaches further than the stand is wide.
     const tentColors = [0xd8442f, 0x1f6feb, 0xf0b429, 0x2fa36b];
-    const minTentClear = 19;
+    const minTentClear = 32;
     const clearOfLine = (x, z) => {
       let best = 1e9, bi = 0;
       for (let i = 0; i < track.count; i += 2) {
@@ -513,7 +560,13 @@ export class Props {
     };
     for (let i = 0; i < 7; i++) {
       const ang = -0.9 + i * 0.3;
-      const dist = 34 + (i % 3) * 12;
+      // The two nearest tents sat just behind the bank that screens the grandstand, so only their
+      // canopy tops broke the crest and read as flat blue and yellow polygons lying on the grass.
+      // Pushing the whole fan further out made a different tent the near one and did not help: the
+      // problem is clearance from the racing line, not the fan radius. Clearance goes from 19 m to 32 m,
+      // which puts every tent well past the stand at 16 m, so the stand roof screens them from the grid
+      // instead of the bank doing it by accident.
+      const dist = 40 + (i % 3) * 12;
       let tx = standX + Math.cos(ang) * dist * 0.6;
       let tz = standZ + Math.sin(ang) * dist;
       for (let pass = 0; pass < 3; pass++) {
@@ -525,7 +578,14 @@ export class Props {
         tx = track.px[c.i] + ux * minTentClear;
         tz = track.pz[c.i] + uz * minTentClear;
       }
-      const ty = this.track.sampledGround(tx, tz);
+      // The tent used to sit on the ground sampled at its centre alone, so on a slope one side sank and
+      // the other floated: from the grid that read as a coloured polygon lying on the grass. Take the
+      // highest ground under the 5.4 m footprint so every corner is at or above the surface.
+      let ty = this.track.sampledGround(tx, tz);
+      for (const [dx, dz] of [[-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7]]) {
+        ty = Math.max(ty, this.track.sampledGround(tx + dx, tz + dz));
+      }
+      ty -= 0.12;
       const tent = new THREE.Group();
       // A four-segment cone on a white box reads as untextured debug geometry at the spawn, which is
       // the first thing anyone sees. Nine segments makes it a marquee, the body goes dark so the
@@ -533,7 +593,9 @@ export class Props {
       const tc = tentColors[i % 4];
       const canopy = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.2, 9), new THREE.MeshStandardMaterial({ color: tc, roughness: 0.72 }));
       canopy.position.y = 3.1;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.2, 5.4), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.9 }));
+      // 0x3a3d42 body under a bright canopy made the tent read as a coloured polygon lying on the grass
+      // at 40 m - the canopy was visible and the volume under it was not. A mid tone carries the body.
+      const body = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.2, 5.4), new THREE.MeshStandardMaterial({ color: 0x6b6f75, roughness: 0.9 }));
       body.position.y = 1.1;
       const band = new THREE.Mesh(new THREE.BoxGeometry(5.62, 0.42, 5.62), new THREE.MeshStandardMaterial({ color: tc, roughness: 0.8 }));
       band.position.y = 2.0;
@@ -555,14 +617,30 @@ export class Props {
       const x = track.px[kk] + track.rx[kk] * lat, z = track.pz[kk] + track.rz[kk] * lat;
       const y = track.sampledGround(x, z);
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 5), steel);
+      // 0.06 m radius is 12 cm across, which at 60 m is less than a pixel: the pole disappeared and the
+      // flag read as a dark quad hanging in the sky with nothing holding it. Thicker, and capped with a
+      // finial so the top is not a flat cut. The flag keeps a little emissive so its shaded face is not
+      // a black rectangle against a bright sky.
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 6, 6), steel);
       pole.position.set(x, y + 3, z);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 6), steel);
+      cap.position.set(x, y + 6.05, z);
+      // A plain coloured rectangle 1.6 m wide at 18 m is a blank board on a pole, and that is how it
+      // read from the grid. The first attempt put the event wordmark on it, which came out mirrored and
+      // cropped: the plane is double sided and waves, so half the flags show their back face. A chequer
+      // has no front and no back, so it reads at any angle, and a coloured border keeps the brand tone.
+      const flagCol = i % 3 === 0 ? 0xd8442f : i % 3 === 1 ? 0xf0b429 : 0xf2efe6;
+      const flagMap = checkerTexture(5);
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0, 6, 1),
-        new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0xd8442f : i % 3 === 1 ? 0xf0b429 : 0xf2efe6, side: THREE.DoubleSide, roughness: 0.8 }));
-      flag.position.set(x, y + 5.4, z);
-      flag.rotation.y = Math.atan2(track.tx[kk], track.tz[kk]);
+        new THREE.MeshStandardMaterial({ map: flagMap, color: flagCol, emissive: 0xffffff,
+          emissiveMap: flagMap, emissiveIntensity: 0.16, side: THREE.DoubleSide, roughness: 0.8 }));
+      const flagYaw = Math.atan2(track.tx[kk], track.tz[kk]);
+      // The flag was centred on its own pole, so the pole ran up through the middle of the chequer.
+      // Offset by half the width along the flag's own right vector and it flies from the edge.
+      flag.position.set(x + 0.8 * Math.cos(flagYaw), y + 5.35, z - 0.8 * Math.sin(flagYaw));
+      flag.rotation.y = flagYaw;
       this.animated.push({ obj: flag, kind: 'flag', base: flag.rotation.y, seed: i });
-      g.add(pole, flag);
+      g.add(pole, cap, flag);
     }
     this.group.add(g);
   }

@@ -152,6 +152,45 @@ export function asphaltTextures() {
   return { map: tex, normalMap: nmap, roughnessMap: rough };
 }
 
+// Concrete for the viaduct parapets and piers. They were a single flat 0x8a8781 with no map at all,
+// which made the parapet the largest untextured surface in the frame. Panel joints every 3 m (the u
+// repeat is set by the caller to match), blotchy tone, and staining running down from the top edge and
+// pooling at the base.
+export function concreteTexture() {
+  const S = 256;
+  const c = makeCanvas(S, S), ctx = c.getContext('2d');
+  const blot = fbmCanvas(S, S, 4, 17);
+  const fine = fbmCanvas(S, S, 6, 53);
+  const img = ctx.createImageData(S, S);
+  const rnd = mulberry32(29);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const i = y * S + x, u = x / S, v = y / S;
+      let g = 128 + (blot[i] - 0.5) * 40 + (fine[i] - 0.5) * 14;
+      // staining: darker at the base, streaks running down the panel
+      const streak = Math.exp(-Math.pow((u - 0.32) / 0.06, 2)) + Math.exp(-Math.pow((u - 0.71) / 0.05, 2));
+      g -= streak * 10 * (0.4 + 0.6 * v);
+      g -= Math.pow(Math.max(0, v - 0.55) / 0.45, 2) * 22;
+      g -= Math.pow(Math.max(0, 0.10 - v) / 0.10, 2) * 16;
+      // panel joints: one vertical at u 0 and one horizontal at v 0
+      const joint = Math.exp(-Math.pow(Math.min(u, 1 - u) / 0.008, 2)) + Math.exp(-Math.pow(Math.min(v, 1 - v) / 0.010, 2));
+      g -= joint * 34;
+      if (rnd() < 0.012) g += 12;
+      const p = i * 4;
+      img.data[p] = clamp(g * 1.00, 0, 255);
+      img.data[p + 1] = clamp(g * 0.995, 0, 255);
+      img.data[p + 2] = clamp(g * 0.975, 0, 255);
+      img.data[p + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export function gravelTexture() {
   const W = 256, H = 256;
   const c = makeCanvas(W, H), ctx = c.getContext('2d');

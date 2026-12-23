@@ -1224,8 +1224,16 @@ export class CarPhysics {
     // push with mu at 0.34 - so once the car stopped off the road it could not move again, and a lap
     // turned into thirty seconds of crawling at walking pace. It still punishes running wide, but the
     // car can drive out of it.
+    // The off-road resistance term is NOT capped at mu*N, and a cap was tried and reverted on 23 Dec: with
+    // it the wall rate went 4.8 -> 9.9%, because a car that runs wide keeps its speed, carries it to the
+    // barrier and hits it instead of stopping in the grass. The 20-43 kN term is a real violation of the
+    // friction circle and it is still here, deliberately, with the measurement in BUILD_LOG.
     const fxTotal = fxF + fxR - Math.sign(this.vLong) * (dragF + rollF + (surf.onRoad ? 0 : (surf.onGravel ? 2400 : 1400) * Math.min(1, absLong / 10) + 12 * v2));
     const fyTotal = FyF * Math.cos(this.steer) + FyR;
+    // INSTRUMENT ONLY - no behaviour. The forces actually applied this step, so a harness can check
+    // them against mu times the normal load instead of trusting the algebra. dbgF.wall is set by the
+    // barrier block below; dbgF.res by the off-track recovery. Nothing in the physics reads these.
+    this.dbgF = { fy: fyTotal, fx: fxTotal, gripTot: gripF + gripR, muMul, wall: 0, res: 0 };
     let Mz = this.a * FyF * Math.cos(this.steer) - this.b * FyR;
     // yaw damping + self-aligning help at the limit
     Mz -= this.yawRate * 900;
@@ -1305,6 +1313,7 @@ export class CarPhysics {
     const limit = half + 1.95;
     const lat = surf.lateral;
     if (Math.abs(lat) > limit && Math.abs(lat) < 60) {
+      if (this.dbgF) this.dbgF.wall = 1;
       // push along the TRACK normal, not the car's right vector. The barrier belongs to the
       // circuit; when the car had spun the push went along the car's axes instead of across the
       // track, which shoved it down the circuit and grew |lat| by metres per frame instead of
@@ -1406,6 +1415,7 @@ export class CarPhysics {
         this.pos.y = this.y;
         this.offTrackTime = 0;
         this.respawned = true;
+        if (this.dbgF) this.dbgF.res = 1;
       }
     } else {
       this.offTrackTime = 0;

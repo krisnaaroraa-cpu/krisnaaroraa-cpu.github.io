@@ -471,6 +471,7 @@ class Game {
     r.lastLap = t;
     r.lapStart = r.time;
     const isBest = !r.bestLap || t < r.bestLap;
+    r.sectorTimes[2] = t;      // the third sector is the run to the line
     if (isBest) {
       r.bestLap = t;
       this.records.bestLap = t;
@@ -755,10 +756,13 @@ class Game {
     // sectors
     const prog = (r.totalDist % lapDist) / lapDist;
     const sector = Math.floor(prog * 3);
-    if (sector !== r.lastSector) {
-      r.sectorTimes[sector === 0 ? 2 : sector - 1] = r.time - r.lapStart;
+    // Sector 0 is the lap boundary, and this used to write index 2 with `time - lapStart` right after
+    // _lapComplete had reset lapStart, so the third sector was always 0.000 on the HUD. Index 2 is
+    // written by _lapComplete with the real lap time instead; crossing into sector 0 writes nothing.
+    if (sector !== r.lastSector && sector !== 0) {
+      r.sectorTimes[sector - 1] = r.time - r.lapStart;
       r.lastSector = sector;
-    }
+    } else if (sector === 0) r.lastSector = 0;
 
     // drift total
     r.driftTotal = Math.max(r.driftTotal, p.driftScore);
@@ -783,7 +787,20 @@ class Game {
     if (!this.ai) return;
     const standings = [{ dist: (this.race ? (this.race.startOffset || 0) + this.race.totalDist : 0), player: true }]
       .concat(this.ai.map((a) => ({ dist: (a.startOffset || 0) + a.totalDist, ai: a })));
-    standings.sort((x, y) => y.dist - x.dist);
+    // The sort flipped 3rd and 4th nine times in four tenths of a second when two cars were
+    // centimetres apart on total distance, which reads as a broken display. Quantising the distance
+    // does not fix it - it just moves the boundary somewhere else, and a first attempt at that made
+    // 130 flips in 25 s. Real hysteresis does: inside a 0.5 m deadband the previous order stands, so
+    // a car has to be genuinely past to take the place.
+    const key = (e) => (e.player ? 'P' : (e.ai && e.ai.name) || '?');
+    const prev = this._prevRank || new Map();
+    standings.forEach((e, i) => { e._prev = prev.has(key(e)) ? prev.get(key(e)) : i; });
+    standings.sort((x, y) => {
+      const d = y.dist - x.dist;
+      if (Math.abs(d) > 0.5) return d;
+      return x._prev - y._prev;
+    });
+    this._prevRank = new Map(standings.map((e, i) => [key(e), i]));
     this.race.position = standings.findIndex((s) => s.player) + 1;
     this.race.field = standings.length;
     // AI laps and finish

@@ -86,10 +86,27 @@ export class AIDriver {
     const Ld = Math.max(7, Math.hypot(localX, localZ));
     const delta = Math.atan2(2 * p.L * Math.sin(alpha), Ld) - p.yawRate * 0.07;
     const maxSteer = lerp(0.52, 0.095, smoothstep(0, 50, speed));
-    const steer = clamp(delta / maxSteer, -1, 1);
+    // Lateral feedback. Pure pursuit computes an angle to a point on the line and steers to that angle;
+    // when the car is displaced but already pointed at the aim point the angle is near zero, so it
+    // converges to a line PARALLEL to the one it wants and holds the offset until a wall stops it. The
+    // wall log shows exactly that: 42 of 42 arrivals already wide with a median command of 0.16 of lock.
+    // This term steers toward the offset it wants in proportion to the error, scaled by speed so it is
+    // a nudge at 160 km/h and a real input at 60. The sign was measured, not assumed: applied the other
+    // way the car drifted from 2.4 m to 9.4 m off the line in nine seconds.
+    const wantLat = t.racingLine[surf.index] + this.line * 1.3;
+    const latErr = wantLat - surf.lateral;
+    const latSteer = clamp(-latErr * 0.9 / Math.max(12, speed), -0.22, 0.22);
+    const steer = clamp(delta / maxSteer + latSteer, -1, 1);
 
     // ---- speed: brake for the tightest corner in the window ahead
-    const brakeA = 8.0 * this.skill;
+    // Braking budget from the friction circle, not a flat number. The pass used to allow 8.0 m/s2 of
+    // braking at every node and then ask the same tyres for the corner: measured, the car arrived at the
+    // last corner at 177 km/h where 123 is the limit, because it spent the grip on the brake and had none
+    // left to turn with. The tyres have A_MAX of total grip; a corner that takes aLat of it leaves
+    // sqrt(A_MAX^2 - aLat^2) for the brake, so the entry speed is set by the budget rather than by a
+    // constant. The floor of 3.0 keeps a corner that is already at the limit from forbidding braking
+    // entirely, which would pin the whole horizon to the corner speed.
+    const A_MAX = 11.4;
     let target = 84;
     const horizon = Math.round((22 + speed * 1.7) / t.spacing);
     for (let i = 2; i < horizon; i++) {
@@ -99,13 +116,22 @@ export class AIDriver {
       const mu = lerp(1.34, 1.08, smoothstep(1 / 130, 1 / 45, k)) * this.skill * gripScale;
       const vc = k > 1e-6 ? Math.sqrt(mu * 9.81 / k) : 84;
       const d = i * t.spacing;
-      target = Math.min(target, Math.sqrt(vc * vc + 2 * brakeA * d));
+      const aLatHere = Math.min(A_MAX, vc * vc * k);
+      const aBrake = Math.max(3.0, Math.sqrt(Math.max(0, A_MAX * A_MAX - aLatHere * aLatHere))) * this.skill;
+      target = Math.min(target, Math.sqrt(vc * vc + 2 * aBrake * d));
     }
     target *= this.pace;
     if (blocked) target *= 0.86;
 
     const throttle = speed < target ? clamp((target - speed) / 4 + 0.3, 0, 1) : 0;
     const brake = speed > target * 1.02 ? clamp((speed - target) / 4, 0, 1) : 0;
+    // Diagnostic, read by tools/aiprobe.mjs: what the speed law asked for and what the car did.
+    this.debug = { target: +target.toFixed(1), speed: +speed.toFixed(1), blocked, lateral: +surf.lateral.toFixed(2),
+                   half: +surf.half.toFixed(1), throttle: +throttle.toFixed(2), brake: +brake.toFixed(2),
+                   idx: surf.index, prog: +(surf.index / t.count).toFixed(3), steer: +steer.toFixed(2),
+                   rev: (this.reverseT || 0) > 0 ? 1 : 0, rec: this.recoveries || 0,
+                   aim: aheadIdx, aimOff: +offset.toFixed(2), curvAhead: +kAhead.toFixed(5),
+                   wantLat: +(t.racingLine[surf.index] + this.line * 1.3).toFixed(2) };
 
     // ---- badly off the road: drive back, do not stop
     // This rule used to be throttle 0.25 with brake 0.4. Off the road at low speed the brake beat the
@@ -119,7 +145,14 @@ export class AIDriver {
       // which is under the 4 m the progress watchdog expects, so the car was teleported while it
       // was actually crawling out. A driver floors it.
       if (speed < 6) return { throttle: 1.0, brake: 0, steer: back, handbrake: 0 };
-      return { throttle: 0.15, brake: clamp((speed - 10) / 12, 0, 0.35), steer: back, handbrake: 0 };
+      // 0.15 throttle with a brake, applied the moment the car is 1.5 m over the edge, killed its
+      // momentum at exactly the moment it needed momentum to get back: the off-road log shows cars
+      // arriving at 50 m/s and reaching 0.1 m/s, then taking 20 s to rejoin or waiting for the
+      // teleport. A car 1.9 m past the edge should lose a second, not stop. Keep it rolling and aim
+      // it back; only brake when it is properly in the grass, where carrying speed is worse.
+      const offBy = Math.abs(surf.lateral) - surf.half;
+      if (offBy > 4) return { throttle: 0.25, brake: clamp((speed - 12) / 14, 0, 0.5), steer: back, handbrake: 0 };
+      return { throttle: 0.6, brake: 0, steer: back, handbrake: 0 };
     }
     return { throttle, brake, steer, handbrake: 0 };
   }
@@ -132,19 +165,26 @@ export class AIDriver {
     // progress watchdog teleported it. A driver reverses. Do that before the watchdog fires.
     const pStep = this.car.physics;
     const spNow = Math.hypot(pStep.vLong, pStep.vLat);
-    if (spNow < 1.0 && inp.throttle > 0.3) this.stuckT = (this.stuckT || 0) + dt;
-    else this.stuckT = 0;
+    const sNow = this.track.surface(pStep.pos.x, pStep.pos.z);
+    // ---- un-stick, as behaviour rather than as a timer
+    // The old rule fired only below 1 m/s, flipped the steering sign while reversing - which swings the
+    // nose INTO the wall the car is trying to leave - and reversed for a fixed 1.1 s before driving
+    // straight back into the same wall. What a driver does, and what a player expects to see, is:
+    // reverse about a second with the wheel turned away from the wall, then drive out and rejoin.
+    // The wall itself is the reference now, not the previous steering command.
+    const wallSide = Math.abs(sNow.lateral) > sNow.half + 1.85 ? Math.sign(sNow.lateral) : 0;
     this.reverseCool = Math.max(0, (this.reverseCool || 0) - dt);
-    if (this.reverseT > 0) {
-      this.reverseT -= dt;
-      inp = { throttle: -0.75, brake: 0, steer: -Math.sign(inp.steer || 1), handbrake: 0 };
-    } else if (this.stuckT > 1.1 && this.reverseCool <= 0) {
-      // only when it has actually stopped, and not again for three seconds: reversing on any slow
-      // moment made the car ping-pong on the verge instead of driving out of it
-      this.stuckT = 0;
-      this.reverseT = 1.1;
-      this.reverseCool = 3.0;
-      inp = { throttle: -0.75, brake: 0, steer: -Math.sign(inp.steer || 1), handbrake: 0 };
+    if (this.unstickT > 0) {
+      this.unstickT -= dt;
+      if (this.unstickT <= 0) this.driveOutT = 0.7;
+      inp = { throttle: -0.70, brake: 0, steer: clamp(wallSide * 0.85, -1, 1), handbrake: 0 };
+    } else if (this.driveOutT > 0) {
+      this.driveOutT -= dt;
+      inp = { throttle: 0.80, brake: 0, steer: clamp(-wallSide * 0.85, -1, 1), handbrake: 0 };
+    } else if (wallSide !== 0 && spNow < 3.0 && this.reverseCool <= 0) {
+      this.unstickT = 1.0;
+      this.reverseCool = 2.5;
+      inp = { throttle: -0.70, brake: 0, steer: clamp(wallSide * 0.85, -1, 1), handbrake: 0 };
     }
     // unstick: judge by progress, not by throttle
     this.progT = (this.progT || 0) + dt;
@@ -185,6 +225,8 @@ export class AIDriver {
       this.recoveries = (this.recoveries || 0) + 1;
     }
     this.car.physics.wetness = 0;
+    // what was actually applied after every override, for the off-road instrument
+    this.applied = { throttle: +inp.throttle.toFixed(2), brake: +inp.brake.toFixed(2), steer: +inp.steer.toFixed(2) };
     this.car.physics.step(dt, inp);
     this.car.sync(dt);
 
@@ -196,9 +238,17 @@ export class AIDriver {
     this.totalDist += d * this.track.spacing;
     this.lastIdx = surf.index;
     // last resort: put it back on the road
-    if (Math.abs(surf.lateral) > surf.half + 6 || this.pinned > 2.5) {
+    // This branch could never fire. The wall clamp in car.js holds |lateral| at exactly half + 1.95, so
+    // `> half + 6` is unreachable while the clamp works (measured: no car ever got more than 5 cm past
+    // it in 90 s of racing), and `this.pinned > 2.5` could not be true because pinned is only
+    // incremented inside this branch. A car pinned against the barrier therefore sat there until the
+    // 2.5 s progress watchdog moved it. The test is now the state that actually happens: at the wall,
+    // and not moving.
+    const atWall = Math.abs(surf.lateral) > surf.half + 1.90;
+    const wallSpeed = Math.hypot(this.car.physics.vLong, this.car.physics.vLat);
+    if (atWall && wallSpeed < 3.0) {
       this.pinned = (this.pinned || 0) + dt;
-      if (this.pinned > 2.5) {
+      if (this.pinned > 2.0) {
         const k = surf.index;
         this.car.physics.pos.set(this.track.px[k], 0, this.track.pz[k]);
         this.car.physics.pos.y = this.track.py[k] + 0.34;
