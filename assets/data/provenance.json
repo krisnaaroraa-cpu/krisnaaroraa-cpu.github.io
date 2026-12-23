@@ -129,15 +129,6 @@
       "media_note": "Code-drawn 2D. Stone height field from seeded fractal noise, type mask drawn with PIL from the Archivo Black TTF, per-frame compositing (rake shading the height gradient, carve revealed by thresholding a diagonal field, gold sweep, dust, vignette). Audio synthesised in code: filtered noise bursts, sine/triangle/harmonic tones, hand-written envelopes. The only third-party asset is the Archivo Black typeface (Google Fonts, SIL OFL); no models, no sound samples, no stock.",
       "honesty_basis": "Every clause is traceable to the scripts: the numpy/PIL frame loop and seeded noise fields in build.py, the PIL type mask from ArchivoBlack-Regular.ttf, the numpy-synthesised score in score.py, and the ffmpeg/libx264 mux. The typeface is the one third-party asset and is named in the line.",
       "pending": "Lands 24 Dec. The id must match the works.js entry exactly; if it does not, the claim check refuses the piece."
-    },
-    "world-meridian": {
-      "tools": [
-        "JavaScript",
-        "three.js"
-      ],
-      "tools_basis": "Written here: the world is a three.js scene with its own HUD, shipped as ES modules with vendor/three.module.js.",
-      "media_basis": "authored by the owner",
-      "media_note": "Card poster is a frame captured from the running world at 1280x720, uncropped. The world itself is geometry and code: no photographs, no stock media, and every business name on a sign is invented."
     }
   },
   "unlogged_pieces": {

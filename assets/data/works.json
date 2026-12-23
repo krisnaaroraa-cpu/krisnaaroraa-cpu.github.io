@@ -1,7 +1,7 @@
 {
   "site": "/",
-  "generated": "2026-12-23",
-  "count": 13,
+  "generated": "2026-12-22",
+  "count": 12,
   "pieces": [
     {
       "id": "the-room-remembers",
@@ -279,29 +279,6 @@
         "HTML",
         "CSS",
         "JavaScript"
-      ]
-    },
-    {
-      "id": "world-meridian",
-      "title": "MERIDIAN",
-      "category": "3d",
-      "kind": "site",
-      "type": "site",
-      "added": "2026-12-23",
-      "url": "/world/",
-      "media": null,
-      "poster": "/assets/media/world.jpg",
-      "ratio": "16:9",
-      "href": "/world/",
-      "anchor": "/index.html#piece-world-meridian",
-      "openUrl": "/world/",
-      "meta": "Open world · a city, a car, and somewhere to be · keyboard and mouse",
-      "blurb": "A city you can drive: one grid of streets, a car, jobs to run and a circuit to lap. Walk to the marker, take the job, drive it, get paid.",
-      "note": "Built in code with three.js: the city, the car and the people are geometry and materials, not photographs or stock, and every shop sign is an invented business. Runs in the browser on keyboard and mouse, nothing to download, and no score is kept.",
-      "honesty": "Built in code with three.js: no photographs, no stock, invented businesses on every sign.",
-      "tools": [
-        "JavaScript",
-        "three.js"
       ]
     }
   ]
