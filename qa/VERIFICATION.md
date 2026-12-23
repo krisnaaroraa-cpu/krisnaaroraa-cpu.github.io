@@ -31,7 +31,8 @@ profile before concluding anything.
 
 **Example 1 - my own page fetcher, 23 Dec 08:48.** Fetching the github.io root returned a
 page titled "Personal YouTube Uploader" with a very short body. `curl` returned the real
-portfolio, 17,386 bytes, title "Raaghav Arora — Video Editor & 3D Artist". The fetcher was
+portfolio: status 200, `cache-control: max-age=600`, `x-proxy-cache: MISS`, and a body whose
+sha256 matched the `index.html` in the tree at that commit. The fetcher was
 serving a stale crawl entry from when the repo root really did hold the uploader tool. The
 site was never wrong.
 
@@ -43,6 +44,12 @@ the same stale crawl entry as Example 1, truncated to 784 bytes.
 
 **The signature:** a short body (a few hundred bytes to ~1 KB), the uploader title, and a
 sha256 that matches nothing in the tree. Two independent tools produced it in one day.
+
+**Never quote a size or a title as evidence.** A published page changes the moment anyone
+edits it, so a reference document that cites a byte count or a page title is wrong the next time
+the page changes, and a reader who checks it concludes the note is stale. Quote the body sha256
+and the response headers, and say which commit the hash belongs to. Sizes and titles belong only
+on the wrong side of the comparison, where they describe the false reading rather than the truth.
 
 ## Cache behaviour to expect
 
