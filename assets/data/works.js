@@ -151,6 +151,18 @@ window.WORKS = {
       meta: "Demo website · JEE and NEET coaching · Kanpur",
       blurb: "A coaching institute site that sells the test series rather than a topper: batch sizes, the week hour by hour, how the Sunday paper is set and marked, and a diagnostic-test booking flow.",
       note: "Demo site, not client work. Shikshavira is an invented brand; the forms are mock-ups and do not send or book anything."
+    },
+    {
+      id: "world-meridian", title: "MERIDIAN", category: "3d", kind: "site",
+      type: "site",
+      url: "/world/",
+      added: "2026-12-23",
+      href: "world/", poster: "assets/media/world.jpg", ratio: "16:9",
+      tools: ["JavaScript", "three.js"],
+      meta: "Open world · a city, a car, and somewhere to be · keyboard and mouse",
+      blurb: "A city you can drive: one grid of streets, a car, jobs to run and a circuit to lap. Walk to the marker, take the job, drive it, get paid.",
+      note: "Built in code with three.js: the city, the car and the people are geometry and materials, not photographs or stock, and every shop sign is an invented business. Runs in the browser on keyboard and mouse, nothing to download, and no score is kept.",
+      honesty: "Built in code with three.js: no photographs, no stock, invented businesses on every sign."
     }
   ]
 };

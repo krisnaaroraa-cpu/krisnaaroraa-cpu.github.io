@@ -1,188 +1,197 @@
 {
- "_what": "Where every claim on the site comes from. The claim checker (qa/check-claims.mjs) refuses a deploy when a piece has no record here, when the tools list disagrees with the record, or when a stock/licensed claim has no media basis. Facts marked measured are re-derived from the files at check time, never trusted from this file.",
- "pieces": {
-  "the-room-remembers": {
-   "tools": [
-    "Blender"
-   ],
-   "tools_basis": "The project and the exported render were supplied by the author (Drive, 22 Dec 2026); the short was exported from that project.",
-   "media_basis": "authored by the owner",
-   "media_note": "Single 1920x1080 video stream, no audio. Shipped ungraded on the owner's instruction (Main, 22 Dec 2026).",
-   "honesty_basis": "The line describes the file that was shipped: one continuous 35.000 s clip, no audio, exported from the supplied Blender project and published exactly as delivered. No grade was applied here. 'One take' comes from the author's own description of the render and matches the file's single continuous shot."
+  "_what": "Where every claim on the site comes from. The claim checker (qa/check-claims.mjs) refuses a deploy when a piece has no record here, when the tools list disagrees with the record, or when a stock/licensed claim has no media basis. Facts marked measured are re-derived from the files at check time, never trusted from this file.",
+  "pieces": {
+    "the-room-remembers": {
+      "tools": [
+        "Blender"
+      ],
+      "tools_basis": "The project and the exported render were supplied by the author (Drive, 22 Dec 2026); the short was exported from that project.",
+      "media_basis": "authored by the owner",
+      "media_note": "Single 1920x1080 video stream, no audio. Shipped ungraded on the owner's instruction (Main, 22 Dec 2026).",
+      "honesty_basis": "The line describes the file that was shipped: one continuous 35.000 s clip, no audio, exported from the supplied Blender project and published exactly as delivered. No grade was applied here. 'One take' comes from the author's own description of the render and matches the file's single continuous shot."
+    },
+    "fold-thirty": {
+      "tools": [],
+      "tools_basis": "No tool is printed on the card, so no tool claim is made. The honesty line says only that it was modelled and rendered in 3D, which the file supports.",
+      "media_basis": "authored by the owner",
+      "media_note": "1080x1350, 30.000 s, with audio.",
+      "honesty_basis": "The line is limited to what the file shows and the note records: a 3D render made for this portfolio, not client work. The note in works.js says modelled and rendered in 3D; the card prints no tool because none was recorded."
+    },
+    "spill-thirty": {
+      "tools": [
+        "Python",
+        "FFmpeg"
+      ],
+      "tools_basis": "Frames drawn in Python (Pillow), encoded with ffmpeg, sound synthesised in Python - stated by the owner and matching the build scripts used here.",
+      "media_basis": "authored by the owner",
+      "media_note": "1080x1350, 30.000 s, with audio. No stock footage, no third-party music.",
+      "honesty_basis": "Frames were drawn in code and encoded with ffmpeg, and the sound was synthesised, per the owner's account of the toolchain and the build scripts used for the piece. The file carries audio, so 'every sound synthesised' is a claim about origin, not about presence."
+    },
+    "weight-thirty": {
+      "tools": [
+        "Python",
+        "FFmpeg"
+      ],
+      "tools_basis": "Same toolchain as SPILL: Python frames, ffmpeg encode, synthesised sound - stated by the owner.",
+      "media_basis": "authored by the owner",
+      "media_note": "1080x1350, 30.000 s, with audio. No stock footage, no third-party music.",
+      "honesty_basis": "Same toolchain as SPILL: Python-drawn frames, ffmpeg encode, synthesised sound, per the owner's account. The file carries audio."
+    },
+    "digital-arrest": {
+      "tools": [
+        "Python",
+        "FFmpeg"
+      ],
+      "tools_basis": "Recorded in works.js when the piece was published; the file is a code-rendered motion piece and the source build used Python and ffmpeg.",
+      "media_basis": "authored by the owner",
+      "media_note": "1080x1920, 70.000 s, with audio. Needs an honesty line before the next publish (checker refuses without one).",
+      "honesty_basis": "The honesty line is built from this piece's own note in works.js: it records the piece as an I4C Cyber Suraksha competition entry, every frame code-generated and every sound synthesised, with tools Python and FFmpeg. Nothing in the line goes beyond that note."
+    },
+    "room-build": {
+      "tools": [
+        "Blender"
+      ],
+      "tools_basis": "The still comes from the same Blender project as the room short.",
+      "media_basis": "authored by the owner",
+      "media_note": "Still image. Needs an honesty line before the next publish (checker refuses without one).",
+      "honesty_basis": "The honesty line is built from this piece's note in works.js: the still is the finished Blender scene, modelled, textured and lit in Blender, captured from the working view. The line claims only the modelling and lighting."
+    },
+    "web-lohavira": {
+      "tools": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
+      "media_basis": "authored by the owner",
+      "media_note": "Invented brand. Photographs are the owner's own supplied imagery; no stock is claimed on the page."
+    },
+    "web-bhunno": {
+      "tools": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
+      "media_basis": "stock, labelled as stock",
+      "media_note": "Invented brand. The gallery paragraph states the photographs are stock and that they are not pictures of this restaurant."
+    },
+    "web-aalind": {
+      "tools": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
+      "media_basis": "authored by the owner",
+      "media_note": "Invented brand. The demo note says every photograph credit is illustrative."
+    },
+    "web-chhaon": {
+      "tools": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
+      "media_basis": "authored by the owner",
+      "media_note": "Invented brand. The before/after image is one photograph graded twice, and the page says so."
+    },
+    "web-shwetdant": {
+      "tools": [
+        "HTML",
+        "CSS",
+        "Python",
+        "Pillow"
+      ],
+      "tools_basis": "Written here; the stills were prepared with Pillow.",
+      "media_basis": "stock, labelled as stock",
+      "media_note": "Invented brand. Every photograph carries a STOCK PHOTOGRAPH label (6 images, 6 labels)."
+    },
+    "web-shikshavira": {
+      "tools": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
+      "media_basis": "stock, labelled as stock",
+      "media_note": "Invented brand. The page states its photographs are stock, used to stand in for the real rooms."
+    },
+    "slate-thirty": {
+      "tools": [
+        "Python",
+        "NumPy",
+        "Pillow",
+        "FFmpeg"
+      ],
+      "tools_basis": "Read from the build scripts, not from a description: build.py imports numpy and PIL, draws every frame as an array and pipes raw rgb24 into ffmpeg libx264; score.py synthesises the audio with numpy and writes a WAV. No engine, no GPU, no Blender.",
+      "media_basis": "authored by the owner",
+      "media_note": "Code-drawn 2D. Stone height field from seeded fractal noise, type mask drawn with PIL from the Archivo Black TTF, per-frame compositing (rake shading the height gradient, carve revealed by thresholding a diagonal field, gold sweep, dust, vignette). Audio synthesised in code: filtered noise bursts, sine/triangle/harmonic tones, hand-written envelopes. The only third-party asset is the Archivo Black typeface (Google Fonts, SIL OFL); no models, no sound samples, no stock.",
+      "honesty_basis": "Every clause is traceable to the scripts: the numpy/PIL frame loop and seeded noise fields in build.py, the PIL type mask from ArchivoBlack-Regular.ttf, the numpy-synthesised score in score.py, and the ffmpeg/libx264 mux. The typeface is the one third-party asset and is named in the line.",
+      "pending": "Lands 24 Dec. The id must match the works.js entry exactly; if it does not, the claim check refuses the piece."
+    },
+    "world-meridian": {
+      "tools": [
+        "JavaScript",
+        "three.js"
+      ],
+      "tools_basis": "Written here: the world is a three.js scene with its own HUD, shipped as ES modules with vendor/three.module.js.",
+      "media_basis": "authored by the owner",
+      "media_note": "Card poster is a frame captured from the running world at 1280x720, uncropped. The world itself is geometry and code: no photographs, no stock media, and every business name on a sign is invented."
+    }
   },
-  "fold-thirty": {
-   "tools": [],
-   "tools_basis": "No tool is printed on the card, so no tool claim is made. The honesty line says only that it was modelled and rendered in 3D, which the file supports.",
-   "media_basis": "authored by the owner",
-   "media_note": "1080x1350, 30.000 s, with audio.",
-   "honesty_basis": "The line is limited to what the file shows and the note records: a 3D render made for this portfolio, not client work. The note in works.js says modelled and rendered in 3D; the card prints no tool because none was recorded."
+  "unlogged_pieces": {
+    "_what": "Pieces that appear in the lightbox but deliberately not in a day file. A piece that is in no day file and not listed here is an oversight, and the checker refuses it.",
+    "the-room-remembers": "Showreel piece: it belongs to the works grid, not the day log (Main, 22 Dec 2026).",
+    "room-build": "Predates the day log: added 18 Dec, the log starts 21 Dec. A still from the same Blender project as the room short."
   },
-  "spill-thirty": {
-   "tools": [
-    "Python",
-    "FFmpeg"
-   ],
-   "tools_basis": "Frames drawn in Python (Pillow), encoded with ffmpeg, sound synthesised in Python - stated by the owner and matching the build scripts used here.",
-   "media_basis": "authored by the owner",
-   "media_note": "1080x1350, 30.000 s, with audio. No stock footage, no third-party music.",
-   "honesty_basis": "Frames were drawn in code and encoded with ffmpeg, and the sound was synthesised, per the owner's account of the toolchain and the build scripts used for the piece. The file carries audio, so 'every sound synthesised' is a claim about origin, not about presence."
+  "fiction": {
+    "_what": "Brand copy for invented businesses. Fiction is allowed; it must be marked here so the checker can tell it from a measurement. Entries are exact strings that may appear on the named page.",
+    "web-bhunno": [
+      "Prices, dish prices in rupees, seat counts, opening hours, the address and the phone number",
+      "Response promises: booked the same evening until five, walk-ins keep four tables back"
+    ],
+    "web-lohavira": [
+      "Membership prices, savings figures, class sizes, coach certifications, member counts and years coaching",
+      "Response promises: trial week free, cancel with two weeks' notice"
+    ],
+    "web-aalind": [
+      "Design and turnkey fees per square foot, project counts, people counts, years since 2016",
+      "Response promises: a reply within two working days, first visit free"
+    ],
+    "web-chhaon": [
+      "Package prices in rupees, cars through the bay, years since 2018, warranty years",
+      "Response promises: a reply within a working day, nothing charged to book"
+    ],
+    "web-shwetdant": [
+      "Treatment prices, appointment length, days a week, invented address",
+      "Response promises: booked by name, one x-ray read in the chair"
+    ],
+    "web-shikshavira": [
+      "Fees, batch sizes, teaching weeks, test results and their denominators, faculty names",
+      "Response promises: a make-up hour on Saturday, no registration charge"
+    ]
   },
-  "weight-thirty": {
-   "tools": [
-    "Python",
-    "FFmpeg"
-   ],
-   "tools_basis": "Same toolchain as SPILL: Python frames, ffmpeg encode, synthesised sound - stated by the owner.",
-   "media_basis": "authored by the owner",
-   "media_note": "1080x1350, 30.000 s, with audio. No stock footage, no third-party music.",
-   "honesty_basis": "Same toolchain as SPILL: Python-drawn frames, ffmpeg encode, synthesised sound, per the owner's account. The file carries audio."
-  },
-  "digital-arrest": {
-   "tools": [
-    "Python",
-    "FFmpeg"
-   ],
-   "tools_basis": "Recorded in works.js when the piece was published; the file is a code-rendered motion piece and the source build used Python and ffmpeg.",
-   "media_basis": "authored by the owner",
-   "media_note": "1080x1920, 70.000 s, with audio. Needs an honesty line before the next publish (checker refuses without one).",
-   "honesty_basis": "The honesty line is built from this piece's own note in works.js: it records the piece as an I4C Cyber Suraksha competition entry, every frame code-generated and every sound synthesised, with tools Python and FFmpeg. Nothing in the line goes beyond that note."
-  },
-  "room-build": {
-   "tools": [
-    "Blender"
-   ],
-   "tools_basis": "The still comes from the same Blender project as the room short.",
-   "media_basis": "authored by the owner",
-   "media_note": "Still image. Needs an honesty line before the next publish (checker refuses without one).",
-   "honesty_basis": "The honesty line is built from this piece's note in works.js: the still is the finished Blender scene, modelled, textured and lit in Blender, captured from the working view. The line claims only the modelling and lighting."
-  },
-  "web-lohavira": {
-   "tools": [
-    "HTML",
-    "CSS",
-    "JavaScript"
-   ],
-   "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
-   "media_basis": "authored by the owner",
-   "media_note": "Invented brand. Photographs are the owner's own supplied imagery; no stock is claimed on the page."
-  },
-  "web-bhunno": {
-   "tools": [
-    "HTML",
-    "CSS",
-    "JavaScript"
-   ],
-   "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
-   "media_basis": "stock, labelled as stock",
-   "media_note": "Invented brand. The gallery paragraph states the photographs are stock and that they are not pictures of this restaurant."
-  },
-  "web-aalind": {
-   "tools": [
-    "HTML",
-    "CSS",
-    "JavaScript"
-   ],
-   "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
-   "media_basis": "authored by the owner",
-   "media_note": "Invented brand. The demo note says every photograph credit is illustrative."
-  },
-  "web-chhaon": {
-   "tools": [
-    "HTML",
-    "CSS",
-    "JavaScript"
-   ],
-   "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
-   "media_basis": "authored by the owner",
-   "media_note": "Invented brand. The before/after image is one photograph graded twice, and the page says so."
-  },
-  "web-shwetdant": {
-   "tools": [
-    "HTML",
-    "CSS",
-    "Python",
-    "Pillow"
-   ],
-   "tools_basis": "Written here; the stills were prepared with Pillow.",
-   "media_basis": "stock, labelled as stock",
-   "media_note": "Invented brand. Every photograph carries a STOCK PHOTOGRAPH label (6 images, 6 labels)."
-  },
-  "web-shikshavira": {
-   "tools": [
-    "HTML",
-    "CSS",
-    "JavaScript"
-   ],
-   "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
-   "media_basis": "stock, labelled as stock",
-   "media_note": "Invented brand. The page states its photographs are stock, used to stand in for the real rooms."
-  },
-  "slate-thirty": {
-   "tools": [
-    "Python",
-    "NumPy",
-    "Pillow",
-    "FFmpeg"
-   ],
-   "tools_basis": "Read from the build scripts, not from a description: build.py imports numpy and PIL, draws every frame as an array and pipes raw rgb24 into ffmpeg libx264; score.py synthesises the audio with numpy and writes a WAV. No engine, no GPU, no Blender.",
-   "media_basis": "authored by the owner",
-   "media_note": "Code-drawn 2D. Stone height field from seeded fractal noise, type mask drawn with PIL from the Archivo Black TTF, per-frame compositing (rake shading the height gradient, carve revealed by thresholding a diagonal field, gold sweep, dust, vignette). Audio synthesised in code: filtered noise bursts, sine/triangle/harmonic tones, hand-written envelopes. The only third-party asset is the Archivo Black typeface (Google Fonts, SIL OFL); no models, no sound samples, no stock.",
-   "honesty_basis": "Every clause is traceable to the scripts: the numpy/PIL frame loop and seeded noise fields in build.py, the PIL type mask from ArchivoBlack-Regular.ttf, the numpy-synthesised score in score.py, and the ffmpeg/libx264 mux. The typeface is the one third-party asset and is named in the line.",
-   "pending": "Lands 24 Dec. The id must match the works.js entry exactly; if it does not, the claim check refuses the piece."
+  "credentials": {
+    "DH-UIUX-2026-011": {
+      "issuer": "DevHarbour",
+      "title": "UI/UX Design Challenge — Certificate of Participation",
+      "issued": "2026-12-21",
+      "held": "2026-12-20",
+      "source": "assets/credentials/devharbour-uiux-2026-011.jpg",
+      "issuer_url": "https://devharbour.in/",
+      "verification": "none: devharbour.in has no public page that resolves a credential ID (checked 23 Dec 2026). The ID is printed as issued and the issuer's site is named; no checkable link is claimed.",
+      "basis": "The certificate image supplied by the owner (IMG_0637, 2048x1340). The holder, the challenge, both dates, the credential ID and the signature are read off that image; nothing on the card is added from memory."
+    },
+    "11185763": {
+      "issuer": "Simplilearn",
+      "title": "Create Engaging Video with Google Vids",
+      "issued": "2026-12-19",
+      "held": null,
+      "source": "assets/credentials/simplilearn-google-vids-11185763.pdf",
+      "issuer_url": "https://www.simplilearn.com/",
+      "verification": "the certificate PDF is the source; no online verification URL is claimed on the page.",
+      "basis": "The PDF supplied by the owner; the course name, issue date and certificate code are read from that document."
+    }
   }
- },
- "unlogged_pieces": {
-  "_what": "Pieces that appear in the lightbox but deliberately not in a day file. A piece that is in no day file and not listed here is an oversight, and the checker refuses it.",
-  "the-room-remembers": "Showreel piece: it belongs to the works grid, not the day log (Main, 22 Dec 2026).",
-  "room-build": "Predates the day log: added 18 Dec, the log starts 21 Dec. A still from the same Blender project as the room short."
- },
- "fiction": {
-  "_what": "Brand copy for invented businesses. Fiction is allowed; it must be marked here so the checker can tell it from a measurement. Entries are exact strings that may appear on the named page.",
-  "web-bhunno": [
-   "Prices, dish prices in rupees, seat counts, opening hours, the address and the phone number",
-   "Response promises: booked the same evening until five, walk-ins keep four tables back"
-  ],
-  "web-lohavira": [
-   "Membership prices, savings figures, class sizes, coach certifications, member counts and years coaching",
-   "Response promises: trial week free, cancel with two weeks' notice"
-  ],
-  "web-aalind": [
-   "Design and turnkey fees per square foot, project counts, people counts, years since 2016",
-   "Response promises: a reply within two working days, first visit free"
-  ],
-  "web-chhaon": [
-   "Package prices in rupees, cars through the bay, years since 2018, warranty years",
-   "Response promises: a reply within a working day, nothing charged to book"
-  ],
-  "web-shwetdant": [
-   "Treatment prices, appointment length, days a week, invented address",
-   "Response promises: booked by name, one x-ray read in the chair"
-  ],
-  "web-shikshavira": [
-   "Fees, batch sizes, teaching weeks, test results and their denominators, faculty names",
-   "Response promises: a make-up hour on Saturday, no registration charge"
-  ]
- },
- "credentials": {
-  "DH-UIUX-2026-011": {
-   "issuer": "DevHarbour",
-   "title": "UI/UX Design Challenge — Certificate of Participation",
-   "issued": "2026-12-21",
-   "held": "2026-12-20",
-   "source": "assets/credentials/devharbour-uiux-2026-011.jpg",
-   "issuer_url": "https://devharbour.in/",
-   "verification": "none: devharbour.in has no public page that resolves a credential ID (checked 23 Dec 2026). The ID is printed as issued and the issuer's site is named; no checkable link is claimed.",
-   "basis": "The certificate image supplied by the owner (IMG_0637, 2048x1340). The holder, the challenge, both dates, the credential ID and the signature are read off that image; nothing on the card is added from memory."
-  },
-  "11185763": {
-   "issuer": "Simplilearn",
-   "title": "Create Engaging Video with Google Vids",
-   "issued": "2026-12-19",
-   "held": null,
-   "source": "assets/credentials/simplilearn-google-vids-11185763.pdf",
-   "issuer_url": "https://www.simplilearn.com/",
-   "verification": "the certificate PDF is the source; no online verification URL is claimed on the page.",
-   "basis": "The PDF supplied by the owner; the course name, issue date and certificate code are read from that document."
-  }
- }
 }
