@@ -112,7 +112,7 @@ def main():
     # Any failure here stops the publish: a wrong number does not go out.
     # The tools live in qa/ beside this file, so a clone runs the same checks.
     here = os.path.dirname(os.path.abspath(__file__))
-    for step in ("genworks.mjs", "gen-lab-size.mjs", "check-data.mjs", "check-claims.mjs"):
+    for step in ("genworks.mjs", "gen-lab-size.mjs", "check-data.mjs", "check-claims.mjs", "check-demo-banner.mjs"):
         r = subprocess.run(["node", os.path.join(here, "qa", step)], capture_output=True, text=True,
                            env={**os.environ, "SITE_ROOT": here})
         if r.returncode != 0:
