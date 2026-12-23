@@ -108,7 +108,12 @@ export class AIDriver {
     // entirely, which would pin the whole horizon to the corner speed.
     const A_MAX = 11.4;
     let target = 84;
-    const horizon = Math.round((22 + speed * 1.7) / t.spacing);
+    // How far ahead the braking pass looks. At 51 m/s the old (22 + 1.7*v) gave 109 m, and the last
+    // corner is 164 m from where the cars are still at 51 m/s (the lap is 2340.8 m), so they could not see
+    // it: measured, brake command 0.21 with 0.1 m/s2 of deceleration through 0.84-0.86 while the friction
+    // circle had 11.39 of 11.4 free, and then 10.08 m/s2 through 0.86-0.88 to make up for it. 2.6*v is
+    // 3 s of look-ahead, 155 m at that speed, so the braking zone is planned instead of discovered.
+    const horizon = Math.round((22 + speed * 2.6) / t.spacing);
     for (let i = 2; i < horizon; i++) {
       let k = 0;
       for (let o = -4; o <= 4; o++) k = Math.max(k, Math.abs(t.curvSmooth[(surf.index + i + o + t.count) % t.count]));
