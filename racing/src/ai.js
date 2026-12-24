@@ -61,7 +61,8 @@ export class AIDriver {
     const aheadIdx = (surf.index + Math.round(look / t.spacing)) % t.count;
     // aim on the racing line, with a small personal bias so the field is not
     // all driving the identical path
-    let offset = t.racingLine[aheadIdx] + this.line * 1.3;
+    const wantLatNow = t.racingLine[surf.index] + this.line * 1.3;
+    let offset = t.racingLine[aheadIdx] + this.line * 1.3 - 0.75 * (surf.lateral - wantLatNow);
     // traffic: steer around a car that is close ahead
     let blocked = false;
     for (const o of others) {
@@ -88,7 +89,8 @@ export class AIDriver {
     // needs its measured 0.0043 rad per m/s2 on top. With the lateral feedback removed below, this is the
     // experiment: are the two terms doing the same job?
     const kSigned = -t.curvSmooth[aheadIdx];
-    const delta = Math.atan2(2 * p.L * Math.sin(alpha), Ld) + 0.0043 * clamp(speed * speed * kSigned, -12, 12) - p.yawRate * 0.07;
+    const understeer = (1.10 + 0.020 * speed) * (1.42 / (p.muBase ?? 1.42));
+    const delta = understeer * Math.atan2(2 * p.L * Math.sin(alpha), Ld) - p.yawRate * 0.06;
     const maxSteer = lerp(0.52, 0.095, smoothstep(0, 50, speed));
     // Lateral feedback. Pure pursuit computes an angle to a point on the line and steers to that angle;
     // when the car is displaced but already pointed at the aim point the angle is near zero, so it
@@ -314,7 +316,7 @@ export class AIDriver {
 }
 
 export const AI_ROSTER = [
-  { name: 'MIRA', colorIndex: 0, pace: 0.995, line: -0.55, skill: 0.99 },
+  { name: 'MIRA', colorIndex: 0, pace: 0.965, line: -0.55, skill: 0.99 },
   { name: 'VOSS', colorIndex: 3, pace: 0.975, line: 0.5, skill: 0.96 },
   { name: 'SEN', colorIndex: 5, pace: 0.955, line: -0.2, skill: 0.94 },
   { name: 'KITE', colorIndex: 2, pace: 0.935, line: 0.35, skill: 0.92 },
