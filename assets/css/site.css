@@ -352,6 +352,17 @@ button{font:inherit;color:inherit}
 .btn:hover{background:var(--amber);border-color:var(--amber)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:rgba(244,240,232,.28)}
 .btn.ghost:hover{border-color:var(--amber);color:var(--amber);background:transparent}
+/* where else to watch: real destinations, no counts claimed */
+.watch-line{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:8px clamp(12px,2vw,22px);
+  margin:clamp(18px,3vw,26px) 0 0;font-family:var(--mono);font-size:10px;
+  letter-spacing:.18em;text-transform:uppercase;
+}
+.watch-k{color:rgba(244,240,232,.42);letter-spacing:.24em}
+.watch-line a{color:rgba(244,240,232,.86);text-decoration:none;border-bottom:1px solid rgba(244,240,232,.26);padding-bottom:2px}
+.watch-line a:hover,.watch-line a:focus-visible{color:var(--amber);border-bottom-color:var(--amber)}
+.watch-note{margin:10px 0 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:rgba(244,240,232,.44);line-height:1.7;max-width:52ch}
 
 .foot{
   display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justify-content:space-between;
