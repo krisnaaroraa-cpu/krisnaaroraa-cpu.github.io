@@ -592,6 +592,9 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
 }
 @media (max-width:520px){
   .front{padding:calc(72px + 14px) 18px calc(48px + 16px)}
+  /* the day line must clear the fixed transport bar (36px) on a phone: one
+     line, so the fold never cuts the sentence in half */
+  .front-pending{font-size:9.5px;letter-spacing:.1em;margin-bottom:10px;line-height:1.45}
   .front-week{gap:5px}
   .front-week .wk{width:calc((100vw - 36px - 30px) / 7);aspect-ratio:3/4}
   .front-week .wk-n{font-size:7px;letter-spacing:.04em}
