@@ -78,9 +78,9 @@ void main() {
 `;
 
 const PRESETS = {
-  dawn: { name: 'Dawn', elev: 4, azim: 96, zenith: 0x2a3a5c, horizon: 0xf0a878, hemiSky: 0x7c8ea6, sun: 0xffb27a, cloud: 0.42, fog: 0x8a93a8, fogDensity: 0.00055, night: 0.35, sunI: 1.5, ambI: 0.45 },
-  morning: { name: 'Morning', elev: 34, azim: 105, zenith: 0x2f6fc4, horizon: 0xc6dbea, hemiSky: 0xb4cde4, sun: 0xfff4e0, cloud: 0.30, fog: 0xa8bccb, fogDensity: 0.00028, night: 0.0, sunI: 3.0, ambI: 0.95 },
-  noon: { name: 'Midday', elev: 68, azim: 150, zenith: 0x2a6ecb, horizon: 0xd2e3f0, hemiSky: 0xc2d6ea, sun: 0xfffaf0, cloud: 0.22, fog: 0xb5c6d2, fogDensity: 0.00024, night: 0.0, sunI: 3.2, ambI: 1.0 },
+  dawn: { name: 'Dawn', elev: 4, azim: 96, zenith: 0x2a3a5c, horizon: 0xf0a878, hemiSky: 0x7c8ea6, sun: 0xffb27a, cloud: 0.42, fog: 0x8a93a8, fogDensity: 0.00110, night: 0.35, sunI: 1.5, ambI: 0.45 },
+  morning: { name: 'Morning', elev: 34, azim: 105, zenith: 0x2f6fc4, horizon: 0xc6dbea, hemiSky: 0xb4cde4, sun: 0xfff4e0, cloud: 0.30, fog: 0xa8bccb, fogDensity: 0.00070, night: 0.0, sunI: 3.0, ambI: 0.95 },
+  noon: { name: 'Midday', elev: 68, azim: 150, zenith: 0x2a6ecb, horizon: 0xd2e3f0, hemiSky: 0xc2d6ea, sun: 0xfffaf0, cloud: 0.22, fog: 0xb5c6d2, fogDensity: 0.00065, night: 0.0, sunI: 3.2, ambI: 1.0 },
   // ambI raised and sunI trimmed for the shadow floor: shadowed tarmac was landing
   // near black (12% of a 1280 frame under luma 6). hemiGround kept neutral so the
   // extra ambient does not tint the road green.

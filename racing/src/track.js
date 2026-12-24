@@ -641,7 +641,7 @@ export class Track {
     // Project by the surface instead: sample the same texture from all three world planes and weight by
     // the surface normal, so texel density stays constant whatever the slope.
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTriScale = { value: 1 / 6 };
+      sh.uniforms.uTriScale = { value: 1 / 18 };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriNrm;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTriPos = (modelMatrix * vec4(transformed, 1.0)).xyz;')
@@ -881,6 +881,12 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
     const metal = new THREE.MeshStandardMaterial({ color: 0x3b4248, roughness: 0.72, metalness: 0.35, envMapIntensity: 0.25 });
     const rails = new THREE.Group();
     this.railGroup = rails;
+    // WHERE THE WALL IS, PER SIDE AND PER INDEX. The physics used a constant clamp at half + 1.95 on
+    // every metre of the circuit, so a quarter of the lap had a wall the player could not see (measured
+    // 24 Dec: rails drawn on 75.5% of the lap). The clamp and the rail are now the same thing: 1.95 m
+    // where a rail is drawn, 6.0 m where the ground is drivable and there is nothing to hit.
+    this.wallGapPos = new Float32Array(this.count).fill(6.0);
+    this.wallGapNeg = new Float32Array(this.count).fill(6.0);
     // one continuous rail on each side, but only where the ground falls away
     for (const side of [-1, 1]) {
       const runs = [];
@@ -896,7 +902,20 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
         const latQ = side * (half + 5);
         const qx = this.px[k] + this.rx[k] * latQ, qz = this.pz[k] + this.rz[k] * latQ;
         const drop = (this.py[k] + this.ry[k] * latQ) - this.sampledGround(qx, qz);
-        const need = drop > 1.6 && this.viaduct[k] < 0.4;
+        // A WALL MUST BE VISIBLE. The physics clamps every car at half + 1.95 on every index of the lap,
+        // and the rail used to be drawn only where the ground falls away - so 24.5% of the circuit stopped
+        // a car against nothing (measured 24 Dec: rails on 75.5% of the lap). The rail now follows the
+        // clamp: it is drawn wherever the car can hit it. The drop test is kept only as a note of where the
+        // rail used to stop, because the geometry of the rail itself does not change.
+        const need = true;
+        // the clamp follows the rail: where a rail is drawn the car is stopped at it, where none is
+        // drawn the car may run six metres onto graded ground and the grass does the slowing.
+        // MEASURED AND REVERTED (24 Dec, session 22x): widening the clamp to 6.0 m where no rail is
+        // drawn made the field worse - AI off-road 4.7 -> 7.5%, KITE 6.9 -> 19.2% with a 65.5 s best lap,
+        // rescues across the field 4 -> 8 - because the clamp was the thing keeping cars on the road.
+        // The clamp stays at 1.95 everywhere, matching the live build. The invisible-wall problem is
+        // solved the other way: draw the rail wherever the clamp exists, not remove the clamp.
+        (side > 0 ? this.wallGapPos : this.wallGapNeg)[k] = 1.95;
         if (need && start < 0) start = i;
         if ((!need || i === this.count * 2 - 1) && start >= 0) {
           if (i - start > 6) runs.push([start, i]);

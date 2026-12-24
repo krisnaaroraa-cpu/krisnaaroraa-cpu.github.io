@@ -21,7 +21,7 @@ function makeConifer() {
   );
   trunk.position.y = 1.6;
   g.add(trunk);
-  const needle = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x33461f, emissiveIntensity: 1 });
+  const needle = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x2a3620, emissiveIntensity: 1 });
   for (let i = 0; i < 3; i++) {
     const c = new THREE.Mesh(new THREE.ConeGeometry(2.6 - i * 0.6, 3.4 - i * 0.5, 7), needle);
     c.position.y = 3.4 + i * 1.9;
@@ -107,9 +107,9 @@ export class Props {
     const rnd = mulberry32(4242);
     const b = track.bbox;
     const species = [
-      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.45, 1.3], height: 8.4, tint: [0x3d5c30, 0x84a862] },
-      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.5, 1.2], height: 7.0, tint: [0x4a6d38, 0x9ab768] },
-      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.55, 1.2], height: 8.0, tint: [0x4e6f3a, 0x9dbb6e] },
+      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.45, 1.3], height: 8.4, tint: [0x33452a, 0x5d6d4a] },
+      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.5, 1.2], height: 7.0, tint: [0x3d4a30, 0x6b7452] },
+      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.55, 1.2], height: 8.0, tint: [0x3f4d33, 0x6e7856] },
     ];
     for (const sp of species) {
       const proto = sp.make();
@@ -203,7 +203,25 @@ export class Props {
       pos.setXYZ(i, vtmp.x * wob, vtmp.y * wob * 0.66, vtmp.z * wob);
     }
     geo.computeVertexNormals();
+    // The scrub read as black elliptical holes punched through the hillside. It is not the geometry - the
+    // blob is a proper lumpy sphere - it is that at a 4-degree sun the shadow side of a Lambert bush has
+    // nothing left but ambient, and against a bright slope that is a hole. An emissive floor of its own
+    // colour keeps the shadow side reading as vegetation at any hour instead of as a rendering error.
     const mat = new THREE.MeshLambertMaterial({ color: 0x86a75a });
+    // Per-instance emissive floor. A fixed green emissive was doing two jobs at once - keeping the
+    // shadow side off black AND setting the vegetation's colour - and no single constant can do both:
+    // neutralising it took the bushes back to black holes, and leaving it green made every bush the
+    // same saturated cartoon green whatever its own tint. InstancedMesh has no per-instance emissive,
+    // so the floor is added in the fragment shader from vColor, which already carries the instance
+    // colour. The scale is set per frame from the scene's ambient in update().
+    mat.userData.uEm = { value: 0.55 };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uEm = mat.userData.uEm;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uEm;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vColor.rgb * uEm;');
+    };
+    mat.customProgramCacheKey = () => 'scrub-per-instance-emissive';
     const count = Math.round(1800 * this.density);
     const im = new THREE.InstancedMesh(geo, mat, count);
     im.castShadow = true;
@@ -219,13 +237,21 @@ export class Props {
       const z = track.pz[k] + track.rz[k] * lat + (rnd() - 0.5) * 3.5;
       if (track.nearestCoarse(x, z).distance < 3.0) continue;
       const h = track.sampledGround(x, z);
-      const s = 0.34 + Math.pow(rnd(), 1.6) * 1.20;
-      dummy.position.set(x, h + s * 0.22, z);
-      dummy.rotation.set(0, rnd() * TAU, 0);
-      dummy.scale.set(s, s * (0.62 + rnd() * 0.30), s);
+      // Silhouette, not a top face. A bush squashed to 0.62-0.92 of its own width and dropped so only its
+      // crown shows reads as a flat disc lying on the slope - "green pancakes" was the verdict on the first
+      // pass. Taller than wide, with the size range widened and a little tilt so no two instances share a
+      // shape, gives each one an outline against the ground instead of a face.
+      const s = 0.30 + Math.pow(rnd(), 1.5) * 1.35;
+      const tall = 1.25 + rnd() * 0.75;
+      dummy.position.set(x, h + s * tall * 0.42, z);
+      dummy.rotation.set((rnd() - 0.5) * 0.22, rnd() * TAU, (rnd() - 0.5) * 0.22);
+      dummy.scale.set(s * (0.75 + rnd() * 0.5), s * tall, s * (0.75 + rnd() * 0.5));
       dummy.updateMatrix();
       im.setMatrixAt(placed, dummy.matrix);
-      col.setHex(0x4d6a38).lerp(new THREE.Color(0x77914f), rnd());
+      // Vegetation at a low sun is darker and greyer than the ground it stands on, not more vivid: the
+      // first pass used 0x4d6a38-0x77914f and read as bright green blobs sitting ON the slope. Pulled
+      // into the slope's own family - olive-grey, desaturated, a value below the grass.
+      col.setHex(0x3f4a33).lerp(new THREE.Color(0x5d6a48), rnd());
       im.setColorAt(placed, col);
       placed++;
     }
@@ -269,6 +295,7 @@ export class Props {
     im.count = placed;
     im.instanceMatrix.needsUpdate = true;
     this.group.add(im);
+    this.scrubMat = mat;
   }
 
   // chevron boards, warning signs, marker posts, utility poles
@@ -757,7 +784,15 @@ export class Props {
     }
   }
 
-  update(dt, t) {
+  update(dt, t, amb) {
+    // The scrub's emissive floor is what stops its shadow side reading as a black hole, but a constant is
+    // wrong at both ends: at dawn (ambient 0.45) it needs to be generous, at noon (1.0) it is over-bright and
+    // at night (0.12) it makes bushes glow. Scale it by the ambient the scene is actually using.
+    if (this.scrubMat && amb !== undefined) {
+      if (this.scrubMat.userData && this.scrubMat.userData.uEm) {
+        this.scrubMat.userData.uEm.value = 0.55 * Math.max(0.30, Math.min(1.6, amb / 0.45));
+      }
+    }
     for (const a of this.animated) {
       if (a.kind === 'flag') {
         a.obj.rotation.y = a.base + Math.sin(t * 2.1 + a.seed) * 0.22;

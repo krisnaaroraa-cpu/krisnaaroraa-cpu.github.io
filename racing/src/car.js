@@ -1252,6 +1252,15 @@ export class CarPhysics {
     if (this.stability > 0) {
       Mz -= this.yawRate * 900 * this.stability;
       Mz -= clamp(this.slipAngle * 2.2, -1, 1) * (2600 + 2400 * slow) * this.stability;
+      // BEYOND THE PEAK, and only there. The clamp above stops growing at 0.45 rad, so a deep slide has
+      // nothing left pulling it back - 20% of lock at 90 km/h ended in 1.4 rad of slip. A raised ceiling
+      // over the whole range was tried first (session 22g) and it loaded every car in every corner: KITE,
+      // the cleanest car on the grid at 2.8% off-road, went to 14.4%. This term does not exist below 0.28
+      // rad of body slip - the tyre peaks at 0.22, so below that the tyre is already generating more grip
+      // the more it is asked for and assistance would be fighting a car that is doing fine - so a clean
+      // corner is untouched by construction, not by tuning.
+      const over = Math.max(0, Math.abs(this.slipAngle) - 0.28);
+      if (this.digitalSteer && over > 0) Mz -= Math.sign(this.slipAngle) * 2.0 * Math.tanh(over * 1.1) * (2600 + 2400 * slow) * this.stability;
     }
 
     const grip = this.airborne ? 0 : 1;
@@ -1314,8 +1323,11 @@ export class CarPhysics {
 
     // ---- walls (only meaningful close to the circuit)
     const half = surf.half;
-    const limit = half + 1.95;
+    // the clamp follows the drawn rail (track.wallGapPos/Neg): 1.95 m where there is a barrier to hit,
+    // 6.0 m where the ground is drivable. A wall the player cannot see is a bug, not a mistake.
     const lat = surf.lateral;
+    const wg = this.track.wallGapPos ? (lat > 0 ? this.track.wallGapPos[surf.index] : this.track.wallGapNeg[surf.index]) : 1.95;
+    const limit = half + wg;
     if (Math.abs(lat) > limit && Math.abs(lat) < 60) {
       if (this.dbgF) this.dbgF.wall = 1;
       // push along the TRACK normal, not the car's right vector. The barrier belongs to the

@@ -328,12 +328,13 @@ class Game {
     let throttle = i.up ? 1 : 0;
     let brake = i.down ? 1 : 0;
     let steer = (i.left ? -1 : 0) + (i.right ? 1 : 0);
+    let analog = false;
     let hb = i.hb ? 1 : 0;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) {
       if (!p) continue;
       const ax = p.axes[0] || 0;
-      if (Math.abs(ax) > 0.12) steer += ax;
+      if (Math.abs(ax) > 0.12) { steer = ax; analog = true; }
       const rt = p.buttons[7] ? p.buttons[7].value : 0;
       const lt = p.buttons[6] ? p.buttons[6].value : 0;
       if (rt > 0.04) throttle = Math.max(throttle, rt);
@@ -343,6 +344,12 @@ class Game {
     }
     this.input.throttle = clamp(throttle, 0, 1);
     this.input.brake = clamp(brake, 0, 1);
+    // The beyond-the-peak restoring moment in car.js exists to make up for a switch that sends the steering
+    // target straight to full lock. A car steered continuously - the AI, or the player on a stick - does not
+    // need it, and handing it to the one class of driver that never needed it is what put KITE, the cleanest
+    // car on the grid, from 2.8% off-road to 10.1%. Switched by input source, not by car: digital now, and
+    // off again the moment a gamepad axis takes over.
+    if (this.car) this.car.physics.digitalSteer = !analog;
     this.input.steer = clamp(steer, -1, 1);
     this.input.handbrake = hb;
   }
@@ -643,7 +650,7 @@ class Game {
 
     this.chase.update(dt, this.car);
     this.sky.update(dt, this.camera.position);
-    this.props.update(dt, this.sky.time);
+    this.props.update(dt, this.sky.time, this.sky.hemi ? this.sky.hemi.intensity : undefined);
     this.effects.update(dt, this.camera, this.car, this.wetness);
     this._updateGhost(dt);
     this._updateAudio();
@@ -719,13 +726,20 @@ class Game {
     const surf = t.surface(p.pos.x, p.pos.z);
     const speed = Math.hypot(p.vLong, p.vLat);
     const onTrack = Math.abs(surf.lateral) <= surf.half + 0.6;
+    // THE POCKET THE ON-TRACK TEST CANNOT SEE. The wall clamps a car at half + 1.95, but this test calls a car
+    // "on track" out to half + 0.6 - so a car pinned at 0.4-1.95 m past the edge is neither moving nor off
+    // track, and it fell through to the branch that just clears the timer. Measured (24 Dec, crude bad driver
+    // 0.55/0.60/0.70): stuck at lap fraction 0.049, lateral 7.9 m with a half width of 7.5, speed 0.0, from
+    // 65 s to the end of the race, 0 respawns - 0.94 laps against 3.94 on the live build. The beached test now
+    // covers the band between the two lines, so the same pocket the AI cars were in cannot hold the player.
+    const beached = Math.abs(surf.lateral) > surf.half + 0.35;
     if (onTrack && speed > 5) {
       this._cpIdx = surf.index;
       this._cpLat = clamp(surf.lateral / Math.max(1, surf.half), -0.5, 0.5);
       this._cpWait = 0;
       return;
     }
-    if (!onTrack) {
+    if (!onTrack || beached) {
       // Trigger on progress, not on speed. A car creeping along the grass at 5 km/h never satisfies a
       // "slower than 2 m/s" test and sat there for the rest of the run (measured at 0.994 of the lap,
       // 2 m past the edge, throttle down, speed oscillating between 1 and 5 km/h). Three seconds of
@@ -904,7 +918,7 @@ class Game {
       this.sky.update(dt, this.camera.position);
       this.effects.update(dt, this.camera, this.car, this.wetness);
       this._updateGhost(dt);
-      this.props.update(dt, this.sky.time);
+      this.props.update(dt, this.sky.time, this.sky.hemi ? this.sky.hemi.intensity : undefined);
       this.track.cullRails(this.camera);
     }
   }

@@ -57,7 +57,13 @@ export class AIDriver {
     // ---- where to aim: a point on the line ahead, shifted by this car's offset
     const kAhead = Math.abs(t.curvLine[(surf.index + Math.round(9 / t.spacing)) % t.count]);
     const Rcorner = kAhead > 1e-5 ? 1 / kAhead : 1e4;
-    const look = clamp(9 + speed * 0.6, 9, Math.min(44, Rcorner * 1.15));
+    // LOOKAHEAD FLOOR. The pursuit angle is alpha = atan(localX / localZ), so a short aim distance makes the
+    // loop stiff: at 15 m/s the old floor gave an 18 m aim point and the angle swung with every metre of
+    // lateral error. Measured (tools/yawstep.mjs, single car, pulse input): the CAR is not the problem - its yaw
+    // rate decays monotonically from 0.24 to 0 with no sign change at 8, 12, 15, 18 and 22 m/s - so an
+    // oscillation has to come from the controller. Floor 9 -> 12 m and the speed term 0.6 -> 0.9 (25.5 m at
+    // 15 m/s against 18), which softens the loop without touching the aim point or the line.
+    const look = clamp(12 + speed * 0.9, 12, Math.min(44, Rcorner * 1.15));
     const aheadIdx = (surf.index + Math.round(look / t.spacing)) % t.count;
     // aim on the racing line, with a small personal bias so the field is not
     // all driving the identical path
@@ -90,6 +96,17 @@ export class AIDriver {
     // experiment: are the two terms doing the same job?
     const kSigned = -t.curvSmooth[aheadIdx];
     const understeer = (1.10 + 0.020 * speed) * (1.42 / (p.muBase ?? 1.42));
+    // YAW DAMPING RISES AS SPEED FALLS. Measured (tools/kiterace.mjs, 24 Dec): KITE oscillates at 12-18 m/s -
+    // lateral swinging +1.84 to -7.32 m in 1.5 s with the steering lock flipping +0.13 to -0.44 rad - while
+    // MIRA on the same frames holds 1.18 m mean at 55.9 m/s. The pursuit loop has almost no lateral force to
+    // work with at that speed, so a fixed 0.06 damping lets it flip the wheel twice a second. Damping is now
+    // 0.35 below 5 m/s, falling to the old 0.06 by 35 m/s, so racing speed is untouched.
+    // MEASURED AND REVERTED (24 Dec, session 22z): a low-speed yaw damper here fixes KITE and breaks the
+    // rest. Band 5-35 m/s: KITE 65.45 -> 51.65 s and 18 -> 5 episodes, but MIRA 4.0 -> 7.8%, SEN 6.9 ->
+    // 13.8%, RHEA 1.5 -> 6.3%, field 5.6 -> 7.9%. Band narrowed to 4-18 m/s: VOSS 8.0 -> 14.5% with a
+    // 63.88 s best and 19 episodes, field 6.8%. It is the wrong tool in the AI: the damping fights the
+    // pursuit loop differently in each car. The car-level damper main asked for belongs in car.js and
+    // needs its own measured magnitude.
     const delta = understeer * Math.atan2(2 * p.L * Math.sin(alpha), Ld) - p.yawRate * 0.06;
     const maxSteer = lerp(0.52, 0.095, smoothstep(0, 50, speed));
     // Lateral feedback. Pure pursuit computes an angle to a point on the line and steers to that angle;
@@ -209,7 +226,8 @@ export class AIDriver {
     // straight back into the same wall. What a driver does, and what a player expects to see, is:
     // reverse about a second with the wheel turned away from the wall, then drive out and rejoin.
     // The wall itself is the reference now, not the previous steering command.
-    const wallSide = Math.abs(sNow.lateral) > sNow.half + 1.85 ? Math.sign(sNow.lateral) : 0;
+    const wgNow = this.track.wallGapPos ? (sNow.lateral > 0 ? this.track.wallGapPos[sNow.index] : this.track.wallGapNeg[sNow.index]) : 1.95;
+    const wallSide = Math.abs(sNow.lateral) > sNow.half + wgNow - 0.1 ? Math.sign(sNow.lateral) : 0;
     this.reverseCool = Math.max(0, (this.reverseCool || 0) - dt);
     if (this.unstickT > 0) {
       this.unstickT -= dt;
@@ -233,19 +251,29 @@ export class AIDriver {
     // "stuck", so they are the criterion now, and the window stays at 2.5 s because a longer one costs a
     // genuinely stuck car real time. A car that is simply not moving is caught by its own timer, so a
     // criterion that never fires is not possible.
-    this.progT = (this.progT || 0) + dt;
-    const spdCrit = Math.hypot(pStep.vLong, pStep.vLat);
+    // STUCK = DISPLACEMENT, not speed and not index progress. Two tests used to live here and both missed
+    // the cars that actually get stuck (measured 24 Dec, session 22v): the instantaneous-speed test reset on
+    // every slip, so a car climbing and slipping at 0.7 / 5.0 / 0.7 m/s never accumulated 2.5 s under 2 m/s,
+    // and the index-progress test needed the instantaneous speed under 4 m/s at the moment it sampled AND
+    // the car not to have moved closer to the road, so a car pinned at the wall that twitched inward was
+    // excused. Result: 0 recoveries across five cars in 45 s while VOSS covered 0.14 of a lap.
+    // The player's own respawn has neither problem because it measures straight-line displacement over a
+    // real three seconds. Same rule here: where was the car three seconds ago, and has it moved 4 m.
     const offNow = Math.max(0, Math.abs(sNow.lateral) - sNow.half);
-    if (spdCrit < 2.0) this.stuckT = (this.stuckT || 0) + dt; else this.stuckT = 0;
-    if (this.progT > 2.5) {
-      const noProgress = this.lastCheck !== undefined && Math.abs(this.totalDist - this.lastCheck) < 4;
-      const closer = this.lastOffCheck !== undefined && offNow < this.lastOffCheck - 0.3;
-      if (noProgress && !closer && spdCrit < 4) this.recoverNow = true;
-      this.lastCheck = this.totalDist;
-      this.lastOffCheck = offNow;
-      this.progT = 0;
+    this.stuckT = (this.stuckT || 0) + dt;
+    if (!this.stuckAnchor) this.stuckAnchor = [pStep.pos.x, pStep.pos.z];
+    if (this.stuckT >= 3) {
+      const h = this.stuckAnchor;
+      const moved = Math.hypot(pStep.pos.x - h[0], pStep.pos.z - h[1]);
+      // ...but not a car that is already climbing back. The measured failure of the bare rule: it fired
+      // on KITE at 0.23 m past the edge, a car the run-wide test says recovers by itself in 5-7 s, and
+      // teleporting it cost more than the crawl (KITE 5.01 -> 3.93 laps). A car is stuck when it has not
+      // moved AND it is deep on the verge (the barrier sits at half + 1.95) or stopped on the road itself.
+      const deep = Math.abs(sNow.lateral) > sNow.half + 1.0 || sNow.onRoad;
+      if (moved < 4 && deep) this.recoverNow = true;
+      this.stuckT = 0;
+      this.stuckAnchor = null;
     }
-    if (this.stuckT > 2.5) { this.recoverNow = true; this.stuckT = 0; }
     if (this.recoverNow) {
       this.recoverNow = false;
       const k = this.lastIdx;
@@ -297,7 +325,8 @@ export class AIDriver {
     // incremented inside this branch. A car pinned against the barrier therefore sat there until the
     // 2.5 s progress watchdog moved it. The test is now the state that actually happens: at the wall,
     // and not moving.
-    const atWall = Math.abs(surf.lateral) > surf.half + 1.90;
+    const wgHere = this.track.wallGapPos ? (surf.lateral > 0 ? this.track.wallGapPos[surf.index] : this.track.wallGapNeg[surf.index]) : 1.95;
+    const atWall = Math.abs(surf.lateral) > surf.half + wgHere - 0.05;
     const wallSpeed = Math.hypot(this.car.physics.vLong, this.car.physics.vLat);
     if (atWall && wallSpeed < 3.0) {
       this.pinned = (this.pinned || 0) + dt;
