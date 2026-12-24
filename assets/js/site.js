@@ -531,9 +531,25 @@
       if (frontMedia) frontMedia.className = "front-media" + (d && d.ratio === "9:16" ? " tall" : "");
       if (d && d.kind === "video" && d.src && !d.frontPoster) {
         var v = document.createElement("video");
-        v.src = d.src; v.poster = d.poster || ""; v.muted = true; v.loop = true;
+        // a day can ask the front to open partway in. SLATE's first four seconds
+        // are bare stone: the right opening for someone who chose to watch it,
+        // the wrong first frame for a visitor who did not.
+        var startAt = Number(d.startAt) || 0;
+        v.src = startAt ? d.src + "#t=" + startAt : d.src;
+        v.poster = d.poster || ""; v.muted = true; v.loop = !startAt;
         v.playsInline = true; v.autoplay = true; v.preload = "auto";
         v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+        if (startAt) {
+          // the native loop would jump back to the bare slab, so wrap to the offset
+          var seekStart = function () { try { v.currentTime = startAt; } catch (e) {} };
+          v.addEventListener("loadedmetadata", seekStart, { once: true });
+          v.addEventListener("ended", function () {
+            setTimeout(function () {
+              seekStart();
+              var pr2 = v.play(); if (pr2 && pr2.catch) pr2.catch(function () {});
+            }, 1200);
+          });
+        }
         frontMedia.appendChild(v);
         frontVideo = v;
         if (reduced) { v.removeAttribute("autoplay"); v.pause(); }
