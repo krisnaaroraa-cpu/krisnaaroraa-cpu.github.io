@@ -23,6 +23,7 @@ const pieces = src.map(p => {
     media: isSite ? null : abs(p.url),
     poster,
     ratio: p.ratio || null,
+    cardRatio: p.cardRatio || null,
     href: isSite ? abs(p.href || p.url) : null,
     anchor: '/index.html#piece-' + p.id,
     openUrl: isSite ? abs(p.href || p.url) : '/index.html#piece-' + p.id,

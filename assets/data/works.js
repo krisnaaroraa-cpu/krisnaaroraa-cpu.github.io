@@ -5,13 +5,26 @@
    Nothing else on the site needs touching.
    ───────────────────────────────────────────────────────────── */
 window.WORKS = {
-  updated: "21 December 2026",
+  updated: "24 December 2026",
   reel: {
     src: "assets/media/reel.mp4",
     poster: "assets/media/reel-poster.jpg",
     meta: "REEL 2026 · 0:45 · CUT FROM THE PIECES BELOW"
   },
   pieces: [
+    {
+      id: "slate-thirty", title: "SLATE", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/slate30-web.mp4",
+      added: "2026-12-24",
+      src: "assets/media/slate30-web.mp4", poster: "assets/media/slate30-poster.jpg",
+      cardPoster: "assets/media/slate30-card.jpg", cardRatio: "1080:584", ratio: "4:5",
+      meta: "Motion · carved and gilded type · 0:30 · vertical · sound",
+      blurb: "Carved and gilded in code - a name cut into stone, then filled with gold. Built from code, not stock or a template.",
+      note: "A stone slab takes a chisel for thirteen seconds: the letters are cut in, the upper wall of each groove falls into shadow while the lower wall catches the raking light. Then the second act - gold sweeps through the cuts and the name turns to metal. One continuous shot, no cuts, 24 fps. Every frame is generated in code: the stone is fractal noise, the carve is a moving threshold on a diagonal field, the gild is a second sweep that only fills what has already been cut. The score is synthesised in code too - a strike, chisel ticks that follow the cut, and a struck chord when the gold lands. Exported in three shapes from the same source: 1080x1350 site master, 1080x1920 and 1920x1080.",
+      honesty: "Every frame generated in code from seeded noise and a typeface, and the score synthesised in code. The only third-party asset is the Archivo Black typeface (SIL OFL).",
+      tools: ["Python", "NumPy", "Pillow", "FFmpeg"]
+    },
     {
       id: "the-room-remembers", title: "The Room Remembers", category: "3d", kind: "video",
       type: "video",

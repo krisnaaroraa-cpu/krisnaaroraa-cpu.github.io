@@ -1,6 +1,6 @@
 {
  "start": "2026-12-21",
- "last": "2026-12-22",
+ "last": "2026-12-24",
  "days": [
   {
    "date": "2026-12-21",
@@ -34,14 +34,28 @@
    "ratio": "4:5",
    "meta": "3D \u00b7 design study \u00b7 0:30 \u00b7 vertical \u00b7 sound",
    "count": 1
+  },
+  {
+   "date": "2026-12-24",
+   "day": 4,
+   "hasPiece": true,
+   "title": "SLATE",
+   "category": "motion",
+   "kind": "video",
+   "poster": "assets/media/slate30-poster.jpg",
+   "src": "assets/media/slate30-web.mp4",
+   "href": null,
+   "ratio": "4:5",
+   "meta": "Motion \u00b7 carved and gilded type \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+   "count": 1
   }
  ],
- "posted": 4,
- "span": 2,
+ "posted": 5,
+ "span": 3,
  "gaps": 0,
  "counts": {
-  "motion": 3,
+  "motion": 4,
   "3d": 1
  },
- "generated": "2026-12-22"
+ "generated": "2026-12-24"
 }

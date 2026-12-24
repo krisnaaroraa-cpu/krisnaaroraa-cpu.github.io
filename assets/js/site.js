@@ -168,8 +168,11 @@
     card.setAttribute("aria-label", p.title);
 
     var thumb = el("div", "thumb");
-    // the card takes the piece's own ratio, so the grid never crops a piece
-    if (p.ratio) thumb.style.aspectRatio = p.ratio.replace(":", " / ");
+    // the card takes the piece's own ratio, so the grid never crops a piece.
+    // a piece can ship a card image in a different shape from its video (SLATE:
+    // 4:5 master, 1080x584 card), so the card follows cardRatio when it is set.
+    var cardShape = p.cardRatio || p.ratio;
+    if (cardShape) thumb.style.aspectRatio = cardShape.replace(":", " / ");
     thumb.appendChild(el("span", "cat", CAT[p.category] || "Work"));
     var m = mediaFor(p, { muted: true, preload: "none", poster: p.cardPoster, lazySrc: true });
     // an image card is framed by the file itself, not by the declared ratio:
