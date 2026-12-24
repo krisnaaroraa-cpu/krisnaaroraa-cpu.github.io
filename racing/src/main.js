@@ -699,6 +699,7 @@ class Game {
         for (const a of this.ai) {
           if (a.finished) continue;
           a.playerGap = (a.startOffset || 0) + a.totalDist - pd;
+          a.playerBestLap = this.race ? this.race.bestLap : null;
           a.step(FIXED_STEP, this.ai.concat([{ car: this.car }]));
         }
       }

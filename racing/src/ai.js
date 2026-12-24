@@ -141,7 +141,17 @@ export class AIDriver {
     // cars still drive honestly and only their commitment varies. The band is capped at +/-6%: wide enough
     // to keep the field in sight, narrow enough that a good player still breaks away and a bad one is
     // still caught.
-    const bandRaw = this.playerGap === undefined ? 1 : clamp(1 - this.playerGap / 300, 0.94, 1.06);
+    // ...and the SLOW-DOWN side is capped by how much faster the car actually is. A flat -6% holds a car
+    // 4.5 s a lap quicker than the player behind him, which is the one thing that makes a racing game feel
+    // cheap: measured on the shipped build, the autopilot player won the last third with a best lap 1.1 s
+    // SLOWER than the field median, and the mid crude driver ran second for 150 s ahead of three cars
+    // 0.7-4.5 s a lap quicker. The cap is how much of its own pace a car may give up, and it is exactly one
+    // second of the player's lap: a car within a second of him may be held, a car quicker than that is not
+    // held behind him at all. A car slower than the player is not slowed - it will be caught on its own.
+    const pBest = this.playerBestLap;
+    let slowCap = 0.06;
+    if (pBest && this.bestLap) slowCap = clamp((this.bestLap - pBest) / this.bestLap, 0, 1000 / pBest);
+    const bandRaw = this.playerGap === undefined ? 1 : clamp(1 - this.playerGap / 300, 1 - slowCap, 1.06);
     // ...but only where the car is not already at the limit. Slowing a car mid-corner is what puts it on
     // the grass: ungated, the band took off-road from 4.4% to 14.7% and rescues from 3 to 13. On a straight
     // lifting costs time and nothing else, which is exactly what the band is for.
