@@ -75,3 +75,29 @@ Two consequences, and neither is a defect:
 So never quote these numbers as audited or confidential figures. They answer "how many,
 which pages, from where" and nothing about who; if a number is going to be repeated
 outside this work, say where it came from and that it is a third-party count.
+
+## Every video must be faststart
+
+The moov atom has to come before the mdat. If it sits at the end, a browser
+downloads almost the whole file before it can start playing, and some players
+refuse it outright - Chrome reports `MEDIA_ERR_SRC_NOT_SUPPORTED` (error 4).
+SLATE shipped that way on 24 Dec 2026: moov at byte 10,828,593, mdat at 44, in
+a 10.8 MB file. It passed every other check and broke the gate's video checks,
+which then made the hero checks in the same run fail too.
+
+`qa/check-faststart.mjs` now runs in the publish chain and refuses it. The fix
+is lossless - no re-encode, no quality change, nothing cropped:
+
+```bash
+ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4
+```
+
+Then confirm the atom order, do not assume it:
+
+```bash
+python3 - <<'EOF'
+d=open('out.mp4','rb').read(); print('moov@',d.find(b'moov'),'mdat@',d.find(b'mdat'))
+EOF
+```
+
+Check every new piece before it goes in, not only the ones that look big.
