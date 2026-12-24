@@ -201,6 +201,7 @@
     var info = el("div", "info");
     info.appendChild(el("h3", "t", p.title));
     info.appendChild(el("p", "m", p.meta || ""));
+    if (p.cardLabel) info.appendChild(el("p", "honest", p.cardLabel));
     card.appendChild(info);
 
     if (p.kind === "video") {

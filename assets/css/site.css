@@ -322,6 +322,7 @@ button{font:inherit;color:inherit}
 .card .info{padding:14px 15px 16px;border-top:1px solid var(--line-soft)}
 .card .t{font-family:var(--serif);font-weight:400;font-size:clamp(17px,1.5vw,21px);margin:0;line-height:1.1}
 .card .m{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:6px 0 0}
+.card .honest{font-family:var(--mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,179,71,.72);margin:7px 0 0;padding-top:7px;border-top:1px solid var(--line-soft);line-height:1.5}
 .credit{
   margin:clamp(28px,5vh,48px) 0 0;max-width:92ch;font-family:var(--mono);font-size:9.5px;
   letter-spacing:.1em;line-height:1.9;color:rgba(244,240,232,.34);

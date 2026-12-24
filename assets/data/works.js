@@ -48,6 +48,7 @@ window.WORKS = {
       blurb: "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
       note: "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
       honesty: "Every frame drawn in code. Every sound synthesised.",
+      cardLabel: "Every frame drawn in code \u00b7 every sound synthesised",
       tools: ["Python", "FFmpeg"]
     },
     {
