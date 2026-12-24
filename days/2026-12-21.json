@@ -57,13 +57,13 @@
    "ratio": "9:16",
    "meta": "Motion · kinetic type and sound design · 1:10 · vertical · sound",
    "blurb": "A video call from an unknown number, a drugs parcel in your name, two lakh demanded on the spot. The reel walks the digital arrest scam, then the four red flags, the facts, and what to do instead.",
-   "note": "Made for the I4C / Ministry of Home Affairs Cyber Suraksha Reel Making Competition 2026. Every frame is code-generated motion and every sound is synthesised: no stock footage, no third-party music, no logos. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. The competition result is not out; this is an entry, not client work.",
+   "note": "A cyber-safety short made for the I4C Cyber Suraksha reel competition 2026, which could not be entered: no submission route was ever confirmed and the organisers never answered. Every frame is code-generated motion, the narration is AI, and the scam call is a re-enactment, not real footage. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. Not client work, and it won nothing.",
    "order": 3,
    "tools": [
     "Python",
     "FFmpeg"
    ],
-   "honesty": "Every frame drawn in code. Every sound synthesised."
+   "honesty": "Every frame drawn in code. AI narration. The scam call is a re-enactment, not real footage."
   }
  ],
  "count": 3,

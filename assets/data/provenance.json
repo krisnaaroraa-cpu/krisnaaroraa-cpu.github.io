@@ -44,8 +44,8 @@
       ],
       "tools_basis": "Recorded in works.js when the piece was published; the file is a code-rendered motion piece and the source build used Python and ffmpeg.",
       "media_basis": "authored by the owner",
-      "media_note": "1080x1920, 70.000 s, with audio. Needs an honesty line before the next publish (checker refuses without one).",
-      "honesty_basis": "The honesty line is built from this piece's own note in works.js: it records the piece as an I4C Cyber Suraksha competition entry, every frame code-generated and every sound synthesised, with tools Python and FFmpeg. Nothing in the line goes beyond that note."
+      "media_note": "1080x1920, 70.000 s, with audio. Byte-identical to the Cyber Safe Yuva reel held in the owner's Drive (sha256 76ba594d478a7b78c167837d68ea18852ed9e1d131b68c1b692ab8eb44b5c6fd).",
+      "honesty_basis": "The honesty line is built from this piece's own note in works.js: every frame is code-generated motion, the narration is AI, and the scam call is a re-enactment rather than real footage. The piece itself credits the I4C / NCTAU advisory TAU/ADV/003 on screen."
     },
     "room-build": {
       "tools": [
