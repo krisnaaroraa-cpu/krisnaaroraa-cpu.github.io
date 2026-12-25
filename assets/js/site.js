@@ -7,7 +7,7 @@
   var DATA = window.WORKS || { pieces: [] };
   var PIECES = (DATA.pieces || []).slice();
   var CAT = { edit: "Edit", motion: "Motion", "3d": "3D", web: "Web", logo: "Logo animation" };
-  var SCENE_IDS = ["signal-loss", "kadak", "armillary", "roblox"];
+  var SCENE_IDS = ["stack", "the-room-remembers", "spill-thirty", "digital-arrest"];
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var touch = window.matchMedia("(hover:none)").matches;
 
@@ -71,8 +71,12 @@
       var wide = isWide(p);
       var box = el("div", "scene-media" + (wide ? "" : " tall"));
       box.appendChild(mediaFor(p, { muted: true }));
-      var tag = /spec ad/i.test(p.note || "") ? "SPEC AD"
-              : /stock/i.test(p.note || "") ? "STOCK FOOTAGE" : "";
+      // the tag is an honesty label, so it must not fire on a negation:
+      // "nothing stock" and "no stock footage" are the opposite of stock footage.
+      var note = p.note || "";
+      var deniesStock = /\b(no|nothing|not|without|never)\b[^.]{0,40}?\bstock\b/i.test(note);
+      var tag = /spec ad/i.test(note) ? "SPEC AD"
+              : (!deniesStock && /\bstock\b/i.test(note)) ? "STOCK FOOTAGE" : "";
       if (tag) box.appendChild(el("span", "tagline-tag", tag));
 
       var body = el("div", "scene-body");
@@ -120,12 +124,14 @@
       });
       art.style.cursor = "pointer";
       scenesWrap.appendChild(art);
-      // a section with nothing in it is a hole: hide the band rather than show a heading
-      if (i === SCENE_IDS.length - 1 && !scenesWrap.children.length) {
-        var band = scenesWrap.closest ? scenesWrap.closest(".band") : null;
-        if (band) band.hidden = true;
-      }
     });
+    // a section with nothing in it is a hole: hide the band rather than show a
+    // heading over nothing. This runs after the loop on purpose - inside it, the
+    // "piece not found" early return skips it and the empty band stays visible.
+    if (!scenesWrap.children.length) {
+      var band = scenesWrap.closest ? scenesWrap.closest(".band") : null;
+      if (band) band.hidden = true;
+    }
   }
 
   /* ── range: web builds ────────────────────────────────────── */
