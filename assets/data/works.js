@@ -13,6 +13,32 @@ window.WORKS = {
   },
   pieces: [
     {
+      id: "spec-bhor", title: "BHOR", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/spec-bhor.mp4",
+      added: "2026-12-25",
+      src: "assets/media/spec-bhor.mp4", poster: "assets/media/spec-bhor-poster.jpg",
+      cardPoster: "assets/media/spec-bhor-card.jpg", cardRatio: "1080:584", ratio: "9:16",
+      meta: "Spec ad \u00b7 invented brand \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+      blurb: "Thirty seconds, vertical, for a speaker brand that does not exist: a product render, one line of copy and a cut built around the object.",
+      note: "A spec ad made end to end here. The product is his own Blender render of a portable speaker; the brand, the copy, the edit and the score were made for this piece. Every frame is drawn in code and the sound is synthesised - no stock footage, no library track, no client material. It ends on its own honesty card so nothing in it can be read as a client job.",
+      honesty: "Spec work. Bhor is an invented brand and this is not a client campaign. The product render is his own.",
+      tools: ["Python", "Pillow", "FFmpeg"]
+    },
+    {
+      id: "spec-naqab", title: "NAQAB", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/spec-naqab.mp4",
+      added: "2026-12-25",
+      src: "assets/media/spec-naqab.mp4", poster: "assets/media/spec-naqab-poster.jpg",
+      cardPoster: "assets/media/spec-naqab-card.jpg", cardRatio: "1080:584", ratio: "9:16",
+      meta: "Spec ad \u00b7 title sequence \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+      blurb: "The motion one: a title sequence for an invented label, built around his own SPILL piece - one shot, no cuts.",
+      note: "Second of the two spec ads. The footage is his own SPILL piece, played muted inside the ad's frame; the label, the copy, the timing and the score are made for this piece. Written to show the thing a still cannot: that the work moves. It ends on the same honesty card.",
+      honesty: "Spec work. Naqab is an invented label, not a client. The footage is his own SPILL piece, not client material.",
+      tools: ["Python", "Pillow", "FFmpeg"]
+    },
+    {
       id: "stack", title: "STACK", category: "3d", kind: "video",
       type: "video",
       url: "/assets/media/stack30-web.mp4",
