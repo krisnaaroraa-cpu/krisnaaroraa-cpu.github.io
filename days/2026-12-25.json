@@ -15,7 +15,7 @@
  "tools": [
   "Blender"
  ],
- "count": 1,
+ "count": 3,
  "pieces": [
   {
    "title": "STACK",
@@ -33,6 +33,49 @@
     "Blender"
    ],
    "honesty": "Modelled, lit and rendered in Blender for this portfolio, not client work. Every sound synthesised rather than recorded."
+  },
+  {
+   "title": "BHOR",
+   "category": "motion",
+   "kind": "video",
+   "src": "assets/media/spec-bhor.mp4",
+   "poster": "assets/media/spec-bhor-poster.jpg",
+   "cardPoster": "assets/media/spec-bhor-card.jpg",
+   "ratio": "9:16",
+   "meta": "Spec ad · invented brand · 0:30 · vertical · sound",
+   "blurb": "Thirty seconds, vertical, for a speaker brand that does not exist: a product render, one line of copy and a cut built around the object.",
+   "note": "A spec ad made end to end here. The product is his own Blender render of a portable speaker; the brand, the copy, the edit and the score were made for this piece. Every frame is drawn in code and the sound is synthesised - no stock footage, no library track, no client material. It ends on its own honesty card so nothing in it can be read as a client job.",
+   "order": 2,
+   "tools": [
+    "Python",
+    "Pillow",
+    "FFmpeg"
+   ],
+   "honesty": "Spec work. Bhor is an invented brand and this is not a client campaign. The product render is his own."
+  },
+  {
+   "title": "NAQAB",
+   "category": "motion",
+   "kind": "video",
+   "src": "assets/media/spec-naqab.mp4",
+   "poster": "assets/media/spec-naqab-poster.jpg",
+   "cardPoster": "assets/media/spec-naqab-card.jpg",
+   "ratio": "9:16",
+   "meta": "Spec ad · title sequence · 0:30 · vertical · sound",
+   "blurb": "The motion one: a title sequence for an invented label, built around his own SPILL piece - one shot, no cuts.",
+   "note": "Second of the two spec ads. The footage is his own SPILL piece, played muted inside the ad's frame; the label, the copy, the timing and the score are made for this piece. Written to show the thing a still cannot: that the work moves. It ends on the same honesty card.",
+   "order": 3,
+   "tools": [
+    "Python",
+    "Pillow",
+    "FFmpeg"
+   ],
+   "honesty": "Spec work. Naqab is an invented label, not a client. The footage is his own SPILL piece, not client material."
   }
+ ],
+ "titles": [
+  "STACK",
+  "BHOR",
+  "NAQAB"
  ]
 }

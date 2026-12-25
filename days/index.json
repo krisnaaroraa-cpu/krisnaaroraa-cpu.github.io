@@ -13,7 +13,7 @@
    "src": "assets/media/spill-thirty.mp4",
    "href": null,
    "ratio": "4:5",
-   "meta": "Motion \u00b7 embossed type, light and sound \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+   "meta": "Motion · embossed type, light and sound · 0:30 · vertical · sound",
    "count": 3,
    "titles": [
     "SPILL",
@@ -32,7 +32,7 @@
    "src": "assets/media/fold30-web.mp4",
    "href": null,
    "ratio": "4:5",
-   "meta": "3D \u00b7 design study \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+   "meta": "3D · design study · 0:30 · vertical · sound",
    "count": 1
   },
   {
@@ -46,7 +46,7 @@
    "src": "assets/media/slate30-web.mp4",
    "href": null,
    "ratio": "4:5",
-   "meta": "Motion \u00b7 carved and gilded type \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+   "meta": "Motion · carved and gilded type · 0:30 · vertical · sound",
    "count": 1
   },
   {
@@ -60,8 +60,13 @@
    "src": "assets/media/stack30-web.mp4",
    "href": null,
    "ratio": "4:5",
-   "meta": "3D \u00b7 stacked stone type \u00b7 0:15 \u00b7 vertical \u00b7 sound",
-   "count": 1
+   "meta": "3D · stacked stone type · 0:15 · vertical · sound",
+   "count": 3,
+   "titles": [
+    "STACK",
+    "BHOR",
+    "NAQAB"
+   ]
   }
  ],
  "posted": 6,
