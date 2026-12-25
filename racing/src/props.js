@@ -33,18 +33,37 @@ function makeConifer() {
 
 function makeBroadleaf() {
   const g = new THREE.Group();
+  // A pole with a ball on top is not a broadleaf. The trunk was 0.18-0.34 m across and 3.4 m tall with the
+  // canopy starting at 3.85 m, so every tree in the build read as a thin mast with a gap under the crown.
+  // Thicker at the base, shorter, and the canopy brought down to meet it.
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.34, 3.4, 6),
+    new THREE.CylinderGeometry(0.30, 0.52, 2.6, 7),
     new THREE.MeshStandardMaterial({ color: 0x4b3a2a, roughness: 0.95 })
   );
-  trunk.position.y = 1.7;
+  trunk.position.y = 1.3;
   g.add(trunk);
-  const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x33461f, emissiveIntensity: 1 });
-  const blobs = [[0, 4.4, 0, 2.5], [1.2, 3.9, 0.5, 1.8], [-1.1, 4.0, -0.6, 1.7], [0.2, 5.4, -0.4, 1.6]];
-  for (const [x, y, z, r] of blobs) {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), leafMat);
+  // A CROWN WITH A SILHOUETTE, not four balls. The old tree was a 3.4 m trunk nobody could see at speed and
+  // four icosahedron blobs of radius 1.6-2.5 all centred within a metre of the axis, so at 1280 the tree read
+  // as a green disc with no trunk and no volume (measured 25 Dec: the crown colour is white with a green
+  // emissive 0x33461f, which is why every colour change to the scrub never touched them). Seven lobes now:
+  // wider than they are tall, pushed out from the axis so the outline is lumpy rather than circular, and two
+  // of them sit lower to fill the gap between trunk and crown. The emissive is cut to a dark moss so the
+  // shading has something to work with - the bright green was the emissive floor, not the tint.
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x131d0d, emissiveIntensity: 1 });
+  const blobs = [
+    [0.0, 4.05, 0.0, 1.85, 1.30, 1.20, 1.0],     // main mass
+    [1.45, 3.55, 0.45, 1.30, 0.90, 1.05, 0.35],  // right
+    [-1.35, 3.75, -0.5, 1.25, 0.85, 1.0, -0.4],  // left
+    [0.35, 5.05, -0.35, 1.05, 0.85, 0.95, 0.9],  // top
+    [-0.6, 3.15, 0.9, 1.0, 0.75, 0.85, 1.6],     // front low
+    [0.95, 2.85, -0.9, 0.95, 0.70, 0.9, -1.2],   // back low
+    [-0.15, 4.65, 0.95, 0.85, 0.65, 0.75, 0.2],  // front top
+  ];
+  for (const [x, y, z, sx, sy, sz, rot] of blobs) {
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), leafMat);
     m.position.set(x, y, z);
-    m.rotation.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    m.rotation.set(rot * 0.6, rot * 1.7, rot * 0.4);
     g.add(m);
   }
   return g;
@@ -87,6 +106,7 @@ export class Props {
     scene.add(this.group);
     this._forest();
     this._scrub();
+    this._roadTrees();
     this._rocks();
     this._roadside();
     this._festival();
@@ -105,6 +125,8 @@ export class Props {
   _forest() {
     const track = this.track;
     const rnd = mulberry32(4242);
+    const barkLo = new THREE.Color(0x6d5640), barkHi = new THREE.Color(0xa89070);
+    const barkCol = new THREE.Color();
     const b = track.bbox;
     const species = [
       { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.45, 1.3], height: 8.4, tint: [0x33452a, 0x5d6d4a] },
@@ -122,7 +144,7 @@ export class Props {
         im.receiveShadow = true;
         im.instanceMatrix.setUsage(THREE.StaticDrawUsage);
         im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(sp.count * 3), 3);
-        inst.push({ mesh: im, base: m.position.clone(), proto: m });
+        inst.push({ mesh: im, base: m.position.clone(), proto: m, isTrunk: m.material.color.getHex() === 0x4b3a2a });
       }
       let placed = 0, tries = 0;
       // The opening shot swings the camera off the car's centreline, and at 1.5 s a single conifer
@@ -163,13 +185,15 @@ export class Props {
         // brightest thing in every frame
         col.setHex(sp.tint[0]).lerp(new THREE.Color(sp.tint[1]), rnd());
         col.setRGB(Math.pow(col.r, 2.2), Math.pow(col.g, 2.2), Math.pow(col.b, 2.2));
-        for (const { mesh, base } of inst) {
+        for (const { mesh, base, isTrunk } of inst) {
           dummy.position.set(x + base.x * s, h + base.y * s, z + base.z * s);
           dummy.rotation.set(0, rot, 0);
           dummy.scale.setScalar(s);
           dummy.updateMatrix();
           mesh.setMatrixAt(placed, dummy.matrix);
-          mesh.setColorAt(placed, col);
+          // A trunk is not a leaf: tinting it with the foliage colour multiplies 0x4b3a2a down to black, so
+          // every forest trunk rendered as a black post. Bark keeps its own value, varied per tree.
+          mesh.setColorAt(placed, isTrunk ? barkCol.copy(barkLo).lerp(barkHi, rnd()) : col);
         }
         placed++;
       }
@@ -182,6 +206,118 @@ export class Props {
     }
   }
 
+
+  // Contact shadows. The renderer has no occlusion, and the sun's shadow camera covers only 90 m around the
+  // car, so a tree further out stands on the hillside with nothing under it. One instanced radial-gradient
+  // quad per trunk, laid on the ground, is the cheap depth cue. It is named so a capture can assert that it is
+  // actually in the scene at the right height before anyone argues about whether it is strong enough.
+  _blobShadows(entries, name = 'contactShadows') {
+    if (!entries.length) return;
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g2 = c.getContext('2d');
+    const grd = g2.createRadialGradient(32, 32, 2, 32, 32, 31);
+    grd.addColorStop(0, 'rgba(0,0,0,0.80)');
+    grd.addColorStop(0.5, 'rgba(0,0,0,0.42)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g2.fillStyle = grd;
+    g2.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, depthWrite: false, opacity: 1.0,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    });
+    const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, entries.length);
+    im.name = name;
+    im.receiveShadow = false;
+    im.castShadow = false;
+    im.frustumCulled = false;
+    im.renderOrder = 1;
+    const d = new THREE.Object3D();
+    const up = new THREE.Vector3(0, 0, 1);
+    entries.forEach(([x, y, z, r], i) => {
+      const e = 1.2;
+      const hx = this.track.sampledGround(x + e, z) - this.track.sampledGround(x - e, z);
+      const hz = this.track.sampledGround(x, z + e) - this.track.sampledGround(x, z - e);
+      const nrm = new THREE.Vector3(-hx / (2 * e), 1, -hz / (2 * e)).normalize();
+      d.position.set(x, y + 0.06, z);
+      d.quaternion.setFromUnitVectors(up, nrm);
+      d.rotateZ(i * 2.399);
+      d.scale.set(r * 2, r * 2, 1);
+      d.updateMatrix();
+      im.setMatrixAt(i, d.matrix);
+    });
+    im.instanceMatrix.needsUpdate = true;
+    this.group.add(im);
+  }
+
+  // Roadside broadleaves. Every piece of vegetation at camera height on the verge was a ball, so the
+  // frame had no trunks anywhere near the eye. Thirty real trees with trunks and lumpy crowns beat a
+  // hundred more bushes for the two-second read, which is the bar this pass is judged on.
+  _roadTrees() {
+    const track = this.track;
+    const rnd = mulberry32(9091);
+    const proto = makeBroadleaf();
+    const parts = [];
+    proto.traverse((o) => { if (o.isMesh) parts.push(o); });
+    const count = Math.round(320 * this.density);
+    const inst = [];
+    for (const m of parts) {
+      const im = new THREE.InstancedMesh(m.geometry, m.material, count);
+      im.castShadow = true;
+      im.receiveShadow = true;
+      im.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+      this.group.add(im);
+      inst.push({ mesh: im, base: m.position.clone(), proto: m, isTrunk: m.material.color.getHex() === 0x4b3a2a });
+    }
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    const lo = new THREE.Color(0x27301f), hi = new THREE.Color(0x47513a);
+    const barkLo = new THREE.Color(0x7a6146), barkHi = new THREE.Color(0xb39a78);
+    const barkCol = new THREE.Color();
+    const sx = track.px[track.startIndex], sz = track.pz[track.startIndex];
+    const shadows = [];
+    let placed = 0;
+    for (let n = 0; n < count * 12 && placed < count; n++) {
+      const k = Math.floor(rnd() * track.count);
+      if (track.viaduct[k] > 0.2) continue;
+      const side = rnd() < 0.5 ? -1 : 1;
+      const lat = side * (track.width[k] * 0.5 + 3.4 + Math.pow(rnd(), 1.4) * 12);
+      const x = track.px[k] + track.rx[k] * lat + (rnd() - 0.5) * 2.2;
+      const z = track.pz[k] + track.rz[k] * lat + (rnd() - 0.5) * 2.2;
+      if (Math.hypot(x - sx, z - sz) < 30) continue;
+      if (track.nearestCoarse(x, z).distance < 3.2) continue;
+      if (groundSlope(track, x, z) > 0.75) continue;
+      const h = track.sampledGround(x, z);
+      const sc = 0.52 + Math.pow(rnd(), 1.3) * 0.62;
+      const rotY = rnd() * TAU;
+      col.copy(lo).lerp(hi, rnd());
+      for (const it of inst) {
+        dummy.position.set(x, h, z);
+        dummy.rotation.set(0, rotY, 0);
+        dummy.scale.setScalar(sc);
+        dummy.updateMatrix();
+        dummy.matrix.multiply(new THREE.Matrix4().makeTranslation(it.base.x, it.base.y, it.base.z));
+        it.mesh.setMatrixAt(placed, dummy.matrix);
+        // The trunk is its own mesh and was taking the leaf tint: 0x4b3a2a multiplied by a dark olive is
+        // black, which is why every roadside trunk rendered as a black post with no readable bark. Bark gets
+        // its own range, sampled per tree so a stand does not look stamped from one stencil.
+        if (it.isTrunk) it.mesh.setColorAt(placed, barkCol.copy(barkLo).lerp(barkHi, rnd()));
+        else it.mesh.setColorAt(placed, col);
+      }
+      shadows.push([x, h, z, 2.1 * sc]);
+      placed++;
+    }
+    this._blobShadows(shadows);
+    for (const it of inst) {
+      it.mesh.count = placed;
+      it.mesh.instanceMatrix.needsUpdate = true;
+      if (it.mesh.instanceColor) it.mesh.instanceColor.needsUpdate = true;
+    }
+    console.log('[props] roadside trees', placed);
+  }
 
   // Low scrub hugging the road: the 9 m margin the forest leaves bare is what
   // made the verge read as an empty green strip.
@@ -197,9 +333,13 @@ export class Props {
     const vtmp = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       vtmp.fromBufferAttribute(pos, i).normalize();
+      // A lumpy sphere still reads as a ball. Three lobes around the vertical axis give the silhouette
+      // bumps that survive at any yaw, which is what separates a bush from a ball at 1280.
+      const th = Math.atan2(vtmp.z, vtmp.x);
       const wob = 1
-        + 0.16 * Math.sin(vtmp.x * 2.6 + 0.7) * Math.cos(vtmp.z * 2.2 - 0.4)
-        + 0.09 * Math.sin(vtmp.y * 3.1 + 1.3);
+        + 0.30 * Math.cos(3 * th + 0.5) * Math.cos(vtmp.y * 1.6)
+        + 0.13 * Math.sin(vtmp.y * 3.1 + 1.3)
+        + 0.07 * Math.sin(vtmp.x * 7.3 + vtmp.z * 5.1);
       pos.setXYZ(i, vtmp.x * wob, vtmp.y * wob * 0.66, vtmp.z * wob);
     }
     geo.computeVertexNormals();
@@ -214,7 +354,7 @@ export class Props {
     // same saturated cartoon green whatever its own tint. InstancedMesh has no per-instance emissive,
     // so the floor is added in the fragment shader from vColor, which already carries the instance
     // colour. The scale is set per frame from the scene's ambient in update().
-    mat.userData.uEm = { value: 0.55 };
+    mat.userData.uEm = { value: 0.26 };
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uEm = mat.userData.uEm;
       sh.fragmentShader = sh.fragmentShader
@@ -223,6 +363,7 @@ export class Props {
     };
     mat.customProgramCacheKey = () => 'scrub-per-instance-emissive';
     const count = Math.round(1800 * this.density);
+    const scrubShadows = [];
     const im = new THREE.InstancedMesh(geo, mat, count);
     im.castShadow = true;
     im.receiveShadow = true;
@@ -251,10 +392,14 @@ export class Props {
       // Vegetation at a low sun is darker and greyer than the ground it stands on, not more vivid: the
       // first pass used 0x4d6a38-0x77914f and read as bright green blobs sitting ON the slope. Pulled
       // into the slope's own family - olive-grey, desaturated, a value below the grass.
-      col.setHex(0x3f4a33).lerp(new THREE.Color(0x5d6a48), rnd());
+      col.setHex(0x3a4530).lerp(new THREE.Color(0x55603f), rnd());
       im.setColorAt(placed, col);
+      // The bushes touch the ground too: without a contact shadow a bush on a bright slope floats. Half the
+      // tree radius, because a bush sits on the ground rather than standing on a trunk.
+      scrubShadows.push([x, h, z, s * 0.95]);
       placed++;
     }
+    this._blobShadows(scrubShadows, 'contactShadowsScrub');
     im.count = placed;
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;

@@ -698,6 +698,39 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
     return geo;
   }
 
+  // A high-frequency aggregate map. Per-vertex tint is the wrong space for a road surface (see the rule in
+  // BUILD_LOG: vertex colour is linear albedo and the picture is made after the tone curve), so the road needs
+  // something with grain in it at the scale a wheel actually sees. This is a small tileable noise canvas sampled
+  // at ~0.4 m and multiplied into the albedo: it gives the tarmac a tooth without touching its value.
+  _asphaltDetail() {
+    const n = 128;
+    const c = document.createElement('canvas');
+    c.width = c.height = n;
+    const g2 = c.getContext('2d');
+    const img = g2.createImageData(n, n);
+    let seed = 20251225;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const grid = new Float32Array(n * n);
+    for (let i = 0; i < n * n; i++) grid[i] = rnd();
+    const sample = (x, y) => grid[((y % n + n) % n) * n + ((x % n + n) % n)];
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const fine = sample(x, y) * 0.55;
+        const mid = (sample(x >> 1, y >> 1) + sample((x >> 1) + 1, y >> 1) + sample(x >> 1, (y >> 1) + 1) + sample((x >> 1) + 1, (y >> 1) + 1)) * 0.1125;
+        const v = Math.max(0, Math.min(255, Math.round((fine + mid) * 255)));
+        const o = (y * n + x) * 4;
+        img.data[o] = img.data[o + 1] = img.data[o + 2] = v;
+        img.data[o + 3] = 255;
+      }
+    }
+    g2.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
   _roadMesh() {
     const t = this;
     const tex = asphaltTextures();
@@ -713,15 +746,21 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       const crown = 0.07 * (1 - Math.pow(u * 2 - 1, 2));
       const sM = t.sArr[k];
       // long-wave tone: patches of darker and lighter tarmac tens of metres long
-      const long = 0.90 + 0.14 * (0.5 + 0.5 * Math.sin(sM * 0.0125 + Math.sin(sM * 0.0031) * 2.4));
+      // Contrast doubled. The tints were all there and all too polite: at 0.90-1.04 multipliers the road
+      // still read as one flat grey with a white line, because a 5% albedo swing is invisible under a bright
+      // sun and a tone curve. These are the same shapes, with amplitudes the eye can actually see.
+      const long = 0.82 + 0.26 * (0.5 + 0.5 * Math.sin(sM * 0.0125 + Math.sin(sM * 0.0031) * 2.4));
       // tyre wear: two bands following the racing line, plus a lighter polished centre between them
       const rl = t.racingLine ? t.racingLine[k] : 0;
-      const wear = 0.115 * Math.exp(-Math.pow((lat - rl - 0.85) / 0.55, 2))
-                 + 0.115 * Math.exp(-Math.pow((lat - rl + 0.85) / 0.55, 2));
-      const polish = 0.045 * Math.exp(-Math.pow((lat - rl) / 0.45, 2));
+      // Two narrow strips where the wheels actually run, not one broad smudge: the old bands were 0.55 m
+      // wide at 0.85 m separation, which at 1280 merged into a single soft stripe down the lane. Narrower
+      // and further apart, so the lane centre stays darker and cleaner between them.
+      const wear = 0.26 * Math.exp(-Math.pow((lat - rl - 1.05) / 0.30, 2))
+                 + 0.26 * Math.exp(-Math.pow((lat - rl + 1.05) / 0.30, 2));
+      const polish = 0.065 * Math.exp(-Math.pow((lat - rl) / 0.45, 2));
       // and a slightly darker edge, where the surface is never swept
-      const edge = 0.10 * Math.pow(Math.min(1, Math.abs(lat) / Math.max(half, 1)), 8);
-      const c = Math.max(0.55, long + polish - wear - edge);
+      const edge = 0.18 * Math.pow(Math.min(1, Math.abs(lat) / Math.max(half, 1)), 8);
+      const c = Math.max(0.48, long + polish - wear - edge);
       return {
         x: t.px[k] + t.rx[k] * lat,
         y: t.py[k] + t.ry[k] * lat + crown,
@@ -744,6 +783,17 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.08,
     });
     mat.map.wrapT = THREE.RepeatWrapping;
+    // Detail map blended into albedo. vMapUv is the road's own UV (u across the road, v along it in 9 m tiles),
+    // so x24 samples the noise at about 0.37 m across and along - aggregate scale, not dirt.
+    const detail = this._asphaltDetail();
+    mat.userData.uDetail = { value: detail };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uDetail = mat.userData.uDetail;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= 0.84 + 0.32 * texture2D(uDetail, vMapUv * 24.0).g;');
+    };
+    mat.customProgramCacheKey = () => 'road-detail';
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.name = 'road';
