@@ -217,10 +217,11 @@ button{font:inherit;color:inherit}
 
 /* ── scenes ──────────────────────────────────────────────── */
 .scenes{display:flex;flex-direction:column;gap:clamp(64px,11vh,140px)}
-.band[hidden]{display:none}
-/* a video with nothing to paint yet is invisible, not broken */
+.band[hidden]{display:none}   /* a hidden band must actually hide, even though .band sets display */
+/* a video with nothing to paint yet is invisible, not broken. The fade lives in
+   each media rule's own transition list below: a separate rule here would lose to
+   them, because they come later and are no less specific. */
 video.media-pending{opacity:0}
-.scene-media video,.card .thumb video,.front-media video{transition:opacity .35s ease}   /* a hidden band must actually hide, even though .band sets display */
 .scene{position:relative}
 .scene-top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}
 .scene-num{font-family:var(--serif);font-size:clamp(28px,3.4vw,46px);line-height:1;color:rgba(244,240,232,.28)}
@@ -317,7 +318,7 @@ video.media-pending{opacity:0}
 .card .thumb{position:relative;overflow:hidden;background:#08080a;aspect-ratio:4/5}
 .card .thumb.fit{background:#000}
 .card.wide .thumb{aspect-ratio:16/9}
-.card .thumb video,.card .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease),filter .5s ease}
+.card .thumb video,.card .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease),filter .5s ease,opacity .35s ease}
 .card:hover .thumb video,.card:hover .thumb img{transform:scale(1.04)}
 .card .cat{
   position:absolute;left:10px;top:10px;z-index:2;font-family:var(--mono);font-size:8.5px;letter-spacing:.18em;
@@ -394,7 +395,7 @@ video.media-pending{opacity:0}
 .reveal.in{opacity:1;transform:none}
 .reveal-clip{clip-path:inset(0 0 100% 0);transition:clip-path 1.1s var(--ease)}
 .reveal-clip.in{clip-path:inset(0 0 0 0)}
-.scene-media img,.scene-media video{transition:transform 1.2s var(--ease)}
+.scene-media img,.scene-media video{transition:transform 1.2s var(--ease),opacity .35s ease}
 .scene.in .scene-media img,.scene.in .scene-media video{transform:scale(1)}
 
 /* ── lightbox ────────────────────────────────────────────── */
@@ -519,7 +520,7 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
 .front-media{position:absolute;inset:0;z-index:0;overflow:hidden}
 .front-media video,.front-media img{
   width:100%;height:100%;object-fit:contain;object-position:center;
-  filter:saturate(.96) contrast(1.02);
+  filter:saturate(.96) contrast(1.02);transition:opacity .35s ease;
 }
 /* a piece is a screening, not a wallpaper: whatever its shape, it is shown
    whole. Nothing on this site is ever cropped to fit a frame. */
