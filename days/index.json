@@ -1,6 +1,6 @@
 {
  "start": "2026-12-21",
- "last": "2026-12-24",
+ "last": "2026-12-25",
  "days": [
   {
    "date": "2026-12-21",
@@ -48,14 +48,28 @@
    "ratio": "4:5",
    "meta": "Motion \u00b7 carved and gilded type \u00b7 0:30 \u00b7 vertical \u00b7 sound",
    "count": 1
+  },
+  {
+   "date": "2026-12-25",
+   "day": 5,
+   "hasPiece": true,
+   "title": "STACK",
+   "category": "3d",
+   "kind": "video",
+   "poster": "assets/media/stack30-poster.jpg",
+   "src": "assets/media/stack30-web.mp4",
+   "href": null,
+   "ratio": "4:5",
+   "meta": "3D \u00b7 stacked stone type \u00b7 0:15 \u00b7 vertical \u00b7 sound",
+   "count": 1
   }
  ],
- "posted": 5,
- "span": 3,
+ "posted": 6,
+ "span": 4,
  "gaps": 0,
  "counts": {
   "motion": 4,
-  "3d": 1
+  "3d": 2
  },
- "generated": "2026-12-24"
+ "generated": "2026-12-25"
 }

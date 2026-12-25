@@ -1,6 +1,15 @@
 {
   "_what": "Where every claim on the site comes from. The claim checker (qa/check-claims.mjs) refuses a deploy when a piece has no record here, when the tools list disagrees with the record, or when a stock/licensed claim has no media basis. Facts marked measured are re-derived from the files at check time, never trusted from this file.",
   "pieces": {
+    "stack": {
+      "tools": [
+        "Blender"
+      ],
+      "tools_basis": "Modelled and rendered in Blender 5.3.1, Cycles, CPU, one thread, on this machine - stated by the builder. Everything in the frame is procedural geometry built in a Python script: 22 bevelled cube blocks with randomised stone values and a UV-sphere backdrop scaled flat for the gradient. No imported mesh, no scanned or downloaded model, no image textures, no HDRIs. Stone is a Voronoi and noise shader network on object-space coordinates, the backdrop fade is a length-to-map-range ramp, and the lighting is three placed lights: a hard warm sun key, a cool sun rim and an area fill.",
+      "media_basis": "authored by the owner",
+      "media_note": "1080x1350, 15.000 s, 360 frames at 24 fps, h264 + AAC 48 kHz stereo, with audio. Poster is frame 355 of the master; the 1080x584 thumb is a crop of that same frame. The carved name uses Archivo Black (SIL Open Font License 1.1), the same face as SLATE - the only third-party asset. No footage, no stock, no AI image generation.",
+      "honesty_basis": "Every clause is checkable against the builder's account and the file: the render is Blender/Cycles from a Python-built scene, the piece was made for this portfolio rather than a client, and the audio is synthesised sample by sample in Python (filtered noise for impacts and shear grind, sine and triangle tones for the low hits, a generated room tone) with no samples, loops, library or music. The file carries an AAC stereo stream, so 'synthesised rather than recorded' is a claim about origin, not presence."
+    },
     "the-room-remembers": {
       "tools": [
         "Blender"

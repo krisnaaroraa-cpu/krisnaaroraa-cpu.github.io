@@ -5,13 +5,26 @@
    Nothing else on the site needs touching.
    ───────────────────────────────────────────────────────────── */
 window.WORKS = {
-  updated: "24 December 2026",
+  updated: "25 December 2026",
   reel: {
     src: "assets/media/reel.mp4",
     poster: "assets/media/reel-poster.jpg",
     meta: "REEL 2026 · 0:45 · CUT FROM THE PIECES BELOW"
   },
   pieces: [
+    {
+      id: "stack", title: "STACK", category: "3d", kind: "video",
+      type: "video",
+      url: "/assets/media/stack30-web.mp4",
+      added: "2026-12-25",
+      src: "assets/media/stack30-web.mp4", poster: "assets/media/stack30-poster.jpg",
+      cardPoster: "assets/media/stack30-thumb.jpg", cardRatio: "1080:584", ratio: "4:5",
+      meta: "3D · stacked stone type · 0:15 · vertical · sound",
+      blurb: "Twenty-two stone blocks fall into a stack and the tower bends under its own weight; when it settles, the name cut through the top block is what the frame closes on.",
+      note: "Twenty-two bevelled blocks drop one at a time and build a tower that does not want to stand: it leans, shears and comes back. The name is cut through the top block and stays readable as the stack moves under it. Everything in the frame is procedural geometry built in a Python script inside Blender, with a noise-and-Voronoi stone shader and three placed lights; nothing imported, no scanned model, no image textures, no HDRIs. Rendered in Cycles at 1080 by 1350, three native shapes from the one scene. The sound is synthesised sample by sample in Python: an impact timed to each block's settle, a grind under the shear, and one hit at 13.2 s on the frame the name lands.",
+      honesty: "Modelled, lit and rendered in Blender for this portfolio, not client work. Every sound synthesised rather than recorded.",
+      tools: ["Blender"]
+    },
     {
       id: "slate-thirty", title: "SLATE", category: "motion", kind: "video",
       type: "video",
