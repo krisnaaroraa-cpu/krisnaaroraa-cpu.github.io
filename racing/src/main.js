@@ -793,8 +793,25 @@ class Game {
     // wrong way
     // A warning that fires on the grid, with the car at zero, tells the player the game does not know
     // where they are. It needs distance covered this race, real speed, and a heading back down the track.
-    if (d < -2 && speed > 5 && r.totalDist > 20) this.wrongWayTimer += dt;
-    else this.wrongWayTimer = Math.max(0, this.wrongWayTimer - dt * 2);
+    // WRONG WAY, REBUILT ON DISTANCE TRAVELLED BACKWARDS, NOT ON A PER-FRAME INDEX STEP. The old test needed a
+    // single frame to move the car 2 track indices backwards, which at 60 fps needs about 120 m/s - so a car
+    // driving back down the track at 39 m/s produced d of 0 or -1 every frame and the warning NEVER fired
+    // (measured 25 Dec, tools/wwcontrol.mjs: 400 m to 248 m of race distance travelled backwards, timer 0,
+    // warning never shown). The test is now the metres covered the wrong way while actually moving, so a
+    // stationary car on the grid cannot accumulate any and a car going the wrong way accumulates 25 m in about
+    // two seconds at racing speed.
+    // Sampled once a second against an anchor, because a per-frame delta at 60 fps is 0 or -1 index and any
+    // decay at racing speed eats it: a car covering 400 m to 248 m of race distance backwards produced a timer
+    // of 0. One second of race distance falling by more than 8 m while the car is moving is a car going the
+    // wrong way, and a stationary car cannot fall at all.
+    this.wwT = (this.wwT || 0) + dt;
+    if (this.wwT >= 1.0) {
+      const fell = this.wwAnchor !== undefined ? this.wwAnchor - r.totalDist : 0;
+      this.wwWrong = fell > 8 && speed > 8 && r.totalDist > 30;
+      this.wwAnchor = r.totalDist;
+      this.wwT = 0;
+    }
+    this.wrongWayTimer = this.wwWrong ? (this.wrongWayTimer || 0) + dt : Math.max(0, (this.wrongWayTimer || 0) - dt * 2);
 
     const lapDist = this.track.length;
     const lapsDone = Math.floor(r.totalDist / lapDist);
