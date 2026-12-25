@@ -6,6 +6,10 @@
 
   var DATA = window.WORKS || { pieces: [] };
   var PIECES = (DATA.pieces || []).slice();
+  // pieces held back from the public index and the log: not his bar yet, kept in
+  // the repo so they can come back rebuilt. The web section still shows its own
+  // builds - they are a different claim, made in a different place.
+  var SHOWN = PIECES.filter(function (p) { return !p.held; });
   var CAT = { edit: "Edit", motion: "Motion", "3d": "3D", web: "Web", logo: "Logo animation" };
   var SCENE_IDS = ["stack", "the-room-remembers", "spill-thirty", "digital-arrest"];
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -189,7 +193,12 @@
     // 4:5 master, 1080x584 card), so the card follows cardRatio when it is set.
     var cardShape = p.cardRatio || p.ratio;
     if (cardShape) thumb.style.aspectRatio = cardShape.replace(":", " / ");
-    thumb.appendChild(el("span", "cat", CAT[p.category] || "Work"));
+    var chip = el("span", "cat", CAT[p.category] || "Work");
+    // a poster with its own headline in the top-left corner would have the
+    // category chip sitting on the first letter, so those cards put it in
+    // the bottom-right where the poster is empty.
+    if (p.chipCorner === "br") chip.classList.add("br");
+    thumb.appendChild(chip);
     var m = mediaFor(p, { muted: true, preload: "none", poster: p.cardPoster, lazySrc: true });
     // an image card is framed by the file itself, not by the declared ratio:
     // the declaration is metadata and it can be wrong, the pixels cannot
@@ -249,12 +258,12 @@
 
   function renderGrid() {
     grid.innerHTML = "";
-    PIECES.filter(function (p) { return active === "all" || p.category === active; })
+    SHOWN.filter(function (p) { return active === "all" || p.category === active; })
       .forEach(function (p) { grid.appendChild(cardFor(p)); });
   }
 
-  var counts = { all: PIECES.length };
-  PIECES.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; });
+  var counts = { all: SHOWN.length };
+  SHOWN.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; });
 
   function buildFilters() {
     var list = [["all", "All"]];
@@ -338,7 +347,7 @@
     }
     var dated = {};
     out.forEach(function (e) { dated[e.title] = 1; });
-    PIECES.forEach(function (p) {
+    SHOWN.forEach(function (p) {
       // a piece that already has a day belongs to the log, not to both lists
       if (dated[p.title]) return;
       out.push({ id: p.id, title: p.title, poster: p.poster || p.src, meta: p.meta, piece: p });
@@ -658,9 +667,9 @@
         // front stays empty rather than guessing.
         var t = istToday();
         var safe = null;
-        for (var i = 0; i < (PIECES || []).length; i++) {
-          var q = PIECES[i].queued;
-          if (!q || q <= t) { safe = PIECES[i]; break; }
+        for (var i = 0; i < (SHOWN || []).length; i++) {
+          var q = SHOWN[i].queued;
+          if (!q || q <= t) { safe = SHOWN[i]; break; }
         }
         if (safe) paintFront({ date: "", title: safe.title, category: safe.category, kind: safe.kind, src: safe.src, poster: safe.poster, meta: safe.meta, blurb: safe.blurb, tools: safe.tools }, { days: [] }, t);
         else paintFront(null, { days: [] }, t);
