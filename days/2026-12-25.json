@@ -6,6 +6,7 @@
  "src": "assets/media/stack30-web.mp4",
  "poster": "assets/media/stack30-poster.jpg",
  "cardPoster": "assets/media/stack30-thumb.jpg",
+ "frontPoster": true,
  "ratio": "4:5",
  "meta": "3D · stacked stone type · 0:15 · vertical · sound",
  "blurb": "Twenty-two stone blocks fall into a stack and the tower bends under its own weight; when it settles, the name cut through the top block is what the frame closes on.",
