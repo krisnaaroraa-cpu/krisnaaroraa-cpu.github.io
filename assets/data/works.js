@@ -14,6 +14,7 @@ window.WORKS = {
   pieces: [
     {
       id: "spec-bhor", title: "BHOR", category: "motion", kind: "video",
+      chipCorner: "br",
       type: "video",
       url: "/assets/media/spec-bhor.mp4",
       added: "2026-12-25",
@@ -27,6 +28,7 @@ window.WORKS = {
     },
     {
       id: "spec-study02", title: "STUDY 02", category: "motion", kind: "video",
+      chipCorner: "br",
       type: "video",
       url: "/assets/media/spec-study02.mp4",
       added: "2026-12-25",
@@ -79,6 +81,7 @@ window.WORKS = {
     },
     {
       id: "fold-thirty", title: "FOLD / THIRTY", category: "3d", kind: "video",
+      held: "hide",
       type: "video",
       url: "/assets/media/fold30-web.mp4",
       added: "2026-12-22",
@@ -130,6 +133,7 @@ window.WORKS = {
     },
     {
       id: "room-build", title: "Room Build", category: "3d", kind: "image",
+      held: "hide",
       type: "image", url: "/assets/media/room-build.jpg",
       added: "2026-12-18",
       src: "assets/media/room-build.jpg", poster: "assets/media/room-build.jpg", ratio: "596:364",
@@ -141,6 +145,7 @@ window.WORKS = {
     },
     {
       id: "web-lohavira", title: "Lohavira", category: "web", kind: "site",
+      held: "hide",
       type: "site",
       url: "/web/lohavira/",
       added: "2026-12-18",
@@ -152,6 +157,7 @@ window.WORKS = {
     },
     {
       id: "web-bhunno", title: "Bhunno", category: "web", kind: "site",
+      held: "hide",
       type: "site",
       url: "/web/bhunno/",
       added: "2026-12-18",
@@ -163,6 +169,7 @@ window.WORKS = {
     },
     {
       id: "web-aalind", title: "Aalind Studio", category: "web", kind: "site",
+      held: "hide",
       type: "site",
       url: "/web/aalind-studio/",
       added: "2026-12-18",
@@ -174,6 +181,7 @@ window.WORKS = {
     },
     {
       id: "web-chhaon", title: "Chhaon", category: "web", kind: "site",
+      held: "hide",
       type: "site",
       url: "/web/chhaon/",
       added: "2026-12-18",
@@ -185,6 +193,7 @@ window.WORKS = {
     },
     {
       id: "web-shwetdant", title: "Shwetdant", category: "web", kind: "site",
+      held: "hide",
       type: "site",
       url: "/web/shwetdant/",
       added: "2026-12-20",
@@ -196,6 +205,7 @@ window.WORKS = {
     },
     {
       id: "web-shikshavira", title: "Shikshavira", category: "web", kind: "site",
+      held: "hide",
       type: "site",
       url: "/web/shikshavira/",
       added: "2026-12-19",
