@@ -26,16 +26,16 @@ window.WORKS = {
       tools: ["Python", "Pillow", "FFmpeg"]
     },
     {
-      id: "spec-naqab", title: "NAQAB", category: "motion", kind: "video",
+      id: "spec-study02", title: "STUDY 02", category: "motion", kind: "video",
       type: "video",
-      url: "/assets/media/spec-naqab.mp4",
+      url: "/assets/media/spec-study02.mp4",
       added: "2026-12-25",
-      src: "assets/media/spec-naqab.mp4", poster: "assets/media/spec-naqab-poster.jpg",
-      cardPoster: "assets/media/spec-naqab-card.jpg", cardRatio: "1080:584", ratio: "9:16",
+      src: "assets/media/spec-study02.mp4", poster: "assets/media/spec-study02-poster.jpg",
+      cardPoster: "assets/media/spec-study02-card.jpg", cardRatio: "1080:584", ratio: "9:16",
       meta: "Spec ad \u00b7 title sequence \u00b7 0:30 \u00b7 vertical \u00b7 sound",
-      blurb: "The motion one: a title sequence for an invented label, built around his own SPILL piece - one shot, no cuts.",
-      note: "Second of the two spec ads. The footage is his own SPILL piece, played muted inside the ad's frame; the label, the copy, the timing and the score are made for this piece. Written to show the thing a still cannot: that the work moves. It ends on the same honesty card.",
-      honesty: "Spec work. Naqab is an invented label, not a client. The footage is his own SPILL piece, not client material.",
+      blurb: "The motion one: a title sequence study built around his own SPILL piece - one shot, no cuts.",
+      note: "Second of the two spec ads, and the one with no invented brand on it. The footage is his own SPILL piece, played muted inside the frame; the copy, the timing and the score are made for this piece. It is filed as a study rather than a campaign because there is no client behind it and nothing invented in front of it. Written to show the thing a still cannot: that the work moves.",
+      honesty: "Spec work. No client. The footage is his own SPILL piece, not client material.",
       tools: ["Python", "Pillow", "FFmpeg"]
     },
     {
