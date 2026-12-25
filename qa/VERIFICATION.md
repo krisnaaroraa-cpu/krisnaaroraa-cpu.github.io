@@ -101,3 +101,17 @@ EOF
 ```
 
 Check every new piece before it goes in, not only the ones that look big.
+
+## The 30-second bar, and its one recorded exception
+
+A piece goes up only if it is finished and honest, and the length bar is **30 seconds
+minimum for anything cut from footage or made for a client**. Padding is not allowed to
+reach it: a piece held open to hit a number is a worse piece.
+
+STACK (25 Dec 2026) is the recorded exception, at 0:15. It is one continuous event - a
+drop, a shear, a name - and stretching it to thirty seconds would mean holding shots or
+repeating them, which is the one thing he rejects. A 15-second 3D study that does what it
+sets out to do is a finished piece; a 30-second one built by padding is not.
+
+So a piece under 30 seconds is a **decision to be recorded for that piece**, with the
+reason, not a quiet drift. The bar itself has not moved for footage or client work.
