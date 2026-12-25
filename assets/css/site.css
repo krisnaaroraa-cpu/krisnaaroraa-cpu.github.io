@@ -1065,3 +1065,15 @@ body.is-gated main>[data-gate]{display:none}
   .transport .sec-name{display:none}
   .transport .sec{white-space:nowrap}
 }
+
+/* phone, narrow: at 390x844 the portrait band is min(46svh,440px) = 388px, which
+   puts the last line of the word block - the OPEN THE TAKE button - at y 828 while
+   the fixed transport bar starts at 808, so 20px of the button sits behind the
+   timecode strip. Taking the band to min(41svh,440px) = 346px lifts the block 42px:
+   button bottom 786, 22px clear of the bar, at 390. Nothing else moves - the piece
+   keeps object-fit contain and the mount keeps its proportions. This rule sits
+   last on purpose and matches the portrait rule's specificity, so it wins by order. */
+@media (max-width:520px){
+  .front.portrait.t2 .front-media,
+  .front.portrait.t3 .front-media{height:min(41svh,440px)}
+}
