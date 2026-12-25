@@ -1,6 +1,6 @@
 {
- "published_at": "2026-12-25T06:28:20.574Z",
- "batch": "samples-in",
+ "published_at": "2026-12-25T06:30:32.385Z",
+ "batch": "samples-final",
  "samples": [
   {
    "slug": "adhiraandappacoffee",
@@ -23,40 +23,10 @@
    "faststart": true
   },
   {
-   "slug": "bhatiagroup",
-   "title": "Bhatia Group",
-   "business": "Bhatia Group",
-   "bytes": 1102005,
-   "w": 1080,
-   "h": 1920,
-   "duration": "9.6",
-   "faststart": true
-  },
-  {
    "slug": "odhgroups",
    "title": "ODH Groups",
    "business": "ODH Groups",
    "bytes": 3533224,
-   "w": 1080,
-   "h": 1920,
-   "duration": "12.8",
-   "faststart": true
-  },
-  {
-   "slug": "personalityikon",
-   "title": "Personality Ikon",
-   "business": "Personality Ikon",
-   "bytes": 611329,
-   "w": 1080,
-   "h": 1920,
-   "duration": "9.6",
-   "faststart": true
-  },
-  {
-   "slug": "sahujimaharajrestaurant",
-   "title": "Sahu Ji Maharaj",
-   "business": "Sahu Ji Maharaj",
-   "bytes": 1967778,
    "w": 1080,
    "h": 1920,
    "duration": "12.8",
@@ -73,5 +43,9 @@
    "faststart": true
   }
  ],
- "pruned": []
+ "pruned": [
+  "bhatiagroup",
+  "personalityikon",
+  "sahujimaharajrestaurant"
+ ]
 }
