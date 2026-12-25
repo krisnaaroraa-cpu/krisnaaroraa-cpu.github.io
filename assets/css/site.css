@@ -217,7 +217,10 @@ button{font:inherit;color:inherit}
 
 /* ── scenes ──────────────────────────────────────────────── */
 .scenes{display:flex;flex-direction:column;gap:clamp(64px,11vh,140px)}
-.band[hidden]{display:none}   /* a hidden band must actually hide, even though .band sets display */
+.band[hidden]{display:none}
+/* a video with nothing to paint yet is invisible, not broken */
+video.media-pending{opacity:0}
+.scene-media video,.card .thumb video,.front-media video{transition:opacity .35s ease}   /* a hidden band must actually hide, even though .band sets display */
 .scene{position:relative}
 .scene-top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}
 .scene-num{font-family:var(--serif);font-size:clamp(28px,3.4vw,46px);line-height:1;color:rgba(244,240,232,.28)}

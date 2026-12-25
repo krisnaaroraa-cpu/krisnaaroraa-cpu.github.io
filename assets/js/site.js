@@ -38,6 +38,16 @@
       node.setAttribute("playsinline", "");
       node.preload = opts.preload || "none";
       if (opts.poster || p.poster) node.poster = opts.poster || p.poster;
+      // a video paints Chrome's torn-image placeholder before its poster or first
+      // frame arrives, and a broken icon on a portfolio reads as a broken site.
+      // Hold it invisible until it has something to show, then fade it in; the
+      // timer is a floor so nothing can stay hidden if the event never fires.
+      node.classList.add("media-pending");
+      var reveal = function () { node.classList.remove("media-pending"); };
+      ["loadeddata", "canplay", "error"].forEach(function (ev) {
+        node.addEventListener(ev, reveal, { once: true });
+      });
+      setTimeout(reveal, 1500);
       if (opts.lazySrc) {
         // the grid shows the poster until someone actually wants it to move:
         // no source is attached, so no first frame can paint over the poster
