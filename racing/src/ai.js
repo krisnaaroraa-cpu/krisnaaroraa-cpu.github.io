@@ -69,17 +69,55 @@ export class AIDriver {
     // all driving the identical path
     const wantLatNow = t.racingLine[surf.index] + this.line * 1.3;
     let offset = t.racingLine[aheadIdx] + this.line * 1.3 - 0.75 * (surf.lateral - wantLatNow);
-    // traffic: steer around a car that is close ahead
+    // traffic: steer around a car that is close ahead, and track the nearest car ahead at any distance
     let blocked = false;
+    let lead = null, leadDist = Infinity;
     for (const o of others) {
       if (o === this) continue;
       const dx = o.car.physics.pos.x - p.pos.x, dz = o.car.physics.pos.z - p.pos.z;
       const fwdDot = dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw);
       const rightDot = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw);
+      if (fwdDot > 0) {
+        const d = Math.hypot(dx, dz);
+        if (d < leadDist) { leadDist = d; lead = o; }
+      }
       if (fwdDot > 0 && fwdDot < 13 && Math.abs(rightDot) < 2.6) {
         offset -= Math.sign(rightDot || 1) * 2.4;
         blocked = true;
       }
+    }
+    // (b3) A PASS IS DECIDED ON THE CORNER BEFORE THE STRAIGHT. Two earlier shapes failed for opposite reasons
+    // (24 Dec): a side chosen from the leader's position is a side chosen mid-corner, where there is no room
+    // (off-road 3.6 -> 7.2%, rescues 1 -> 4), and a side chosen only ON a straight fires four times in 300 s on
+    // a circuit that is mostly bends, so the pass cannot finish before the next corner. So the car now
+    // PREPARES: when a straight is coming and a car is within reach, it takes its side through the corner that
+    // leads onto that straight and arrives on the straight already alongside, and it abandons if the gap opens
+    // before the overlap. Nothing is ever committed mid-corner without a straight to complete it on.
+    let passSide = 0;
+    if (lead) {
+      const gapSNow = leadDist / Math.max(speed, 1);
+      const idxAt = (m) => (surf.index + Math.round(m / t.spacing)) % t.count;
+      // is there a straight ahead, and how far? sample the curvature from 90 m to 200 m out
+      let straightAt = -1;
+      for (let m = 90; m <= 200; m += 20) {
+        const i0 = idxAt(m), i1 = idxAt(m + 60);
+        if (Math.abs(t.curvSmooth[i0]) < 1 / 240 && Math.abs(t.curvSmooth[i1]) < 1 / 200) { straightAt = m; break; }
+      }
+      this.passT = Math.max(0, (this.passT || 0) - dt);
+      this.passCool = Math.max(0, (this.passCool || 0) - dt);
+      if (this.passSide) {
+        const alongside = gapSNow < 0.45;
+        // abandon: the gap opened, or the straight we prepared for has gone by without an overlap
+        if (gapSNow > 2.5 || (this.passT <= 0 && !alongside)) {
+          this.passSide = 0; this.passT = 0; this.passCool = 4.0;
+        }
+      }
+      if (!this.passSide && this.passCool <= 0 && straightAt > 0 && gapSNow < 2.0) {
+        const leadSurf = t.surface(lead.car.physics.pos.x, lead.car.physics.pos.z);
+        this.passSide = leadSurf.lateral > 0 ? -1 : 1;
+        this.passT = (straightAt + 90) / Math.max(speed, 12);   // enough time to reach and use the straight
+      }
+      if (this.passSide) { passSide = this.passSide; offset += passSide * 2.6; }
     }
     offset = clamp(offset, -(t.width[aheadIdx] * 0.5 - 1.8), t.width[aheadIdx] * 0.5 - 1.8);
     const tx = t.px[aheadIdx] + t.rx[aheadIdx] * offset;
@@ -175,6 +213,16 @@ export class AIDriver {
     const bandGate = 1 - clamp((speed * speed * kAhead) / 11.4, 0, 1);
     const band = 1 + (bandRaw - 1) * bandGate;
     target *= this.pace * band;
+    if (lead) {
+      const leadSpeed = Math.hypot(lead.car.physics.vLong, lead.car.physics.vLat);
+      const gapS = leadDist / Math.max(speed, 1);
+      if (passSide) {
+        target = Math.max(target, leadSpeed + 2.0);            // preparing: carry speed to the straight
+      } else if (gapS < 1.5) {
+        const capped = leadSpeed + (gapS - 0.6) * 14;
+        target = Math.max(Math.min(target, capped), target * 0.75);   // follow, with a floor
+      }
+    }
     if (blocked) target *= 0.86;
 
     const throttle = speed < target ? clamp((target - speed) / 4 + 0.3, 0, 1) : 0;
