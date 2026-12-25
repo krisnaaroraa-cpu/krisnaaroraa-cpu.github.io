@@ -461,11 +461,23 @@ export class Track {
       const k = v * smoothstep(0, 26, Math.abs(lat));
       y = lerp(y, gorge, k);
     }
-    // far field: rolling mountains away from the circuit
+    // far field: mountains away from the circuit. One ridged term at a 625 m wavelength made a single smooth
+    // dome dead centre in every frame - no crest, no gullies, nothing the eye reads as rock. Three scales now:
+    // a 1.1 km massif term so there are several summits rather than one hump, the original 625 m ridge
+    // sharpened into a crest, and a 166 m term that carves gullies and spurs into the flanks.
     const far = smoothstep(150, 420, n.distance);
     if (far > 0) {
+      const massif = ridged(x * 0.00092 + 31.7, z * 0.00092 - 17.3, 3);
       const ridge = ridged(x * 0.0016, z * 0.0016, 4);
-      y = lerp(y, y + ridge * 150 * far + 20 * far, far * 0.9);
+      const gully = ridged(x * 0.006 + 7.1, z * 0.006 - 3.9, 3);
+      const crest = Math.pow(ridge, 1.35);
+      // The silhouette was one smooth curve because every summit on it came from the same two noise fields at
+      // similar amplitude. A 480 m modulation of the whole height makes neighbouring summits differ by nearly
+      // 2:1, so the skyline breaks instead of arcing - the eye gets something to measure the mountain by.
+      const skyline = fbm(x * 0.0021 + 5.3, z * 0.0021 + 11.9, 2);
+      const h = (crest * 132 + massif * 96 + gully * 26 * smoothstep(0.35, 0.9, crest) + 16)
+        * (0.82 + 0.60 * skyline);
+      y = lerp(y, y + h * far, far * 0.9);
     }
     return y;
   }
@@ -604,6 +616,21 @@ export class Track {
         c = c.map((v, q) => lerp(v, rock[q], steep));
         const near = 1 - smoothstep(1.0, 5.0, roadDist[k]);
         c = c.map((v, q) => lerp(v, dirt[q], near * 0.85));
+        // Far field: the mountain read as one flat pale value because the altitude term pushed every far
+        // vertex into the dry straw tone and steep never reached the top of its range. Out here colour is a
+        // function of slope instead - rock on the steep faces, grass on the benches, a darker tone in the
+        // gullies - so the crest, the shoulders and the spurs are coloured rather than sculpted.
+        const farT = smoothstep(140, 300, this.nearestCoarse(x, z).distance);
+        if (farT > 0.001) {
+          const steepF = smoothstep(0.26, 0.78, slope);
+          const fGrass = [0.150 + n1 * 0.05, 0.205 + n1 * 0.05, 0.090 + n1 * 0.03];
+          const fRock = [0.255 + n2 * 0.07, 0.240 + n2 * 0.06, 0.215 + n2 * 0.05];
+          const fDark = [0.125 + n2 * 0.04, 0.130 + n2 * 0.04, 0.125 + n2 * 0.04];
+          const gully = fbm(x * 0.013 + 3.7, z * 0.013 - 8.2, 3);
+          let fc = fGrass.map((v, q) => lerp(v, fRock[q], steepF));
+          fc = fc.map((v, q) => lerp(v, fDark[q], smoothstep(0.55, 0.90, gully) * 0.5));
+          c = c.map((v, q) => lerp(v, fc[q], farT));
+        }
         // Vertex colours are LINEAR multipliers in three.js. These values were authored as if they
         // were sRGB, so every green was about four times too bright, the hillside sat in the shoulder
         // of the tone curve, and all of the tonal structure above was compressed into one flat sage.
@@ -768,7 +795,7 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
         u: u, v: sM / 9, c: [c, c, c],
       };
     });
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshLambertMaterial({
       // The asphalt texture carries the value; the material colour is the trim. 0xa8a8a8 is
       // 0xc0c0c0 is 0.53 linear. 0xa8a8a8 (0.392) hit the verifier's 70 at the spawn and at 0.30 but
       // dropped the shadowed third of the lap to 45, so this is the value that keeps the whole lap
@@ -780,7 +807,11 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       // own value, which puts the tarmac near 89 luma instead of 107-112 - dark enough to read as asphalt
       // against the grass instead of as concrete.
       color: 0xd4d4d4, map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap, vertexColors: true,
-      roughness: 1.0, metalness: 0.0, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.08,
+      // The road read wet: a bright sheen down the lane. Turning the environment map off changed the road's
+      // mean luma by 0.0 - a null - so the sheen is the sun's own specular lobe, not a sky reflection. Lambert
+      // has no specular term at all, which also suits the stylised direction: flat colour, value from the sun
+      // and the shadow, nothing else.
+      normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.08,
     });
     mat.map.wrapT = THREE.RepeatWrapping;
     // Detail map blended into albedo. vMapUv is the road's own UV (u across the road, v along it in 9 m tiles),

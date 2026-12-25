@@ -107,6 +107,7 @@ export class Props {
     this._forest();
     this._scrub();
     this._roadTrees();
+    this._farForest();
     this._rocks();
     this._roadside();
     this._festival();
@@ -129,9 +130,9 @@ export class Props {
     const barkCol = new THREE.Color();
     const b = track.bbox;
     const species = [
-      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.45, 1.3], height: 8.4, tint: [0x33452a, 0x5d6d4a] },
-      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.5, 1.2], height: 7.0, tint: [0x3d4a30, 0x6b7452] },
-      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.55, 1.2], height: 8.0, tint: [0x3f4d33, 0x6e7856] },
+      { make: makeConifer, count: Math.round(1500 * this.density), maxAlt: 200, minAlt: -20, size: [0.45, 1.3], height: 8.4, tint: [0x3d5132, 0x74854f] },
+      { make: makeBroadleaf, count: Math.round(1200 * this.density), maxAlt: 200, minAlt: -20, size: [0.5, 1.2], height: 7.0, tint: [0x46583a, 0x7b8a58] },
+      { make: makePalm, count: Math.round(260 * this.density), maxAlt: 40, minAlt: -40, size: [0.55, 1.2], height: 8.0, tint: [0x4a5a3c, 0x7d8a62] },
     ];
     for (const sp of species) {
       const proto = sp.make();
@@ -252,6 +253,88 @@ export class Props {
     this.group.add(im);
   }
 
+  // Far forest. The forest is placed inside the track bbox and the far field starts 150 m beyond it, so the
+  // mountains never got a single tree - a smooth dome with nothing on it. Cheap cones: two proportions, placed on
+  // the far terrain below a treeline, density falling off as the ground rises so the tree line is a thinning
+  // boundary rather than a scatter that stops where the loop ran out of tries.
+  _farForest() {
+    const track = this.track;
+    const rnd = mulberry32(31337);
+    const b = track.bbox;
+    const TREELINE = 118;
+    // A flat altitude limit fades the forest out in the middle of the frame. A treeline is a boundary the eye
+    // can follow, and what makes it a boundary is that it is lower on the face the sun does not reach: aspect,
+    // with altitude, not altitude with a tweak on top. Take the sun's own direction from the light rather than
+    // hard-coding an azimuth, so the limit follows the preset.
+    let sunX = 0, sunZ = -1;
+    if (this.scene) {
+      const light = this.scene.getObjectByProperty('isDirectionalLight', true);
+      if (light) {
+        const v = light.position.clone().normalize();
+        const h = Math.hypot(v.x, v.z) || 1;
+        sunX = v.x / h; sunZ = v.z / h;
+      }
+    }
+    const treelineAt = (x, z) => {
+      const e = 4;
+      const gx = this.track.sampledGround(x + e, z) - this.track.sampledGround(x - e, z);
+      const gz = this.track.sampledGround(x, z + e) - this.track.sampledGround(x, z - e);
+      const g = Math.hypot(gx, gz);
+      if (g < 1e-3) return TREELINE;
+      // downhill is the direction the face looks; a face tilted toward the sun is warmer and carries trees higher
+      const dot = (-gx / g) * sunX + (-gz / g) * sunZ;
+      return TREELINE - 30 * clamp(-dot, 0, 1) + 12 * clamp(dot, 0, 1);
+    };
+    const cone = new THREE.ConeGeometry(1, 1, 6);
+    cone.translate(0, 0.5, 0);
+    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const count = 5200;
+    const im = new THREE.InstancedMesh(cone, mat, count);
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+    im.castShadow = false;
+    im.receiveShadow = false;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    const lo = new THREE.Color(0x2c3a26), hi = new THREE.Color(0x4e5f3c);
+    let placed = 0, tries = 0;
+    while (placed < count && tries < count * 40) {
+      tries++;
+      const x = lerp(b.minX - 900, b.maxX + 900, rnd());
+      const z = lerp(b.minZ - 900, b.maxZ + 900, rnd());
+      const n = track.nearestCoarse(x, z);
+      if (n.distance < 130) continue;
+      const h = track.sampledGround(x, z);
+      const TL = treelineAt(x, z);
+      if (h > TL) continue;
+      const p = 1 - smoothstep(TL - 34, TL, h);
+      // Stands, not singles. An even scatter of 2600 cones reads as trees stuck on a hillside; a low-frequency
+      // mask puts most of them in a minority of the area, so the mountain carries bands of forest with open
+      // ground between them, which is what a treeline looks like from 300 m.
+      const stand = fbm(x * 0.0028 + 21.7, z * 0.0028 - 13.4, 3);
+      const inStand = smoothstep(0.42, 0.56, stand);
+      if (rnd() > (0.06 + 0.94 * inStand) * p) continue;
+      const tall = 6 + Math.pow(rnd(), 1.6) * 16;
+      // A stand carries one silhouette, not a mix: the shape follows the same mask that decided the tree is
+      // here at all, so the eye reads a clump of one kind of tree rather than scattered individuals.
+      const narrow = stand > 0.52;
+      const wide = tall * (narrow ? 0.17 + rnd() * 0.05 : 0.30 + rnd() * 0.09);
+      dummy.position.set(x, h - 0.4, z);
+      dummy.rotation.set(0, rnd() * TAU, 0);
+      dummy.scale.set(wide, tall, wide);
+      dummy.updateMatrix();
+      im.setMatrixAt(placed, dummy.matrix);
+      col.copy(lo).lerp(hi, rnd());
+      im.setColorAt(placed, col);
+      placed++;
+    }
+    im.count = placed;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.name = 'farForest';
+    this.group.add(im);
+    console.log('[props] far forest', placed);
+  }
+
   // Roadside broadleaves. Every piece of vegetation at camera height on the verge was a ball, so the
   // frame had no trunks anywhere near the eye. Thirty real trees with trunks and lumpy crowns beat a
   // hundred more bushes for the two-second read, which is the bar this pass is judged on.
@@ -274,7 +357,7 @@ export class Props {
     }
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
-    const lo = new THREE.Color(0x27301f), hi = new THREE.Color(0x47513a);
+    const lo = new THREE.Color(0x36452a), hi = new THREE.Color(0x6b7d4e);
     const barkLo = new THREE.Color(0x7a6146), barkHi = new THREE.Color(0xb39a78);
     const barkCol = new THREE.Color();
     const sx = track.px[track.startIndex], sz = track.pz[track.startIndex];
@@ -410,16 +493,30 @@ export class Props {
     const track = this.track;
     const rnd = mulberry32(99);
     const b = track.bbox;
-    const geo = new THREE.DodecahedronGeometry(1, 0);
-    // The rock colour AND a full-value rock texture multiplied together is the same double-albedo bug as
-    // the road: 0.15 linear times 0.28 linear is 0.042, and a boulder facing away from the sun then renders
-    // as a black hexagonal hole in the hillside. The texture carries the value, so the colour is a neutral
-    // 0.27 linear rather than a second copy of the rock's darkness - white was the first overcorrection and
-    // turned every boulder into a white blob on the grass.
+    // Fewer, better-placed rocks. 700 identical dodecahedra tumbled at random three-axis rotations and sunk a
+    // quarter of their size into the ground read as dirt on the lens, not as rock: same silhouette at every
+    // scale, half-buried and half-floating, no contact with anything. Now two silhouettes, a tighter size
+    // range, a resting rotation (yaw plus a small tilt, so they sit ON the slope), a deeper sink so the base is
+    // buried rather than hovering, and a contact shadow under each of the large ones.
+    const geoA = new THREE.DodecahedronGeometry(1, 0);
+    const geoB = new THREE.IcosahedronGeometry(1, 0);
+    {
+      const pos = geoB.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const k = 0.72 + rnd() * 0.6;
+        pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * (0.6 + rnd() * 0.5), pos.getZ(i) * k);
+      }
+      geoB.computeVertexNormals();
+    }
     const mat = new THREE.MeshStandardMaterial({ color: 0x8f8a82, roughness: 0.95, flatShading: true, map: rockTexture() });
-    const count = Math.round(700 * this.density);
-    const im = new THREE.InstancedMesh(geo, mat, count);
-    im.castShadow = true; im.receiveShadow = true;
+    const count = Math.round(260 * this.density);
+    const half = Math.ceil(count / 2);
+    const meshes = [
+      { im: new THREE.InstancedMesh(geoA, mat, half), n: 0 },
+      { im: new THREE.InstancedMesh(geoB, mat, count - half), n: 0 },
+    ];
+    for (const m of meshes) { m.im.castShadow = true; m.im.receiveShadow = true; }
+    const shadows = [];
     let placed = 0, tries = 0;
     while (placed < count && tries < count * 20) {
       tries++;
@@ -430,16 +527,23 @@ export class Props {
       const slope = groundSlope(track, x, z);
       if (slope < 0.35 && rnd() > 0.25) continue;
       const h = track.sampledGround(x, z);
-      const s = 0.5 + Math.pow(rnd(), 2.4) * 5.5;
-      dummy.position.set(x, h + s * 0.25, z);
-      dummy.rotation.set(rnd() * TAU, rnd() * TAU, rnd() * TAU);
-      dummy.scale.set(s, s * (0.6 + rnd() * 0.5), s);
+      const s = 0.5 + Math.pow(rnd(), 3.0) * 4.2;
+      const bucket = meshes[rnd() < 0.5 ? 0 : 1];
+      if (bucket.n >= bucket.im.count) continue;
+      dummy.position.set(x, h + s * 0.10, z);
+      dummy.rotation.set((rnd() - 0.5) * 0.35, rnd() * TAU, (rnd() - 0.5) * 0.35);
+      dummy.scale.set(s * (0.85 + rnd() * 0.5), s * (0.55 + rnd() * 0.4), s * (0.85 + rnd() * 0.5));
       dummy.updateMatrix();
-      im.setMatrixAt(placed++, dummy.matrix);
+      bucket.im.setMatrixAt(bucket.n++, dummy.matrix);
+      if (s > 1.2) shadows.push([x, h, z, s * 1.15]);
+      placed++;
     }
-    im.count = placed;
-    im.instanceMatrix.needsUpdate = true;
-    this.group.add(im);
+    for (const m of meshes) {
+      m.im.count = m.n;
+      m.im.instanceMatrix.needsUpdate = true;
+      this.group.add(m.im);
+    }
+    this._blobShadows(shadows, 'contactShadowsRocks');
     this.scrubMat = mat;
   }
 
