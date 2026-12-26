@@ -1,6 +1,6 @@
 {
  "start": "2026-12-21",
- "last": "2026-12-25",
+ "last": "2026-12-26",
  "days": [
   {
    "date": "2026-12-21",
@@ -53,14 +53,28 @@
     "BHOR",
     "STUDY 02"
    ]
+  },
+  {
+   "date": "2026-12-26",
+   "day": 6,
+   "hasPiece": true,
+   "title": "NEEL",
+   "category": "motion",
+   "kind": "video",
+   "poster": "assets/media/spec-neel-poster.jpg",
+   "src": "assets/media/spec-neel.mp4",
+   "href": null,
+   "ratio": "9:16",
+   "meta": "Motion \u00b7 spec ad \u00b7 invented brand \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+   "count": 1
   }
  ],
- "posted": 7,
- "span": 3,
+ "posted": 8,
+ "span": 4,
  "gaps": 0,
  "counts": {
-  "motion": 6,
+  "motion": 7,
   "3d": 1
  },
- "generated": "2026-12-25"
+ "generated": "2026-12-26"
 }

@@ -1,0 +1,17 @@
+{
+ "date": "2026-12-26",
+ "title": "NEEL",
+ "category": "motion",
+ "kind": "video",
+ "src": "assets/media/spec-neel.mp4",
+ "poster": "assets/media/spec-neel-poster.jpg",
+ "cardPoster": "assets/media/spec-neel-card.jpg",
+ "cardRatio": "1080:584",
+ "ratio": "9:16",
+ "meta": "Motion · spec ad · invented brand · 0:30 · vertical · sound",
+ "blurb": "One invented ink house, delivered as a set: a thirty-second ad, a six-second bumper and a poster, all from the same look.",
+ "note": "Spec work for a brand that does not exist. The set exists because a set is what a buyer asks for: the ad runs thirty seconds with no cuts, the bumper is the same bloom at speed, and the poster is composed for the card rather than cropped from it.",
+ "honesty": "Spec work. Neel is an invented brand; this set was made for this piece. Every frame and every sound is generated in code.",
+ "href": null,
+ "pieceId": "spec-neel"
+}
