@@ -42,10 +42,11 @@
       "anchor": "/index.html#piece-spec-bhor",
       "openUrl": "/index.html#piece-spec-bhor",
       "meta": "Spec ad · invented brand · 0:30 · vertical · sound",
-      "blurb": "Thirty seconds, vertical, for a speaker brand that does not exist: a product render, one line of copy and a cut built around the object.",
-      "note": "A spec ad made end to end here. The product is his own Blender render of a portable speaker; the brand, the copy, the edit and the score were made for this piece. Every frame is drawn in code and the sound is synthesised - no stock footage, no library track, no client material. It ends on its own honesty card so nothing in it can be read as a client job.",
+      "blurb": "Thirty seconds, vertical, for a speaker brand that does not exist: a product turning, one line of copy and a cut built around the object.",
+      "note": "A spec ad made end to end here. The product is his own Blender render of a portable speaker; the brand, the copy, the edit and the score were made for this piece. The product footage is a turntable re-rendered from his own Blender file; the type, the compositing and the sound were made here - no stock footage, no library track, no client material. It ends on its own honesty card so nothing in it can be read as a client job.",
       "honesty": "Spec work. Bhor is an invented brand and this is not a client campaign. The product render is his own.",
       "tools": [
+        "Blender",
         "Python",
         "Pillow",
         "FFmpeg"

@@ -47,9 +47,10 @@
    "note": "A spec ad made end to end here. The product is his own Blender render of a portable speaker; the brand, the copy, the edit and the score were made for this piece. Every frame is drawn in code and the sound is synthesised - no stock footage, no library track, no client material. It ends on its own honesty card so nothing in it can be read as a client job.",
    "order": 2,
    "tools": [
-    "Python",
+    "Blender",
+    "FFmpeg",
     "Pillow",
-    "FFmpeg"
+    "Python"
    ],
    "honesty": "Spec work. Bhor is an invented brand and this is not a client campaign. The product render is his own."
   },

@@ -40,10 +40,10 @@ window.WORKS = {
       src: "assets/media/spec-bhor.mp4", poster: "assets/media/spec-bhor-poster.jpg",
       cardPoster: "assets/media/spec-bhor-card.jpg", cardRatio: "1080:584", ratio: "9:16",
       meta: "Spec ad \u00b7 invented brand \u00b7 0:30 \u00b7 vertical \u00b7 sound",
-      blurb: "Thirty seconds, vertical, for a speaker brand that does not exist: a product render, one line of copy and a cut built around the object.",
-      note: "A spec ad made end to end here. The product is his own Blender render of a portable speaker; the brand, the copy, the edit and the score were made for this piece. Every frame is drawn in code and the sound is synthesised - no stock footage, no library track, no client material. It ends on its own honesty card so nothing in it can be read as a client job.",
+      blurb: "Thirty seconds, vertical, for a speaker brand that does not exist: a product turning, one line of copy and a cut built around the object.",
+      note: "A spec ad made end to end here. The product is his own Blender render of a portable speaker; the brand, the copy, the edit and the score were made for this piece. The product footage is a turntable re-rendered from his own Blender file; the type, the compositing and the sound were made here - no stock footage, no library track, no client material. It ends on its own honesty card so nothing in it can be read as a client job.",
       honesty: "Spec work. Bhor is an invented brand and this is not a client campaign. The product render is his own.",
-      tools: ["Python", "Pillow", "FFmpeg"]
+      tools: ["Blender", "Python", "Pillow", "FFmpeg"]
     },
     {
       id: "spec-study02", title: "STUDY 02", category: "motion", kind: "video",
