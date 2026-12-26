@@ -911,6 +911,31 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
   text-transform:uppercase;color:rgba(244,240,232,.4);
 }
 
+/* desktop: the reel is vertical work, so it gets a portrait stage with the copy
+   beside it - the same framing as the front piece, rather than a letterbox with
+   a strip of picture inside it. */
+@media (min-width:900px){
+  #reel{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,420px);
+    column-gap:clamp(32px,5vw,72px);align-items:start}
+  #reel .band-head{grid-column:1;grid-row:1;margin:0}
+  #reel .cinema{grid-column:2;grid-row:1 / span 2;margin:0}
+  #reel > .band-note{grid-column:1;grid-row:2;margin-top:26px}
+  #reel .cinema-frame{max-width:100%;margin:0}
+  #reel .cinema-frame.playing{aspect-ratio:9/16}
+}
+
+/* the front piece rests on its poster; pressing plays it in place, as the reel does */
+.front-play{
+  position:absolute;z-index:2;left:50%;bottom:22px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;cursor:pointer;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--ink);background:rgba(6,6,8,.62);border:1px solid rgba(244,240,232,.26);
+  padding:9px 13px;transition:border-color .25s,color .25s;
+}
+.front-play svg{width:13px;height:13px;fill:currentColor}
+.front-play.in-row{position:static;transform:none;margin:0}
+.front-play:hover{border-color:var(--amber);color:var(--amber)}
+
 /* the reel is vertical: give it a portrait stage rather than cropping it */
 .cinema-frame.portrait{
   aspect-ratio:9/16;max-width:min(100%,460px);margin:0 auto;background:#000;
