@@ -594,8 +594,12 @@ export class Track {
         // tonal structure at the scale the chase camera actually sees.
         const patchA = fbm(x * 0.0065 + 11.3, z * 0.0065 - 4.7, 3);
         const patchB = fbm(x * 0.022 - 31.1, z * 0.022 + 19.9, 3);
-        const greenDark = [0.105, 0.145, 0.062];
-        const greenMid = [0.230, 0.300, 0.120];
+        // The darkest green was sRGB 0.105, about 0.0115 linear after the conversion: under a low sun nothing
+        // lands on it and no amount of fill turns it into a visible surface, which is why dawn's ground sat at
+        // 0.2-3.6 luma and the shaded slope read black. Raised, and the gap to the mid tone narrowed so the
+        // hillside has a value range instead of a hole and a highlight.
+        const greenDark = [0.165, 0.205, 0.105];
+        const greenMid = [0.255, 0.320, 0.145];
         const greenLight = [0.345, 0.395, 0.160];
         const straw = [0.470, 0.425, 0.205];
         // Narrower windows: wide smoothsteps blend everything into one mass at distance. With the
@@ -608,6 +612,13 @@ export class Track {
         // shoulders above it lighten, so distance up the hill is legible
         const bandAlt = smoothstep(18, 26, h) * 0.55 + smoothstep(58, 66, h) * 0.45;
         base = base.map((v, q) => lerp(v, greenLight[q], bandAlt * 0.45));
+        // Two tones blended by slope: flat ground takes the lighter, drier tone and steep ground the darker one,
+        // so the same grass reads differently on a bench and on a face. Without this the bright side was one
+        // saturated colour at the top of its range - the mountain's old failure, one surface over.
+        const flat = 1 - smoothstep(0.22, 0.85, slope);
+        const flatTone = [0.300, 0.345, 0.150], faceTone = [0.120, 0.155, 0.075];
+        base = base.map((v, q) => lerp(v, flatTone[q], flat * 0.38));
+        base = base.map((v, q) => lerp(v, faceTone[q], (1 - flat) * 0.34));
         // a fine tonal noise at ~30 m so the ground mottles at the distance the chase camera
         // sits, not only in 150 m patches that the whole visible hillside can fall inside
         const tone = 0.78 + 0.44 * fbm(x * 0.034 + 7.1, z * 0.034 - 2.3, 2);
@@ -835,23 +846,30 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
   // the grass. Follows the ground just outside the white line.
   _shoulderMesh() {
     const t = this;
-    const cols = 4;
+    // The outer edge used to be a hard line at a fixed 2.0 m: gravel one pixel, grass the next, in a straight
+    // seam. Two things fix it - the strip now fades its own colour into the grass over its outer third, and the
+    // edge is jittered so the seam wanders instead of ruling a line along the road.
+    const cols = 5;
     const tex = gravelTexture();
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    const mat = new THREE.MeshStandardMaterial({ color: 0x8c8a86, map: tex, roughness: 0.96, metalness: 0.0 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.96, metalness: 0.0, vertexColors: true });
     const g = new THREE.Group();
     g.name = 'shoulders';
+    const gravel = new THREE.Color(0x8c8a86);
+    const grass = new THREE.Color(0x3c4a24);
     for (const side of [-1, 1]) {
       const geo = this._strip(cols, (k, j) => {
         const half = t.width[k] * 0.5;
         const f = j / (cols - 1);
-        const lat = side * (half - 0.03 + f * 2.0);
+        const edge = fbm(t.sArr[k] * 0.07, side * 3.1, 2) - 0.5;
+        const jitter = f > 0.55 ? edge * 0.9 : 0;
+        const lat = side * (half - 0.03 + f * 2.6 + jitter);
         const x = t.px[k] + t.rx[k] * lat;
         const z = t.pz[k] + t.rz[k] * lat;
         const roadY = t.py[k] + t.ry[k] * lat;
         const gy = t.groundHeight(x, z);
         const y = lerp(roadY - 0.02, gy + 0.03, f);
-        return { x, y, z, u: f, v: t.sArr[k] / 3.5 };
+        return { x, y, z, u: f, v: t.sArr[k] / 3.5, c: gravel.clone().lerp(grass, smoothstep(0.52, 1.0, f)).toArray() };
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
