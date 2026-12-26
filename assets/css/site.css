@@ -1113,3 +1113,26 @@ body.is-gated main>[data-gate]{display:none}
   .front.portrait.t2 .front-media,
   .front.portrait.t3 .front-media{height:min(41svh,440px)}
 }
+
+/* ── a portrait piece screens on a portrait stage ────────────────────────────
+   The stage is the file's own shape, 9:16, so the poster fills it edge to edge
+   and pressing play changes nothing about the frame: no letterbox bars in
+   either state. It applies to the front piece and to any lightbox showing a
+   portrait video. The piece is still contained, never cropped. */
+@media (min-width:1024px){
+  .front:not(.t2):not(.t3) .front-media.tall{width:auto;aspect-ratio:9/16;left:auto;right:0}
+}
+@media (max-width:1023px){
+  .front-media.tall{width:auto;aspect-ratio:9/16;left:0;right:0;margin-inline:auto}
+}
+.front.t2 .front-media.tall,.front.t3 .front-media.tall{
+  width:auto;aspect-ratio:9/16;margin-inline:auto;max-width:100%;
+}
+.lb-media.tall{
+  width:min(92%,calc(86vh * 9 / 16));max-height:86vh;aspect-ratio:9/16;
+  justify-self:center;
+}
+.lb-media.tall video,.lb-media.tall img{width:100%;height:100%;max-height:none;object-fit:contain}
+@media (max-width:1100px){
+  .lb-media.tall{width:min(92%,calc(56vh * 9 / 16));max-height:56vh}
+}
