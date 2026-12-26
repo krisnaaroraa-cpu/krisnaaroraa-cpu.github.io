@@ -586,7 +586,37 @@
       frontMedia.innerHTML = "";
       frontVideo = null;
       if (frontMedia) frontMedia.className = "front-media" + (d && d.ratio === "9:16" ? " tall" : "");
-      if (d && d.kind === "video" && d.src && !d.frontPoster) {
+      if (d && d.kind === "video" && d.src && !d.frontPoster && !d.frontAutoplay) {
+        // poster first, play on press. a visitor's first sight of the newest work
+        // is its own poster, not whatever frame the file happens to open on.
+        var pim = document.createElement("img");
+        pim.src = d.poster || ""; pim.alt = d.title || "";
+        frontMedia.appendChild(pim);
+        frontMedia.removeAttribute("aria-hidden");
+        var pbtn = document.createElement("button");
+        pbtn.type = "button"; pbtn.className = "front-play";
+        pbtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>PLAY THE TAKE';
+        pbtn.addEventListener("click", function () {
+          if (pbtn.parentNode) pbtn.parentNode.removeChild(pbtn);
+          var sv = document.createElement("video");
+          var sat = Number(d.startAt) || 0;
+          sv.src = sat ? d.src + "#t=" + sat : d.src;
+          sv.poster = d.poster || ""; sv.muted = true; sv.loop = !sat;
+          sv.playsInline = true; sv.autoplay = true; sv.preload = "auto";
+          sv.setAttribute("muted", ""); sv.setAttribute("playsinline", "");
+          frontMedia.innerHTML = "";
+          frontMedia.appendChild(sv);
+          frontVideo = sv;
+          if (soundBtn) { soundBtn.hidden = false; soundBtn.style.display = ""; }
+          var spr = sv.play(); if (spr && spr.catch) spr.catch(function () {});
+        });
+        // the button sits with the other controls, not over the artwork: the
+        // poster's own spec strip lives at its foot and nothing covers it.
+        var pslot = document.querySelector("#top .front-actions");
+        if (pslot) { pbtn.className = "front-play in-row"; pslot.insertBefore(pbtn, pslot.firstChild); }
+        else { frontMedia.appendChild(pbtn); }
+        if (soundBtn) { soundBtn.hidden = true; soundBtn.style.display = "none"; }
+      } else if (d && d.kind === "video" && d.src && !d.frontPoster) {
         var v = document.createElement("video");
         // a day can ask the front to open partway in. SLATE's first four seconds
         // are bare stone: the right opening for someone who chose to watch it,
@@ -774,7 +804,7 @@
     var line = byId("logLine");
     if (line && idx.posted) {
       line.textContent = idx.posted + (idx.posted === 1 ? " piece" : " pieces") + " across " + idx.span +
-        (idx.span === 1 ? " day" : " days") + ", from " + prettyDate(idx.start) + ". Newest first; gaps are days with nothing on them.";
+        (idx.span === 1 ? " day" : " days") + ", from " + prettyDate(idx.start) + ". Newest first; missing numbers are days with nothing posted.";
     }
   }
 
