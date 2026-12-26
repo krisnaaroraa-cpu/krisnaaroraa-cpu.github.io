@@ -325,6 +325,11 @@ video.media-pending{opacity:0}
   text-transform:uppercase;color:rgba(244,240,232,.85);background:rgba(6,6,8,.6);border:1px solid var(--line);padding:4px 7px;
 }
 .card .cat.br{left:auto;top:auto;right:10px;bottom:10px}
+.lb-set{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.lb-set-btn{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+  background:transparent;border:1px solid var(--line);padding:6px 10px;cursor:pointer;transition:color .2s,border-color .2s}
+.lb-set-btn:hover{color:var(--ink)}
+.lb-set-btn.on{color:var(--ink);border-color:rgba(244,240,232,.55)}
 .card .info{padding:14px 15px 16px;border-top:1px solid var(--line-soft)}
 .card .t{font-family:var(--serif);font-weight:400;font-size:clamp(17px,1.5vw,21px);margin:0;line-height:1.1}
 .card .m{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:6px 0 0}
