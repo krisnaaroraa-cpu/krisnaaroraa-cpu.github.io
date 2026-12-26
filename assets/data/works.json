@@ -1,8 +1,32 @@
 {
   "site": "/",
-  "generated": "2026-12-25",
-  "count": 16,
+  "generated": "2026-12-26",
+  "count": 17,
   "pieces": [
+    {
+      "id": "spec-neel",
+      "title": "NEEL",
+      "category": "motion",
+      "kind": "video",
+      "type": "video",
+      "added": "2026-12-26",
+      "url": "/assets/media/spec-neel.mp4",
+      "media": "/assets/media/spec-neel.mp4",
+      "poster": "/assets/media/spec-neel-poster.jpg",
+      "ratio": "9:16",
+      "href": null,
+      "anchor": "/index.html#piece-spec-neel",
+      "openUrl": "/index.html#piece-spec-neel",
+      "meta": "Spec ad · invented brand · 0:30 · vertical · sound · with 0:06 bumper",
+      "blurb": "One invented ink house, delivered as a set: a thirty-second ad, a six-second bumper and a poster, all from the same look and the same rule.",
+      "note": "An ink brand that does not exist, made as a set rather than a single film, because a set is what a buyer actually asks for. Every frame is computed in code - the paper's tooth and fibre, the ink's bloom, its wet edge and its wicking are generated, not photographed - and the sound is synthesised. The ad runs thirty seconds with no cuts: the ink's rim advances the whole time and the type fades up through the paper on its own beats. The bumper is the same bloom at speed, six seconds, no copy. The poster is the same frame, composed for the card rather than cropped from it. It ends on its own honesty line.",
+      "honesty": "Spec work. Neel is an invented brand; this set was made for this piece. Every frame and every sound is generated in code.",
+      "tools": [
+        "Python",
+        "Pillow",
+        "FFmpeg"
+      ]
+    },
     {
       "id": "spec-bhor",
       "title": "BHOR",

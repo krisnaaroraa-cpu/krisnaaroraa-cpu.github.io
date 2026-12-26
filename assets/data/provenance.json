@@ -159,6 +159,25 @@
    "media_basis": "authored by the owner; the footage inside the frame is his own SPILL piece, played muted",
    "media_note": "1080x1920, 30.000 s, with audio. One shot, no cuts. No stock footage, no third-party music.",
    "honesty_basis": "The note records that the footage is the owner's own SPILL piece shown muted inside the frame, with the copy, timing and score made for this piece; filed as a study because no client sits behind it. The file carries audio, so 'sound' is a claim about origin, not presence."
+  },
+  "spec-neel": {
+   "tools": [
+    "Python",
+    "Pillow",
+    "FFmpeg"
+   ],
+   "tools_basis": "Every frame is computed in Python with Pillow and NumPy: paper tooth and fibre are generated noise fields, the ink is a density field with a wet rim, its tendrils and satellite are the same field's lobes, and the type is set from Instrument Serif. Frames are encoded with FFmpeg; the soundtrack is synthesised in Python and mixed with FFmpeg. Nothing is photographed, stock, licensed or AI-video generated.",
+   "media_basis": "measured",
+   "measured_files": [
+    "assets/media/spec-neel.mp4",
+    "assets/media/spec-neel-bumper.mp4",
+    "assets/media/spec-neel-poster.jpg",
+    "assets/media/spec-neel-card.jpg"
+   ],
+   "honesty": "Spec work. Neel is an invented brand; this set was made for this piece.",
+   "honesty_basis": "Neel is a name invented for this piece: it appears nowhere on the site as a client, a studio or a brand with a history, and the piece is filed under spec work on the card and in the honesty line. The set was made in this workspace on 26 Dec 2026 from the code and files listed here, so the 'generated in code' claim is a statement about how these exact files were produced, not a claim about technique in general.",
+   "claims": [],
+   "added": "2026-12-26"
   }
  },
  "unlogged_pieces": {

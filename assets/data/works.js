@@ -13,6 +13,25 @@ window.WORKS = {
   },
   pieces: [
     {
+      id: "spec-neel", title: "NEEL", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/spec-neel.mp4",
+      added: "2026-12-26",
+      src: "assets/media/spec-neel.mp4", poster: "assets/media/spec-neel-poster.jpg",
+      cardPoster: "assets/media/spec-neel-card.jpg", cardRatio: "1080:584", ratio: "9:16",
+      meta: "Spec ad \u00b7 invented brand \u00b7 0:30 \u00b7 vertical \u00b7 sound \u00b7 with 0:06 bumper",
+      cardLabel: "Spec work \u00b7 invented brand",
+      blurb: "One invented ink house, delivered as a set: a thirty-second ad, a six-second bumper and a poster, all from the same look and the same rule.",
+      note: "An ink brand that does not exist, made as a set rather than a single film, because a set is what a buyer actually asks for. Every frame is computed in code - the paper's tooth and fibre, the ink's bloom, its wet edge and its wicking are generated, not photographed - and the sound is synthesised. The ad runs thirty seconds with no cuts: the ink's rim advances the whole time and the type fades up through the paper on its own beats. The bumper is the same bloom at speed, six seconds, no copy. The poster is the same frame, composed for the card rather than cropped from it. It ends on its own honesty line.",
+      honesty: "Spec work. Neel is an invented brand; this set was made for this piece. Every frame and every sound is generated in code.",
+      tools: ["Python", "Pillow", "FFmpeg"],
+      set: [
+        { label: "0:30 \u00b7 the ad", src: "/assets/media/spec-neel.mp4", poster: "assets/media/spec-neel-poster.jpg", meta: "Spec ad \u00b7 invented brand \u00b7 0:30 \u00b7 vertical \u00b7 sound" },
+        { label: "0:06 \u00b7 the bumper", src: "/assets/media/spec-neel-bumper.mp4", poster: "assets/media/spec-neel-poster.jpg", meta: "Bumper \u00b7 invented brand \u00b7 0:06 \u00b7 vertical \u00b7 sound" },
+        { label: "The poster", src: "/assets/media/spec-neel-poster.jpg", poster: "assets/media/spec-neel-poster.jpg", meta: "Poster \u00b7 invented brand \u00b7 1080x1920" }
+      ]
+    },
+    {
       id: "spec-bhor", title: "BHOR", category: "motion", kind: "video",
       chipCorner: "br",
       type: "video",
