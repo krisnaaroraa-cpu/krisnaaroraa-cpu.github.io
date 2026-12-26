@@ -403,6 +403,38 @@
       im.src = p.poster || p.src; im.alt = p.title;
       lbMedia.appendChild(im);
     }
+    var oldSet = lb.querySelector(".lb-set"); if (oldSet) oldSet.remove();
+    if (p.set && p.set.length) {
+      // one entry, three deliverables: the set is shown as its parts rather than
+      // three separate cards, so the grid stays one idea per row.
+      var row = el("div", "lb-set");
+      var showItem = function (item, btn) {
+        lbMedia.innerHTML = "";
+        if (/\.mp4$/i.test(item.src || "")) {
+          var sv = document.createElement("video");
+          sv.src = item.src; sv.poster = item.poster || ""; sv.controls = true;
+          sv.autoplay = true; sv.playsInline = true; sv.setAttribute("playsinline", "");
+          sv.loop = true;
+          lbMedia.appendChild(sv);
+          var spr = sv.play(); if (spr && spr.catch) spr.catch(function () {});
+        } else {
+          var si = document.createElement("img");
+          si.src = item.poster || item.src; si.alt = p.title;
+          lbMedia.appendChild(si);
+        }
+        lbMeta.textContent = item.meta || p.meta || "";
+        var bs = row.querySelectorAll("button");
+        for (var bi = 0; bi < bs.length; bi++) bs[bi].classList.toggle("on", bs[bi] === btn);
+      };
+      p.set.forEach(function (item, i) {
+        var b = el("button", "lb-set-btn", item.label);
+        b.type = "button";
+        b.addEventListener("click", function () { showItem(item, b); });
+        if (i === 0) b.classList.add("on");
+        row.appendChild(b);
+      });
+      lbMedia.parentNode.insertBefore(row, lbMedia.nextSibling);
+    }
     var kick = (CAT[p.category] || "WORK").toUpperCase();
     var tk = (p.tools || []).join(" / ").toUpperCase();
     lbKicker.textContent = tk ? kick + " · " + tk : kick;
