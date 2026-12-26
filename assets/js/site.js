@@ -391,6 +391,8 @@
   }
 
   function openLightbox(p) {
+    // a portrait piece gets a portrait stage, so the frame never letterboxes
+    lbMedia.className = "lb-media" + (p && p.ratio === "9:16" ? " tall" : "");
     lbMedia.innerHTML = "";
     if (p.kind === "video") {
       var v = document.createElement("video");
