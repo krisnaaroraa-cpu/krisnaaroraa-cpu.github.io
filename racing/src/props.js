@@ -49,7 +49,21 @@ function makeBroadleaf() {
   // wider than they are tall, pushed out from the axis so the outline is lumpy rather than circular, and two
   // of them sit lower to fill the gap between trunk and crown. The emissive is cut to a dark moss so the
   // shading has something to work with - the bright green was the emissive floor, not the tint.
-  const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x131d0d, emissiveIntensity: 1 });
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x131d0d, emissiveIntensity: 1, vertexColors: true });
+  // A crown that is one value from top to bottom reads as a stamp however lumpy its outline is. Each lobe
+  // carries a vertical gradient - dark under the mass where the sky does not reach, light on the top where it
+  // does - so a tree has a lit crown and a shaded underside at any distance.
+  const crownGradient = (geo) => {
+    const pos = geo.attributes.position;
+    const c = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const v = 0.52 + 0.48 * smoothstep(-0.95, 0.95, y);
+      c[i * 3] = v; c[i * 3 + 1] = v; c[i * 3 + 2] = v;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    return geo;
+  };
   const blobs = [
     [0.0, 4.05, 0.0, 1.85, 1.30, 1.20, 1.0],     // main mass
     [1.45, 3.55, 0.45, 1.30, 0.90, 1.05, 0.35],  // right
@@ -60,7 +74,7 @@ function makeBroadleaf() {
     [-0.15, 4.65, 0.95, 0.85, 0.65, 0.75, 0.2],  // front top
   ];
   for (const [x, y, z, sx, sy, sz, rot] of blobs) {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), leafMat);
+    const m = new THREE.Mesh(crownGradient(new THREE.IcosahedronGeometry(1, 1)), leafMat);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     m.rotation.set(rot * 0.6, rot * 1.7, rot * 0.4);

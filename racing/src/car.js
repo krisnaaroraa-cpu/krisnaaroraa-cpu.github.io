@@ -10,8 +10,11 @@ function sectionPoints(w, y0, y1, shoulder = 0.52, tuck = 0.40, n = 26) {
     [-w * tuck, y0],
     [-w * shoulder, y0 + h * 0.28],
     [-w * 0.50, y0 + h * 0.66],
-    [-w * 0.44, y1],
-    [w * 0.44, y1],
+    // The roof and the deck crown were a 0.88-w flat top across a 2.0 m body: a plateau with a 90-degree
+    // edge where it met the flank, which is what made the silhouette read as a box at chase distance.
+    // Pulled in to 0.74-w so the top has a crown and the shoulder rolls instead of breaking.
+    [-w * 0.37, y1],
+    [w * 0.37, y1],
     [w * 0.50, y0 + h * 0.66],
     [w * shoulder, y0 + h * 0.28],
     [w * tuck, y0],

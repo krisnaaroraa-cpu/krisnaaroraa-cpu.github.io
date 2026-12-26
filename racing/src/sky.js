@@ -72,15 +72,25 @@ void main() {
     float star = smoothstep(0.9975, 1.0, st) * twinkle;
     col += vec3(0.9, 0.95, 1.0) * star * uNight * 2.2 * smoothstep(0.02, 0.3, h);
   }
-  col = mix(col, uHorizon, uHaze * (1.0 - smoothstep(0.0, 0.25, abs(h))));
+  // A warm band along the horizon on the sun's side, and haze that thickens as the eye drops toward the
+  // horizon instead of a narrow ring at h=0. A flat gradient reads as a painted backdrop; a band that varies
+  // with azimuth and a haze that deepens with distance read as air, and they are what stops a distant ridge
+  // from sitting on the sky like a cut-out.
+  float hz = 1.0 - smoothstep(0.0, 0.34, abs(h));
+  vec3 sunFlat = normalize(vec3(uSunDir.x, 0.0, uSunDir.z));
+  vec3 dirFlat = normalize(vec3(d.x, 0.0, d.z) + vec3(1e-4));
+  float az = max(dot(dirFlat, sunFlat), 0.0);
+  vec3 warm = mix(uHorizon, uSunColor, 0.55);
+  col = mix(col, warm, hz * hz * (0.20 + 0.55 * pow(az, 2.0)) * (1.0 - uNight * 0.8));
+  col = mix(col, uHorizon * 1.04, uHaze * (1.0 - smoothstep(0.0, 0.45, abs(h))));
   gl_FragColor = vec4(col, 1.0);
 }
 `;
 
 const PRESETS = {
   dawn: { name: 'Dawn', elev: 4, azim: 96, zenith: 0x2a3a5c, horizon: 0xf0a878, hemiSky: 0x7c8ea6, sun: 0xffb27a, cloud: 0.42, fog: 0x8a93a8, fogDensity: 0.00110, night: 0.35, sunI: 3.0, ambI: 1.50 },
-  morning: { name: 'Morning', elev: 34, azim: 105, zenith: 0x2f6fc4, horizon: 0xc6dbea, hemiSky: 0xb4cde4, sun: 0xfff4e0, cloud: 0.30, fog: 0xa8bccb, fogDensity: 0.00070, night: 0.0, sunI: 3.0, ambI: 0.95 },
-  noon: { name: 'Midday', elev: 68, azim: 150, zenith: 0x2a6ecb, horizon: 0xd2e3f0, hemiSky: 0xc2d6ea, sun: 0xfffaf0, cloud: 0.22, fog: 0xb5c6d2, fogDensity: 0.00065, night: 0.0, sunI: 3.2, ambI: 1.35 },
+  morning: { name: 'Morning', elev: 34, azim: 105, zenith: 0x2f6fc4, horizon: 0xc6dbea, hemiSky: 0xb4cde4, sun: 0xfff4e0, cloud: 0.30, fog: 0xa8bccb, fogDensity: 0.00105, night: 0.0, sunI: 3.0, ambI: 0.95 },
+  noon: { name: 'Midday', elev: 68, azim: 150, zenith: 0x2a6ecb, horizon: 0xd2e3f0, hemiSky: 0xc2d6ea, sun: 0xfffaf0, cloud: 0.22, fog: 0xb5c6d2, fogDensity: 0.00115, night: 0.0, sunI: 3.2, ambI: 1.35 },
   // ambI raised and sunI trimmed for the shadow floor: shadowed tarmac was landing
   // near black (12% of a 1280 frame under luma 6). hemiGround kept neutral so the
   // extra ambient does not tint the road green.

@@ -132,8 +132,12 @@ export class ChaseCam {
     // Higher and further, not lower and closer: the first frame the parent looked at had the car filling the
     // bottom third with its rear window as a black slab. The road ahead should be the subject and the car a
     // shape in the lower third, so the opening shot pulls back and rises instead of dropping to the tarmac.
-    const dist = (8.7 + speedN * 1.6) * (1 + ab * 0.20) + startK * 5.5 + hero * 2.2;
-    const height = (3.05 + speedN * 0.40) * (1 + ab * 0.20) + startK * 3.2 + hero * 1.6;
+    // COMPOSITION, not a nudge. At 8.7 m with a 58-76 degree fov the hero car was about a tenth of the frame
+    // width, so the eye went to the hillside behind it and the car read as a detail. In: 5.6 m and 2.35 m up,
+    // and the fov comes down to 50-60 so the car is roughly a third of the frame. The road still leads away
+    // because the look target is 12-20 m ahead of the car rather than on it.
+    const dist = (5.2 + speedN * 0.85) * (1 + ab * 0.20) + startK * 5.5 + hero * 2.2;
+    const height = (2.45 + speedN * 0.26) * (1 + ab * 0.20) + startK * 3.2 + hero * 1.6;
     // Spring the offset in the car's own frame, not the world position. A
     // world-space spring tracking a target moving at v settles v*2z/w behind it:
     // at 45 m/s that was 19 m, which dropped the camera inside the cars behind.
@@ -161,7 +165,7 @@ export class ChaseCam {
     // corners without falling behind at speed
     const ls = 26, ld = 11;
     [this.lookOff.x, this.lookOffVel.x] = springStep(this.lookOff.x, this.lookOffVel.x, fwd.x * (12 + speedN * 8), ls, ld, dt);
-    [this.lookOff.y, this.lookOffVel.y] = springStep(this.lookOff.y, this.lookOffVel.y, 0.95, ls, ld, dt);
+    [this.lookOff.y, this.lookOffVel.y] = springStep(this.lookOff.y, this.lookOffVel.y, 0.70, ls, ld, dt);
     [this.lookOff.z, this.lookOffVel.z] = springStep(this.lookOff.z, this.lookOffVel.z, fwd.z * (12 + speedN * 8), ls, ld, dt);
     this.look.set(p.pos.x + this.lookOff.x, p.pos.y + this.lookOff.y, p.pos.z + this.lookOff.z);
 
@@ -172,7 +176,7 @@ export class ChaseCam {
     this.camera.rotateZ(this.roll);
 
     // FOV: speed + a kick on throttle
-    const targetFov = (58 + speedN * 18 + (p.throttle > 0.5 ? 2.5 : 0)) * (1 + ab * 0.10);
+    const targetFov = (48 + speedN * 10 + (p.throttle > 0.5 ? 2.5 : 0)) * (1 + ab * 0.10);
     this.fov = damp(this.fov, targetFov, 3.5, dt);
     this.camera.fov = this.fov;
     this.camera.updateProjectionMatrix();
