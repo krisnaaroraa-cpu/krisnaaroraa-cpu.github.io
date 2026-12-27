@@ -73,9 +73,14 @@ def build(days):
                 "meta": d.get("meta", ""),
                 "count": cnt,
             }
-            # a day can hold more than one piece: the log says so and names them
+            # a day can hold more than one piece: the log says so and names them.
+            # A shape variant is not a second work, so a day whose pieces carry no
+            # titles (the same piece at 9:16, 4:5 and 16:9) names none rather than
+            # rendering an empty "Also that day" line.
             if cnt > 1:
-                entry["titles"] = [q.get("title", "") for q in pieces]
+                names = [q.get("title", "") for q in pieces]
+                if any(names):
+                    entry["titles"] = names
             entries.append(entry)
         # a day with no piece is simply not in the log: no placeholder, no
         # gap marker. (Main, 23 Dec 11:20.)

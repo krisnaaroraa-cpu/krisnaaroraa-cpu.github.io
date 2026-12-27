@@ -1,6 +1,6 @@
 {
  "start": "2026-12-21",
- "last": "2026-12-26",
+ "last": "2026-12-27",
  "days": [
   {
    "date": "2026-12-21",
@@ -20,6 +20,20 @@
     "WEIGHT",
     "Digital Arrest"
    ]
+  },
+  {
+   "date": "2026-12-22",
+   "day": 2,
+   "hasPiece": true,
+   "title": "FOLD / THIRTY",
+   "category": "3d",
+   "kind": "video",
+   "poster": "assets/media/fold30-poster.jpg",
+   "src": "assets/media/fold30-web.mp4",
+   "href": null,
+   "ratio": "4:5",
+   "meta": "3D \u00b7 design study \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+   "count": 1
   },
   {
    "date": "2026-12-24",
@@ -67,14 +81,28 @@
    "ratio": "9:16",
    "meta": "Motion \u00b7 spec ad \u00b7 invented brand \u00b7 0:30 \u00b7 vertical \u00b7 sound",
    "count": 1
+  },
+  {
+   "date": "2026-12-27",
+   "day": 7,
+   "hasPiece": true,
+   "title": "CARRIER",
+   "category": "motion",
+   "kind": "video",
+   "poster": "assets/media/carrier-poster.jpg",
+   "src": "assets/media/carrier-9x16.mp4",
+   "href": null,
+   "ratio": "9:16",
+   "meta": "Motion \u00b7 signal study \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+   "count": 3
   }
  ],
- "posted": 8,
- "span": 4,
+ "posted": 12,
+ "span": 6,
  "gaps": 0,
  "counts": {
-  "motion": 7,
-  "3d": 1
+  "motion": 10,
+  "3d": 2
  },
- "generated": "2026-12-26"
+ "generated": "2026-12-27"
 }
