@@ -36,6 +36,20 @@
    "count": 1
   },
   {
+   "date": "2026-12-23",
+   "day": 3,
+   "hasPiece": true,
+   "title": "KADAK wordmark reveal",
+   "category": "motion",
+   "kind": "video",
+   "poster": "assets/media/kadak-reveal-poster.jpg",
+   "src": "assets/media/kadak-reveal.mp4",
+   "href": null,
+   "ratio": "4:5",
+   "meta": "Logo animation \u00b7 spec brand \u00b7 0:05 \u00b7 4:5 \u00b7 sound",
+   "count": 1
+  },
+  {
    "date": "2026-12-24",
    "day": 4,
    "hasPiece": true,
@@ -115,11 +129,11 @@
    "count": 1
   }
  ],
- "posted": 12,
- "span": 7,
- "gaps": 1,
+ "posted": 13,
+ "span": 8,
+ "gaps": 0,
  "counts": {
-  "motion": 9,
+  "motion": 10,
   "3d": 3
  },
  "generated": "2026-12-28"

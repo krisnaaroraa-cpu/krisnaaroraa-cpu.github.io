@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-23",
+ "title": "KADAK wordmark reveal",
+ "category": "motion",
+ "kind": "video",
+ "src": "assets/media/kadak-reveal.mp4",
+ "poster": "assets/media/kadak-reveal-poster.jpg",
+ "ratio": "4:5",
+ "meta": "Logo animation \u00b7 spec brand \u00b7 0:05 \u00b7 4:5 \u00b7 sound",
+ "blurb": "Five letters land out of the dark one at a time, each with its own hit, then a gold rule draws in and COLD BREW sets under the mark.",
+ "tools": [
+  "Anton",
+  "JetBrains Mono",
+  "Python Pillow",
+  "NumPy",
+  "FFmpeg"
+ ],
+ "note": "Kadak cold brew is a spec brand, the same invented one as the bottle piece. No footage at all: the type, glow, light passes, flare, grain, grade and sound design are drawn and synthesised procedurally. Nothing photographed, nothing stock.",
+ "pieces": [
+  {
+   "title": "KADAK wordmark reveal",
+   "category": "motion",
+   "kind": "video",
+   "src": "assets/media/kadak-reveal.mp4",
+   "poster": "assets/media/kadak-reveal-poster.jpg",
+   "ratio": "4:5",
+   "meta": "Logo animation \u00b7 spec brand \u00b7 0:05 \u00b7 4:5 \u00b7 sound",
+   "blurb": "Five letters land out of the dark one at a time, each with its own hit, then a gold rule draws in and COLD BREW sets under the mark.",
+   "note": "Kadak cold brew is a spec brand, the same invented one as the bottle piece. No footage at all: the type, glow, light passes, flare, grain, grade and sound design are drawn and synthesised procedurally. Nothing photographed, nothing stock.",
+   "order": 1,
+   "tools": [
+    "Anton",
+    "JetBrains Mono",
+    "Python Pillow",
+    "NumPy",
+    "FFmpeg"
+   ],
+   "honesty": "Spec work. Kadak is an invented brand and the cold brew does not exist. Every frame and every sound is generated in code: no footage, no stock, no client material.",
+   "sound": true
+  }
+ ],
+ "count": 1,
+ "honesty": "Spec work. Kadak is an invented brand and the cold brew does not exist. Every frame and every sound is generated in code: no footage, no stock, no client material.",
+ "sound": true
+}
