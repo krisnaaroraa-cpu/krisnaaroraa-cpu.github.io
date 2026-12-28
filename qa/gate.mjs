@@ -1004,11 +1004,19 @@ async function run() {
     const want = `${idx.posted} ${idx.posted === 1 ? 'piece' : 'pieces'} across ${idx.span} ${idx.span === 1 ? 'day' : 'days'}`;
     if (!log.line.startsWith(want)) add('daylog', `${label}: the log line reads "${log.line}" but the data says "${want}"`);
     else ok(`${label}: log line "${log.line.slice(0, 60)}"`);
-    // the front must show the newest day that has a piece, whatever its title is today
-    const newest = (idx.days || []).filter(d => d.hasPiece).slice(-1)[0] || {};
-    if (!newest.title) add('daylog', `${label}: days/index.json has no day with a piece`);
-    else if (!String(log.frontTitle).includes(newest.title)) add('daylog', `${label}: the front is showing "${log.frontTitle}", newest day is "${newest.title}"`);
-    else ok(`${label}: front shows the newest day's piece, ${newest.title}`);
+    // The front shows TODAY's piece when today has one, and otherwise the newest
+    // day that is not in the future. A day filed ahead of its date must never front
+    // the page - the house rule - so "newest day in the index" is the wrong
+    // expectation the moment a piece is prepared the night before. (29 Dec)
+    const istToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Calcutta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const withPiece = (idx.days || []).filter(d => d.hasPiece);
+    const todays = withPiece.filter(d => d.date === istToday)[0];
+    const newest = todays || withPiece.filter(d => d.date <= istToday).slice(-1)[0] || {};
+    const future = withPiece.filter(d => d.date > istToday);
+    if (!newest.title) add('daylog', `${label}: days/index.json has no day with a piece on or before today`);
+    else if (!String(log.frontTitle).includes(newest.title)) add('daylog', `${label}: the front is showing "${log.frontTitle}", expected "${newest.title}" (today ${istToday})`);
+    else if (future.length && future.some(d => String(log.frontTitle).includes(d.title) && d.title !== newest.title)) add('daylog', `${label}: the front is showing a future day's piece`);
+    else ok(`${label}: front shows ${newest.title}${todays ? ' (today\'s piece)' : ''}${future.length ? `, and does not front the ${future.length} future day(s): ${future.map(d => d.title).join(', ')}` : ''}`);
     consoleErrors.forEach(e => add('console', `${label}: ${e}`));
     pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
     await page.screenshot({ path: `${OUT}/daylog-1280.png` });

@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-30",
+ "title": "PRESS",
+ "category": "motion",
+ "kind": "video",
+ "src": "assets/media/press.mp4",
+ "poster": "assets/media/press-poster.jpg",
+ "cardPoster": "assets/media/press-card.jpg",
+ "cardRatio": "1080:584",
+ "ratio": "9:16",
+ "meta": "Paper collage \u00b7 original \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+ "blurb": "A hand press on a bench, printing one word one letterform at a time. The platen comes down and covers the sheet, lifts, and the letter is there. Eight pulls: P, R, E, S, two letterforms in one pull, a misfeed pulled back out and redone, and the last pull printing the title.",
+ "tools": [
+  "Python",
+  "Pillow",
+  "NumPy",
+  "FFmpeg"
+ ],
+ "honesty": "Spec work. No client, no brief. The press, the type case and the bench are invented; every shape is cut paper, drawn and animated in code, and the letterforms are set in Archivo Black. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
+ "pieces": [
+  {
+   "title": "PRESS",
+   "category": "motion",
+   "kind": "video",
+   "src": "assets/media/press.mp4",
+   "poster": "assets/media/press-poster.jpg",
+   "cardPoster": "assets/media/press-card.jpg",
+   "cardRatio": "1080:584",
+   "ratio": "9:16",
+   "meta": "Paper collage \u00b7 original \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+   "blurb": "A hand press on a bench, printing one word one letterform at a time. The platen comes down and covers the sheet, lifts, and the letter is there. Eight pulls: P, R, E, S, two letterforms in one pull, a misfeed pulled back out and redone, and the last pull printing the title.",
+   "honesty": "Spec work. No client, no brief. The press, the type case and the bench are invented; every shape is cut paper, drawn and animated in code, and the letterforms are set in Archivo Black. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
+   "order": 1,
+   "tools": [
+    "Python",
+    "Pillow",
+    "NumPy",
+    "FFmpeg"
+   ],
+   "sound": true
+  }
+ ],
+ "count": 1,
+ "sound": true
+}

@@ -248,6 +248,25 @@
    "honesty_basis": "Kadak is a name invented for this piece, the same invented brand as the bottle piece; it is not a client and has no history on the site. Every frame is drawn in code with no footage of any kind, and the sound is synthesised. The files were produced on 19 Dec 2026 and published to the log on 29 Dec 2026; the claims here are about these exact files.",
    "claims": [],
    "added": "2026-12-23"
+  },
+  "press": {
+   "tools": [
+    "Python",
+    "Pillow",
+    "NumPy",
+    "FFmpeg"
+   ],
+   "tools_basis": "Every shape is drawn as cut paper in Python with Pillow and NumPy and animated frame by frame in code; the letterforms are set from Archivo Black (SIL Open Font License 1.1) and the soundtrack is synthesised in NumPy with no samples, then encoded with FFmpeg / libx264. Stated by the builder; the file itself shows a flat-shape render and an FFmpeg encode, which is what can be measured.",
+   "media_basis": "authored",
+   "measured_files": [
+    "assets/media/press.mp4",
+    "assets/media/press-poster.jpg",
+    "assets/media/press-card.jpg"
+   ],
+   "honesty": "Spec work. No client, no brief. The press, the type case and the bench are invented; every shape is cut paper, drawn and animated in code, and the letterforms are set in Archivo Black. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
+   "honesty_basis": "The press, the bench and the type case are invented for this piece and belong to no client or brief; the type case is drawn from the layout of a real case but every letterform in the piece is cut paper, and there is no operator in the frames. The only third-party asset is the Archivo Black typeface, named in the honesty line. The sound is a NumPy synthesis with no sample library. The files were produced on 29 Dec 2026 and dated 30 Dec 2026 by the builder, so every claim here is about these exact files.",
+   "claims": [],
+   "added": "2026-12-30"
   }
  },
  "unlogged_pieces": {
