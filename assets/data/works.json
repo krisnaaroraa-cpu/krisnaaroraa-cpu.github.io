@@ -1,7 +1,7 @@
 {
   "site": "/",
-  "generated": "2026-12-27",
-  "count": 18,
+  "generated": "2026-12-29",
+  "count": 21,
   "pieces": [
     {
       "id": "carrier",
@@ -26,6 +26,57 @@
         "Python",
         "NumPy",
         "Pillow",
+        "FFmpeg"
+      ]
+    },
+    {
+      "id": "orrery",
+      "title": "ORRERY",
+      "category": "3d",
+      "kind": "video",
+      "type": "video",
+      "added": "2026-12-28",
+      "url": "/assets/media/orrery.mp4",
+      "media": "/assets/media/orrery.mp4",
+      "poster": "/assets/media/orrery-poster.jpg",
+      "ratio": "9:16",
+      "cardRatio": "1080:584",
+      "href": null,
+      "anchor": "/index.html#piece-orrery",
+      "openUrl": "/index.html#piece-orrery",
+      "meta": "3D · orrery instrument · brass and planets · 0:12.5 · vertical",
+      "blurb": "A brass orrery built and lit in Blender, its arms turning a ringed stone planet, a banded gas giant, an ice world and a rock moon around a white-hot sun.",
+      "note": "Spec work. The instrument is invented, not a replica of any surviving orrery. Modelled, lit and rendered in Blender/Cycles from code; no photographs, no stock, no third-party models.",
+      "honesty": "Spec work. The instrument is invented. Modelled, lit and rendered in Blender/Cycles from code; no photographs, no stock, no third-party models.",
+      "tools": [
+        "Blender",
+        "Cycles",
+        "FFmpeg"
+      ]
+    },
+    {
+      "id": "topiary",
+      "title": "Topiary",
+      "category": "motion",
+      "kind": "video",
+      "type": "video",
+      "added": "2026-12-29",
+      "url": "/assets/media/topiary.mp4",
+      "media": "/assets/media/topiary.mp4",
+      "poster": "/assets/media/topiary-poster.jpg",
+      "ratio": "9:16",
+      "cardRatio": "1080:584",
+      "href": null,
+      "anchor": "/index.html#piece-topiary",
+      "openUrl": "/index.html#piece-topiary",
+      "meta": "Paper collage · original · 0:24 · vertical · sound",
+      "blurb": "Garden shears snip a clipped hedge ball, and the ball opens into a peacock topiary. Hedge green and cream cut paper, terracotta pot, gold eye-spots.",
+      "note": "Every shape is cut paper, drawn and animated in code: nothing client, nothing stock, nothing from his Drive used. The sound is synthesised with no licensed music, and there is no data on screen.",
+      "honesty": "Spec work. No client, no brief. The topiary, the pot and the garden behind it are invented; every shape is cut paper, drawn and animated in code. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
+      "tools": [
+        "Python",
+        "Pillow",
+        "NumPy",
         "FFmpeg"
       ]
     },
@@ -442,6 +493,33 @@
         "HTML",
         "CSS",
         "JavaScript"
+      ]
+    },
+    {
+      "id": "kadak",
+      "title": "KADAK wordmark reveal",
+      "category": "motion",
+      "kind": "video",
+      "type": "video",
+      "added": "2026-12-23",
+      "url": "/assets/media/kadak-reveal.mp4",
+      "media": "/assets/media/kadak-reveal.mp4",
+      "poster": "/assets/media/kadak-reveal-poster.jpg",
+      "ratio": "4:5",
+      "cardRatio": "1080:584",
+      "href": null,
+      "anchor": "/index.html#piece-kadak",
+      "openUrl": "/index.html#piece-kadak",
+      "meta": "Logo animation · spec brand · 0:05 · 4:5 · sound",
+      "blurb": "Five letters land out of the dark one at a time, each with its own hit, then a gold rule draws in and COLD BREW sets under the mark.",
+      "note": "Kadak cold brew is a spec brand, the same invented one as the bottle piece. No footage at all: the type, glow, light passes, flare, grain, grade and sound design are drawn and synthesised procedurally. Nothing photographed, nothing stock.",
+      "honesty": "Spec work. Kadak is an invented brand and the cold brew does not exist. Every frame and every sound is generated in code: no footage, no stock, no client material.",
+      "tools": [
+        "Anton",
+        "JetBrains Mono",
+        "Python Pillow",
+        "NumPy",
+        "FFmpeg"
       ]
     }
   ]

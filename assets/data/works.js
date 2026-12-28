@@ -20,7 +20,6 @@ window.WORKS = {
       src: "assets/media/carrier-9x16.mp4", poster: "assets/media/carrier-poster.jpg",
       cardPoster: "assets/media/carrier-card.jpg", cardRatio: "1080:584", ratio: "9:16",
       meta: "Motion \u00b7 signal study \u00b7 0:24 \u00b7 vertical \u00b7 sound",
-      cardLabel: "Spec work \u00b7 signal study",
       blurb: "A carrier signal locks, tears, chroma-splits, collapses to a single scanline and re-locks. Five full-frame compositions in twenty-four seconds, drawn frame by frame in code.",
       note: "Spec work for no client: an invented transmission study. The tube, the scanlines, the chroma separation and the tear are drawn in code rather than shot or filtered, and every sound is synthesised. Three shapes render natively from one source: 9:16, 4:5 and 16:9.",
       honesty: "Spec work. No client, no brief, no campaign. Every frame and every sound is generated in code; the only third-party asset is the Archivo Black typeface (SIL Open Font License 1.1).",
@@ -32,6 +31,32 @@ window.WORKS = {
       ]
     },
     {
+      id: "orrery", title: "ORRERY", category: "3d", kind: "video",
+      type: "video",
+      url: "/assets/media/orrery.mp4",
+      added: "2026-12-28",
+      src: "assets/media/orrery.mp4", poster: "assets/media/orrery-poster.jpg",
+      cardPoster: "assets/media/orrery-card.jpg", cardRatio: "1080:584", ratio: "9:16",
+      meta: "3D \u00b7 orrery instrument \u00b7 brass and planets \u00b7 0:12.5 \u00b7 vertical",
+      blurb: "A brass orrery built and lit in Blender, its arms turning a ringed stone planet, a banded gas giant, an ice world and a rock moon around a white-hot sun.",
+      note: "Spec work. The instrument is invented, not a replica of any surviving orrery. Modelled, lit and rendered in Blender/Cycles from code; no photographs, no stock, no third-party models.",
+      honesty: "Spec work. The instrument is invented. Modelled, lit and rendered in Blender/Cycles from code; no photographs, no stock, no third-party models.",
+      tools: ["Blender", "Cycles", "FFmpeg"]
+    },
+    {
+      id: "topiary", title: "Topiary", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/topiary.mp4",
+      added: "2026-12-29",
+      src: "assets/media/topiary.mp4", poster: "assets/media/topiary-poster.jpg",
+      cardPoster: "assets/media/topiary-card.jpg", cardRatio: "1080:584", ratio: "9:16",
+      meta: "Paper collage \u00b7 original \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+      blurb: "Garden shears snip a clipped hedge ball, and the ball opens into a peacock topiary. Hedge green and cream cut paper, terracotta pot, gold eye-spots.",
+      note: "Every shape is cut paper, drawn and animated in code: nothing client, nothing stock, nothing from his Drive used. The sound is synthesised with no licensed music, and there is no data on screen.",
+      honesty: "Spec work. No client, no brief. The topiary, the pot and the garden behind it are invented; every shape is cut paper, drawn and animated in code. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
+      tools: ["Python", "Pillow", "NumPy", "FFmpeg"]
+    },
+    {
       id: "spec-neel", title: "NEEL", category: "motion", kind: "video",
       type: "video",
       url: "/assets/media/spec-neel.mp4",
@@ -39,7 +64,6 @@ window.WORKS = {
       src: "assets/media/spec-neel.mp4", poster: "assets/media/spec-neel-poster.jpg",
       cardPoster: "assets/media/spec-neel-card.jpg", cardRatio: "1080:584", ratio: "9:16",
       meta: "Spec ad \u00b7 invented brand \u00b7 0:30 \u00b7 vertical \u00b7 sound \u00b7 with 0:06 bumper",
-      cardLabel: "Spec work \u00b7 invented brand",
       blurb: "One invented ink house, delivered as a set: a thirty-second ad, a six-second bumper and a poster, all from the same look and the same rule.",
       note: "An ink brand that does not exist, made as a set rather than a single film, because a set is what a buyer actually asks for. Every frame is computed in code - the paper's tooth and fibre, the ink's bloom, its wet edge and its wicking are generated, not photographed - and the sound is synthesised. The ad runs thirty seconds with no cuts: the ink's rim advances the whole time and the type fades up through the paper on its own beats. The bumper is the same bloom at speed, six seconds, no copy. The poster is the same frame, composed for the card rather than cropped from it. It ends on its own honesty line.",
       honesty: "Spec work. Neel is an invented brand; this set was made for this piece. Every frame and every sound is generated in code.",
@@ -52,6 +76,7 @@ window.WORKS = {
     },
     {
       id: "spec-bhor", title: "BHOR", category: "motion", kind: "video",
+      held: "hide",
       chipCorner: "br",
       type: "video",
       url: "/assets/media/spec-bhor.mp4",
@@ -66,6 +91,7 @@ window.WORKS = {
     },
     {
       id: "spec-study02", title: "STUDY 02", category: "motion", kind: "video",
+      held: "hide",
       chipCorner: "br",
       type: "video",
       url: "/assets/media/spec-study02.mp4",
@@ -93,6 +119,7 @@ window.WORKS = {
     },
     {
       id: "slate-thirty", title: "SLATE", category: "motion", kind: "video",
+      held: "hide",
       type: "video",
       url: "/assets/media/slate30-web.mp4",
       added: "2026-12-24",
@@ -133,6 +160,7 @@ window.WORKS = {
     },
     {
       id: "spill-thirty", title: "SPILL", category: "motion", kind: "video",
+      held: "hide",
       type: "video",
       url: "/assets/media/spill-thirty.mp4",
       added: "2026-12-21",
@@ -141,11 +169,11 @@ window.WORKS = {
       blurb: "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
       note: "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
       honesty: "Every frame drawn in code. Every sound synthesised.",
-      cardLabel: "Every frame drawn in code \u00b7 every sound synthesised",
       tools: ["Python", "FFmpeg"]
     },
     {
       id: "weight-thirty", title: "WEIGHT", category: "motion", kind: "video",
+      held: "hide",
       type: "video",
       url: "/assets/media/weight-thirty.mp4",
       added: "2026-12-21",
@@ -252,6 +280,19 @@ window.WORKS = {
       meta: "Demo website · JEE and NEET coaching · Kanpur",
       blurb: "A coaching institute site that sells the test series rather than a topper: batch sizes, the week hour by hour, how the Sunday paper is set and marked, and a diagnostic-test booking flow.",
       note: "Demo site, not client work. Shikshavira is an invented brand; the forms are mock-ups and do not send or book anything."
+    },
+    {
+      id: "kadak", title: "KADAK wordmark reveal", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/kadak-reveal.mp4",
+      added: "2026-12-23",
+      src: "assets/media/kadak-reveal.mp4", poster: "assets/media/kadak-reveal-poster.jpg",
+      cardPoster: "assets/media/kadak-card.jpg", cardRatio: "1080:584", ratio: "4:5",
+      meta: "Logo animation \u00b7 spec brand \u00b7 0:05 \u00b7 4:5 \u00b7 sound",
+      blurb: "Five letters land out of the dark one at a time, each with its own hit, then a gold rule draws in and COLD BREW sets under the mark.",
+      note: "Kadak cold brew is a spec brand, the same invented one as the bottle piece. No footage at all: the type, glow, light passes, flare, grain, grade and sound design are drawn and synthesised procedurally. Nothing photographed, nothing stock.",
+      honesty: "Spec work. Kadak is an invented brand and the cold brew does not exist. Every frame and every sound is generated in code: no footage, no stock, no client material.",
+      tools: ["Anton", "JetBrains Mono", "Python Pillow", "NumPy", "FFmpeg"]
     }
   ]
 };

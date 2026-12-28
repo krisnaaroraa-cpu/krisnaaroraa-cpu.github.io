@@ -191,6 +191,63 @@
    "media_basis": "authored by the owner",
    "media_note": "Code-drawn 2D at three native shapes: 1080x1920, 1080x1350 and 1920x1080, each 24.000 s, 720 frames at 30 fps, h264 with AAC stereo 48 kHz. The compositions are recomposed per shape, not cropped from one master. The only third-party asset is Archivo Black (SIL Open Font License 1.1). No footage, no stock, no library music, no AI image generation.",
    "honesty_basis": "Every clause is checkable against the scripts and the files: the frames come from the generator script, the audio from the score script, both run on this machine; the typeface is the single third-party asset and is named with its licence; the piece was made for this portfolio rather than a client. The files carry an AAC stereo stream, so 'every sound synthesised' is a claim about origin, not about presence."
+  },
+  "orrery": {
+   "tools": [
+    "Blender",
+    "Cycles",
+    "FFmpeg"
+   ],
+   "tools_basis": "Modelled, lit and rendered in Blender with Cycles, driven by a Python script: the instrument is procedural geometry, no imported mesh, no scanned model, no image texture and no HDRI. Stated by the builder; the file itself shows a Cycles render and an FFmpeg encode, which is what can be measured.",
+   "media_basis": "authored",
+   "measured_files": [
+    "assets/media/orrery.mp4",
+    "assets/media/orrery-poster.jpg",
+    "assets/media/orrery-card.jpg"
+   ],
+   "honesty": "Spec work. The instrument is invented. Modelled, lit and rendered in Blender/Cycles from code; no photographs, no stock, no third-party models.",
+   "honesty_basis": "The instrument is invented for this piece and is not a replica of any surviving orrery; it appears nowhere on the site as a client object or a brand with a history. The files were produced in this workspace on 28 Dec 2026 from the code listed here, so 'no photographs, no stock, no third-party models' is a statement about how these exact frames were made, not a claim about technique in general.",
+   "claims": [],
+   "added": "2026-12-28"
+  },
+  "topiary": {
+   "tools": [
+    "Python",
+    "Pillow",
+    "NumPy",
+    "FFmpeg"
+   ],
+   "tools_basis": "Every shape is drawn as cut paper in Python with Pillow and NumPy and animated frame by frame in code; the soundtrack is synthesised in NumPy with no samples. Stated by the builder; the file shows a Pillow-style flat-shape render and an FFmpeg encode, which is what can be measured.",
+   "media_basis": "authored",
+   "measured_files": [
+    "assets/media/topiary.mp4",
+    "assets/media/topiary-poster.jpg",
+    "assets/media/topiary-card.jpg"
+   ],
+   "honesty": "Spec work. No client, no brief. The topiary, the pot and the garden behind it are invented; every shape is cut paper, drawn and animated in code. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
+   "honesty_basis": "The garden, the topiary and the pot are invented for this piece and belong to no client or brief; there is no photograph of a real garden anywhere in the frames, and the whole image is flat cut shapes. The sound is a NumPy synthesis with no sample library. The files were produced in this workspace on 29 Dec 2026, so every claim here is about these exact files.",
+   "claims": [],
+   "added": "2026-12-29"
+  },
+  "kadak": {
+   "tools": [
+    "Anton",
+    "JetBrains Mono",
+    "Python Pillow",
+    "NumPy",
+    "FFmpeg"
+   ],
+   "tools_basis": "The type, glow, light passes, flare, grain, grade and sound design are drawn and synthesised procedurally in Python with Pillow and NumPy and encoded with FFmpeg; Anton and JetBrains Mono are the two typefaces set in code. Nothing is photographed or filmed. Stated by the builder; the file shows a Pillow render and an FFmpeg encode, which is what can be measured.",
+   "media_basis": "authored",
+   "measured_files": [
+    "assets/media/kadak-reveal.mp4",
+    "assets/media/kadak-reveal-poster.jpg",
+    "assets/media/kadak-card.jpg"
+   ],
+   "honesty": "Spec work. Kadak is an invented brand and the cold brew does not exist. Every frame and every sound is generated in code: no footage, no stock, no client material.",
+   "honesty_basis": "Kadak is a name invented for this piece, the same invented brand as the bottle piece; it is not a client and has no history on the site. Every frame is drawn in code with no footage of any kind, and the sound is synthesised. The files were produced on 19 Dec 2026 and published to the log on 29 Dec 2026; the claims here are about these exact files.",
+   "claims": [],
+   "added": "2026-12-23"
   }
  },
  "unlogged_pieces": {
