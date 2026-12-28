@@ -725,7 +725,7 @@
       if (frontPending) {
         if (d.date !== todayIso) {
           frontPending.hidden = false;
-          frontPending.textContent = "Latest: the piece above. Today's is in progress.";
+          frontPending.textContent = "A new piece, posted the day it is made.";
         } else { frontPending.hidden = true; frontPending.textContent = ""; }
       }
     } else {
