@@ -1,6 +1,6 @@
 {
  "start": "2026-12-21",
- "last": "2026-12-27",
+ "last": "2026-12-28",
  "days": [
   {
    "date": "2026-12-21",
@@ -99,14 +99,28 @@
     "CARRIER",
     "BOARDED"
    ]
+  },
+  {
+   "date": "2026-12-28",
+   "day": 8,
+   "hasPiece": true,
+   "title": "ORRERY",
+   "category": "3d",
+   "kind": "video",
+   "poster": "assets/media/orrery-poster.jpg",
+   "src": "assets/media/orrery.mp4",
+   "href": null,
+   "ratio": "9:16",
+   "meta": "3D \u00b7 orrery instrument \u00b7 brass and planets \u00b7 0:12 \u00b7 vertical",
+   "count": 1
   }
  ],
- "posted": 11,
- "span": 6,
+ "posted": 12,
+ "span": 7,
  "gaps": 0,
  "counts": {
   "motion": 9,
-  "3d": 2
+  "3d": 3
  },
- "generated": "2026-12-27"
+ "generated": "2026-12-28"
 }
