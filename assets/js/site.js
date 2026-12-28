@@ -6,9 +6,12 @@
 
   var DATA = window.WORKS || { pieces: [] };
   var PIECES = (DATA.pieces || []).slice();
-  // pieces held back from the public index and the log: not his bar yet, kept in
-  // the repo so they can come back rebuilt. The web section still shows its own
-  // builds - they are a different claim, made in a different place.
+  // pieces held back from the SELECTED grid: not his bar yet, kept in the repo so
+  // they can come back rebuilt. This filter is the only place the hold is enforced.
+  // The day log is a different surface and does not consult it: days/index.json is
+  // built from days/*.json by publish.py, so a held piece that was posted on a day
+  // still appears in the log, which is the record of what was made. The web section
+  // shows its own builds too - they are a different claim, made in a different place.
   var SHOWN = PIECES.filter(function (p) { return !p.held; });
   var CAT = { edit: "Edit", motion: "Motion", "3d": "3D", web: "Web", logo: "Logo animation" };
   var SCENE_IDS = ["stack", "the-room-remembers", "spill-thirty", "digital-arrest"];
