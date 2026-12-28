@@ -102,7 +102,7 @@ def build(days):
         "days": entries,
         "posted": sum(e.get("count", 1) for e in entries if e["hasPiece"]),
         "span": len(entries),
-        "gaps": sum(1 for e in entries if not e["hasPiece"]),
+        "gaps": (last - start).days + 1 - len(entries),
         "counts": counts,
         "generated": last.isoformat(),  # deterministic: the newest day, not the clock
     }

@@ -577,7 +577,7 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
 .lb-honest{margin:14px 0 18px}
 .front-pending{
   font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
-  color:rgba(255,179,71,.9);margin:0 0 18px;
+  color:rgba(255,179,71,.9);margin:6px 0 18px;
 }
 .front-actions{display:flex;align-items:center;gap:clamp(14px,2vw,26px);flex-wrap:wrap}
 .front-open{
@@ -616,8 +616,7 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
   .front{padding:calc(72px + 14px) 18px calc(48px + 16px)}
   /* the day line must clear the fixed transport bar (36px) on a phone: one
      line, so the fold never cuts the sentence in half */
-  .front-pending{font-size:9.5px;letter-spacing:.1em;margin-bottom:10px;line-height:1.45;
-    margin-top:-30px}
+  .front-pending{font-size:9.5px;letter-spacing:.1em;margin-bottom:10px;line-height:1.45}
   .front-week{gap:5px}
   .front-week .wk{width:calc((100vw - 36px - 30px) / 7);aspect-ratio:3/4}
   .front-week .wk-n{font-size:7px;letter-spacing:.04em}
@@ -649,7 +648,10 @@ body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)
 /* phone: the piece screens in its own band at the top, the words sit on
    black below it. No caption ever runs behind a paragraph. */
 @media (max-width:1023px){
-  .front{padding-top:calc(54vh + 8px);padding-bottom:calc(76px + 14px);justify-content:flex-end}
+  /* the pending line is the last thing in the block, so the block has to end above
+     the fixed 36px transport bar rather than behind it. Moving the line alone put it
+     inside the buttons; the room comes from the block's own bottom padding. (Main, 28 Dec) */
+  .front{padding-top:calc(54vh + 8px);padding-bottom:calc(76px + 14px + 26px);justify-content:flex-end}
   /* a portrait piece in a landscape mount sits in a letterbox with dead space either
      side; give the box a portrait shape instead. The piece is contained, never cropped. */
   .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{height:min(46svh,440px);width:calc(min(46svh,440px) * 0.8);margin-inline:auto}
@@ -1136,4 +1138,17 @@ body.is-gated main>[data-gate]{display:none}
 .lb-media.tall video,.lb-media.tall img{width:100%;height:100%;max-height:none;object-fit:contain}
 @media (max-width:1100px){
   .lb-media.tall{width:min(92%,calc(56vh * 9 / 16));max-height:56vh}
+}
+
+/* Once the honesty line is in, the words under the band are taller than a phone
+   screen at 320-420px, and the pending line - the last thing in the block - ends up
+   behind the fixed transport bar. Shrinking the band is the only lever that does not
+   crop the piece (it is contained, so it scales) and does not hide the line. */
+@media (max-width:520px){
+  .front{padding-top:calc(48vh + 8px)}
+  .front-media{height:48vh}
+}
+@media (max-width:380px){
+  .front{padding-top:calc(38vh + 8px)}
+  .front-media{height:38vh}
 }
