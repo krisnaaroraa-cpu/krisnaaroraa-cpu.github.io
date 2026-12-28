@@ -6,8 +6,15 @@ import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { execFileSync } from 'node:child_process';
 
-const ROOT = process.env.GATE_ROOT || '/downloads/site';
-const OUT = '/downloads/qa/out';
+// The gate runs against the tree it lives in: qa/gate.mjs inside a site tree means
+// that tree, so the deployed copy can be gated by the same command the author ran.
+// GATE_ROOT overrides it (the mutation harness needs that), and nothing is read from
+// or written to a path outside the tree except the temp output folder.
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = process.env.GATE_ROOT || path.dirname(HERE);
+const OUT = process.env.GATE_OUT || path.join(os.tmpdir(), 'gate-out');
 fs.mkdirSync(OUT, { recursive: true });
 
 const MIME = {
@@ -1143,17 +1150,17 @@ async function run() {
       }
     };
     for (const vp of WIDTHS) {
-      const r = py(['/downloads/qa/herocheck.py', `${OUT}/front-${vp.name}.png`, '--label', vp.name + 'w']);
+      const r = py([path.join(HERE, 'herocheck.py'), `${OUT}/front-${vp.name}.png`, '--label', vp.name + 'w']);
       if (r.ok) ok(r.out); else add('hero-pixels', r.out);
-      const n = py(['/downloads/qa/navcheck.py', `${OUT}/front-${vp.name}.png`, `${OUT}/nav-${vp.name}.json`, '--label', vp.name + 'w']);
+      const n = py([path.join(HERE, 'navcheck.py'), `${OUT}/front-${vp.name}.png`, `${OUT}/nav-${vp.name}.json`, '--label', vp.name + 'w']);
       if (n.ok) ok(n.out); else add('header-contrast', n.out);
     }
     for (const w of ['390', '1280']) {
-      const r = py(['/downloads/qa/navcheck.py', `${OUT}/lb-${w}.png`, `${OUT}/lb-${w}.json`, '--label', 'lightbox@' + w]);
+      const r = py([path.join(HERE, 'navcheck.py'), `${OUT}/lb-${w}.png`, `${OUT}/lb-${w}.json`, '--label', 'lightbox@' + w]);
       if (r.ok) ok(r.out); else add('lightbox-contrast', r.out);
     }
     for (const f of ['hero-cut.mp4', 'hero-vertical.mp4']) {
-      const r = py(['/downloads/qa/herocheck_video.py', `/downloads/site/assets/media/${f}`, '--label', f]);
+      const r = py([path.join(HERE, 'herocheck_video.py'), path.join(ROOT, 'assets/media', f), '--label', f]);
       if (r.ok) ok(r.out); else add('hero-pixels', r.out);
     }
   }
