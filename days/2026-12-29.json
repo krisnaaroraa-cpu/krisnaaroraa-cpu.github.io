@@ -1,0 +1,47 @@
+{
+ "date": "2026-12-29",
+ "title": "Topiary",
+ "category": "motion",
+ "kind": "video",
+ "src": "assets/media/topiary.mp4",
+ "poster": "assets/media/topiary-poster.jpg",
+ "cardPoster": "assets/media/topiary-card.jpg",
+ "cardRatio": "1080:584",
+ "ratio": "9:16",
+ "meta": "Paper collage \u00b7 original \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+ "blurb": "Garden shears snip a clipped hedge ball, and the ball opens into a peacock topiary. Hedge green and cream cut paper, terracotta pot, gold eye-spots.",
+ "tools": [
+  "Python",
+  "Pillow",
+  "NumPy",
+  "FFmpeg"
+ ],
+ "note": "Every shape is cut paper, drawn and animated in code: nothing client, nothing stock, nothing from his Drive used. The sound is synthesised with no licensed music, and there is no data on screen.",
+ "honesty": "Spec work. No client, no brief. The topiary, the pot and the garden behind it are invented; every shape is cut paper, drawn and animated in code. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
+ "pieces": [
+  {
+   "title": "Topiary",
+   "category": "motion",
+   "kind": "video",
+   "src": "assets/media/topiary.mp4",
+   "poster": "assets/media/topiary-poster.jpg",
+   "cardPoster": "assets/media/topiary-card.jpg",
+   "cardRatio": "1080:584",
+   "ratio": "9:16",
+   "meta": "Paper collage \u00b7 original \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+   "blurb": "Garden shears snip a clipped hedge ball, and the ball opens into a peacock topiary. Hedge green and cream cut paper, terracotta pot, gold eye-spots.",
+   "note": "Every shape is cut paper, drawn and animated in code: nothing client, nothing stock, nothing from his Drive used. The sound is synthesised with no licensed music, and there is no data on screen.",
+   "honesty": "Spec work. No client, no brief. The topiary, the pot and the garden behind it are invented; every shape is cut paper, drawn and animated in code. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
+   "order": 1,
+   "tools": [
+    "Python",
+    "Pillow",
+    "NumPy",
+    "FFmpeg"
+   ],
+   "sound": true
+  }
+ ],
+ "count": 1,
+ "sound": true
+}

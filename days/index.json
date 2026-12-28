@@ -1,6 +1,6 @@
 {
  "start": "2026-12-21",
- "last": "2026-12-28",
+ "last": "2026-12-29",
  "days": [
   {
    "date": "2026-12-21",
@@ -127,14 +127,28 @@
    "ratio": "9:16",
    "meta": "3D \u00b7 orrery instrument \u00b7 brass and planets \u00b7 0:12 \u00b7 vertical",
    "count": 1
+  },
+  {
+   "date": "2026-12-29",
+   "day": 9,
+   "hasPiece": true,
+   "title": "Topiary",
+   "category": "motion",
+   "kind": "video",
+   "poster": "assets/media/topiary-poster.jpg",
+   "src": "assets/media/topiary.mp4",
+   "href": null,
+   "ratio": "9:16",
+   "meta": "Paper collage \u00b7 original \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+   "count": 1
   }
  ],
- "posted": 13,
- "span": 8,
+ "posted": 14,
+ "span": 9,
  "gaps": 0,
  "counts": {
-  "motion": 10,
+  "motion": 11,
   "3d": 3
  },
- "generated": "2026-12-28"
+ "generated": "2026-12-29"
 }
