@@ -876,7 +876,7 @@
     var line = byId("logLine");
     if (line && idx.posted) {
       line.textContent = idx.posted + (idx.posted === 1 ? " piece" : " pieces") + " across " + idx.span +
-        (idx.span === 1 ? " day" : " days") + ", from " + prettyDate(idx.start) + ". Newest first; missing numbers are days with nothing posted.";
+        (idx.span === 1 ? " day" : " days") + ", from " + prettyDate(idx.start) + ". Newest first.";
     }
   }
 
