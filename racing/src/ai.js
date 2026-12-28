@@ -32,6 +32,11 @@ export class AIDriver {
     // 10 m behind the player - landed inside the car in the row behind, filling the right third of a
     // 390-wide frame with a dark car body. Row spacing has to clear the camera, not just the bodywork.
     const row = Math.floor(slot / 2);
+    // REVERTED 28 Dec. 20 m rows with a 3 m stagger read better in the grid frame, but it cost the driving
+    // gate: keyboard driver off-road 0% -> 5.5% and best lap 52.3 -> 70.07 s, and after matching the player's
+    // slot to the new grid it was still 3.2% and 57.72 s. The field is denser, the player catches traffic more
+    // often, and the autopilot's avoidance spins the car. A prettier grid is not worth a lap time. Back to
+    // 26 m rows, no stagger.
     const idx = (t.startIndex - 14 - row * 13 + t.count) % t.count;
     const lateral = (slot % 2 === 0 ? -1 : 1) * 0.32;
     this.car.reset(idx, lateral);

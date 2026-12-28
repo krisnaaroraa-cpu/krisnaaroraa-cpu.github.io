@@ -299,14 +299,25 @@ export class Props {
       const dot = (-gx / g) * sunX + (-gz / g) * sunZ;
       return TREELINE - 30 * clamp(-dot, 0, 1) + 12 * clamp(dot, 0, 1);
     };
-    const cone = new THREE.ConeGeometry(1, 1, 6);
-    cone.translate(0, 0.5, 0);
+    // THREE SILHOUETTES, not one cone at many sizes. Main's read, 27 Dec: repetition reads as generated faster
+    // than anything else in the frame, and from the road this hillside is a sea of identical spires. Each kind is
+    // its own instanced mesh and a stand carries one kind, chosen by a second low-frequency mask so the hill
+    // reads as bands of different forest rather than as a scatter of individuals.
+    const geoSpire = new THREE.ConeGeometry(1, 1, 5);
+    geoSpire.translate(0, 0.5, 0);
+    const geoConifer = new THREE.ConeGeometry(1, 1, 6);
+    geoConifer.translate(0, 0.5, 0);
+    const geoRound = new THREE.IcosahedronGeometry(1, 0);
+    geoRound.translate(0, 0.86, 0);          // a broadleaf crown sits ON a short trunk, not on the ground
     const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const count = 5200;
-    const im = new THREE.InstancedMesh(cone, mat, count);
-    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
-    im.castShadow = false;
-    im.receiveShadow = false;
+    const kinds = [geoConifer, geoRound, geoSpire].map((g) => {
+      const m = new THREE.InstancedMesh(g, mat, count);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+      m.castShadow = false;
+      m.receiveShadow = false;
+      return { im: m, n: 0 };
+    });
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
     const lo = new THREE.Color(0x2c3a26), hi = new THREE.Color(0x4e5f3c);
@@ -331,22 +342,36 @@ export class Props {
       // A stand carries one silhouette, not a mix: the shape follows the same mask that decided the tree is
       // here at all, so the eye reads a clump of one kind of tree rather than scattered individuals.
       const narrow = stand > 0.52;
-      const wide = tall * (narrow ? 0.17 + rnd() * 0.05 : 0.30 + rnd() * 0.09);
+      // Which forest this stand is. Conifer and spire are both conifers of different habit (one squat and
+      // dense, one tall and thin); the round one is broadleaf, which is what actually mixes with conifer on a
+      // real hillside at this altitude.
+      const typeMask = fbm(x * 0.0016 + 91.3, z * 0.0016 - 47.2, 2);
+      const kind = typeMask < 0.44 ? 0 : (typeMask < 0.74 ? 1 : 2);
+      let wide = tall * (narrow ? 0.17 + rnd() * 0.05 : 0.30 + rnd() * 0.09);
+      let high = tall;
+      if (kind === 1) { wide = tall * (0.30 + rnd() * 0.10); high = tall * (0.62 + rnd() * 0.14); }
+      if (kind === 2) { wide = tall * (0.12 + rnd() * 0.035); high = tall * (1.02 + rnd() * 0.16); }
       dummy.position.set(x, h - 0.4, z);
       dummy.rotation.set(0, rnd() * TAU, 0);
-      dummy.scale.set(wide, tall, wide);
+      dummy.scale.set(wide, high, wide);
       dummy.updateMatrix();
-      im.setMatrixAt(placed, dummy.matrix);
+      const k = kinds[kind];
+      k.im.setMatrixAt(k.n, dummy.matrix);
       col.copy(lo).lerp(hi, rnd());
-      im.setColorAt(placed, col);
+      k.im.setColorAt(k.n, col);
+      k.n++;
       placed++;
     }
-    im.count = placed;
-    im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.name = 'farForest';
-    this.group.add(im);
-    console.log('[props] far forest', placed);
+    let total = 0;
+    for (const [i, k] of kinds.entries()) {
+      k.im.count = k.n;
+      k.im.instanceMatrix.needsUpdate = true;
+      if (k.im.instanceColor) k.im.instanceColor.needsUpdate = true;
+      k.im.name = 'farForest' + i;
+      this.group.add(k.im);
+      total += k.n;
+    }
+    console.log('[props] far forest', total, 'conifer', kinds[0].n, 'broadleaf', kinds[1].n, 'spire', kinds[2].n);
   }
 
   // Roadside broadleaves. Every piece of vegetation at camera height on the verge was a ball, so the
@@ -355,20 +380,24 @@ export class Props {
   _roadTrees() {
     const track = this.track;
     const rnd = mulberry32(9091);
-    const proto = makeBroadleaf();
-    const parts = [];
-    proto.traverse((o) => { if (o.isMesh) parts.push(o); });
+    // TWO silhouettes at camera height, not one. The verge had 320 copies of the same broadleaf, which is the
+    // repetition main sees in every frame; a third of them are conifers now, so the eye gets a spruce between
+    // the round crowns. Each species keeps its own instanced set because a mesh cannot carry two geometries.
+    const protos = [makeBroadleaf(), makeConifer()];
     const count = Math.round(320 * this.density);
-    const inst = [];
-    for (const m of parts) {
-      const im = new THREE.InstancedMesh(m.geometry, m.material, count);
-      im.castShadow = true;
-      im.receiveShadow = true;
-      im.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
-      this.group.add(im);
-      inst.push({ mesh: im, base: m.position.clone(), proto: m, isTrunk: m.material.color.getHex() === 0x4b3a2a });
-    }
+    const sets = protos.map((proto) => {
+      const parts = [];
+      proto.traverse((o) => { if (o.isMesh) parts.push(o); });
+      return { placed: 0, parts: parts.map((m) => {
+        const im = new THREE.InstancedMesh(m.geometry, m.material, count);
+        im.castShadow = true;
+        im.receiveShadow = true;
+        im.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+        this.group.add(im);
+        return { mesh: im, base: m.position.clone(), proto: m, isTrunk: m.material.color.getHex() === 0x4b3a2a };
+      }) };
+    });
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
     const lo = new THREE.Color(0x36452a), hi = new THREE.Color(0x6b7d4e);
@@ -388,30 +417,40 @@ export class Props {
       if (track.nearestCoarse(x, z).distance < 3.2) continue;
       if (groundSlope(track, x, z) > 0.75) continue;
       const h = track.sampledGround(x, z);
-      const sc = 0.52 + Math.pow(rnd(), 1.3) * 0.62;
+      const set = sets[rnd() < 0.34 ? 1 : 0];
+      const sc = (set === sets[1] ? 0.44 : 0.52) + Math.pow(rnd(), 1.3) * 0.62;
+      // PROPORTION, not just size. Every roadside tree was the same crown at a different scale, which is the
+      // repetition main sees in every frame. Each one is now squashed or stretched vertically and widened
+      // independently, and leans a few degrees, so a row of them reads as individuals rather than one stamp.
+      const yStretch = 0.82 + rnd() * 0.46;
+      const wStretch = 0.88 + rnd() * 0.30;
+      const lean = (rnd() - 0.5) * 0.07;
       const rotY = rnd() * TAU;
       col.copy(lo).lerp(hi, rnd());
-      for (const it of inst) {
+      for (const it of set.parts) {
         dummy.position.set(x, h, z);
-        dummy.rotation.set(0, rotY, 0);
-        dummy.scale.setScalar(sc);
+        dummy.rotation.set(0, rotY, lean);
+        dummy.scale.set(sc * wStretch, sc * yStretch, sc * wStretch);
         dummy.updateMatrix();
         dummy.matrix.multiply(new THREE.Matrix4().makeTranslation(it.base.x, it.base.y, it.base.z));
-        it.mesh.setMatrixAt(placed, dummy.matrix);
+        it.mesh.setMatrixAt(set.placed, dummy.matrix);
         // The trunk is its own mesh and was taking the leaf tint: 0x4b3a2a multiplied by a dark olive is
         // black, which is why every roadside trunk rendered as a black post with no readable bark. Bark gets
         // its own range, sampled per tree so a stand does not look stamped from one stencil.
-        if (it.isTrunk) it.mesh.setColorAt(placed, barkCol.copy(barkLo).lerp(barkHi, rnd()));
-        else it.mesh.setColorAt(placed, col);
+        if (it.isTrunk) it.mesh.setColorAt(set.placed, barkCol.copy(barkLo).lerp(barkHi, rnd()));
+        else it.mesh.setColorAt(set.placed, col);
       }
+      set.placed++;
       shadows.push([x, h, z, 2.1 * sc]);
       placed++;
     }
     this._blobShadows(shadows);
-    for (const it of inst) {
-      it.mesh.count = placed;
-      it.mesh.instanceMatrix.needsUpdate = true;
-      if (it.mesh.instanceColor) it.mesh.instanceColor.needsUpdate = true;
+    for (const set of sets) {
+      for (const it of set.parts) {
+        it.mesh.count = set.placed;
+        it.mesh.instanceMatrix.needsUpdate = true;
+        if (it.mesh.instanceColor) it.mesh.instanceColor.needsUpdate = true;
+      }
     }
     console.log('[props] roadside trees', placed);
   }

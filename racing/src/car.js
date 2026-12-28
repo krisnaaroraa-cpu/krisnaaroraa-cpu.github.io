@@ -187,7 +187,12 @@ function makeWheel(radius, width, rimColor = 0xc8ccd2) {
 
 export const CAR_COLORS = [
   { name: 'Nero', hex: 0x14161a, accent: 0xd8a12a },
-  { name: 'Rosso', hex: 0x861428, accent: 0xe8e2d4 },
+  // Rosso was 0x861428: green 20, blue 40. The blue was twice the green in the base colour, so no coat or
+  // environment lever could stop the lit car reading pink - the paint itself had more blue than green in it.
+  // 0x9c2a1a (156, 42, 26) put the deck at 178/15/18: blue below green, magenta gone, green still short of 20.
+  // 0x9e3818 (158, 56, 24) overshot into orange: deck 179/52/15. The channel is a knife edge between the two
+  // (the tone curve lifts green hard once it crosses), so 0x9c301a (156, 48, 26) is the middle step.
+  { name: 'Rosso', hex: 0x9c301a, accent: 0xe8e2d4 },
   { name: 'Bianco', hex: 0xe8e6df, accent: 0x1b1d22 },
   { name: 'Blu', hex: 0x1d3f7a, accent: 0xd8d4c8 },
   { name: 'Verde', hex: 0x2b5c3f, accent: 0xd9b44a },
@@ -200,9 +205,13 @@ function contactShadowTexture() {
   c.width = c.height = S;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  g.addColorStop(0.0, 'rgba(0,0,0,0.80)');
-  g.addColorStop(0.45, 'rgba(0,0,0,0.42)');
-  g.addColorStop(0.75, 'rgba(0,0,0,0.12)');
+  // A radial gradient on a plane cut to the body's own footprint fades to zero exactly at the
+  // bodywork edge, so the decal never spilled past the car: the car sat on the road with no
+  // darkening under it at all. The falloff is now steep enough that a plane larger than the body
+  // puts a soft tail past the bumpers instead of the flat black plate the old wide gradient made.
+  g.addColorStop(0.0, 'rgba(0,0,0,0.74)');
+  g.addColorStop(0.42, 'rgba(0,0,0,0.40)');
+  g.addColorStop(0.72, 'rgba(0,0,0,0.09)');
   g.addColorStop(1.0, 'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, S, S);
@@ -265,9 +274,15 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     // A sharp coat is a mirror lobe that clips; a rough coat is a broad sheen that does not.
     color: colorHex, metalness: 0.25, roughness: 0.70,
     roughnessMap: paintRough,
-    clearcoat: 0.80, clearcoatRoughness: 1.0,
+    // Main's note: a coat at roughness 1.0 is a broad sheen with no shape, so the car reads as coloured
+    // plastic. Tightened to 0.82 so there is a defined highlight along the shoulder without going back to the
+    // mirror lobe that blew 16% of the car white, and the environment reflection comes up a little.
+    // Main, 27 Dec: the car is the subject and it is pink. Measured before this change: deck mean RGB
+    // 158 / 4 / 61 - green crushed to 4, blue at 61, so the lit red was red plus sky. The sky arrives through
+    // the coat at a grazing angle. Lever one, clearcoat 0.55 -> 0.40, envMapIntensity untouched.
+    clearcoat: 0.40, clearcoatRoughness: 0.82,
     specularIntensity: 0.0,
-    envMapIntensity: 1.15,
+    envMapIntensity: 1.35,
   });
   // the sky's env map is applied to these two only, never through scene.environment
   paint.userData.wantsEnv = true;
@@ -278,7 +293,13 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   glass.userData.wantsEnv = true;
   // Rear glass with a two-stop vertical gradient: a sky reflection, lighter at the top. A flat black
   // trapezoid is the single most unfinished-looking thing on the back of a car.
+  // Main, 27 Dec: the windows read as flat dark panels with a purple cast. The cause is transparency - the
+  // rear pane was 0.88 opaque, so the red deck behind it mixed with the blue glass and the sum is purple. A
+  // window does not show the car's own paint through it; it shows the gradient (sky at the top, dark inside at
+  // the bottom). Opaque, with the gradient carrying the whole read.
   const glassRear = glass.clone();
+  glassRear.transparent = false;
+  glassRear.opacity = 1.0;
   {
     const W = 8, H = 128, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
@@ -309,7 +330,10 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   // the cut sat BELOW the top of the tyre. Tightened to r 0.44 with the lift raised to 0.645 so the
   // cut clears the tyre by 20 mm at the crown and the gap at the sides is 4% of the wheel diameter
   // instead of 17%.
-  const wheelZ = 1.38, archR = 0.44, archH = 0.645;
+  // The wheels sat in their arches like an afterthought: the cut cleared the tyre by 20 mm at the crown and the
+  // body's lower edge covered most of the tyre from behind. Opened to 0.47 / 0.68 so the wheel shows its full
+  // round and the arch has a lip the eye can read.
+  const wheelZ = 1.38, archR = 0.47, archH = 0.685;
   const bottomAt = (z) => {
     const lift = (d) => (d < archR ? archH * Math.sqrt(1 - (d / archR) * (d / archR)) : 0);
     return 0.205 + Math.max(lift(Math.abs(z - wheelZ)), lift(Math.abs(z + wheelZ)));
@@ -402,7 +426,9 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
       );
       liner.rotation.z = Math.PI / 2;
       liner.rotation.y = Math.PI / 2;
-      liner.position.set(side * 0.84, 0.395, z);
+      // Second liner set, in the body block. At x 0.84 it sat inside the tyre once the track went to 0.88,
+      // and its open half-cylinder showed past the tyre as a black blade on the flank. Inboard, like its twin.
+      liner.position.set(side * 0.585, 0.395, z);
       body.add(liner);
     }
   }
@@ -411,10 +437,14 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   // tail against a 1.56 m roof, so from a chase camera most of what you saw above the beltline was
   // black: a slab, not a greenhouse. The backlight is now 0.62 m, the roof 1.60 m, the windscreen
   // 0.78 m, which is roughly the split a coupe actually has.
+  // The backlight was a 0.62 m band rising 0.30 m - 26 degrees of rake over a panel that is nearly flat from
+  // the chase camera, which is why no material could stop it reading as a sticker on the deck. The roof now
+  // ends 0.10 m further forward and the glass starts at deck level: 0.36 m of rise over 0.52 m, 35 degrees,
+  // which is what a coupe's backlight actually is.
   const cabinSections = [
-    { z: -1.98, w: 1.10, y0: 0.94, y1: 0.99 },
-    { z: -1.72, w: 1.34, y0: 0.94, y1: 1.10 },
-    { z: -1.36, w: 1.44, y0: 0.94, y1: 1.29 },
+    { z: -1.98, w: 1.10, y0: 0.94, y1: 0.94 },
+    { z: -1.72, w: 1.30, y0: 0.94, y1: 1.14 },
+    { z: -1.46, w: 1.42, y0: 0.94, y1: 1.30 },
     { z: -0.90, w: 1.49, y0: 0.94, y1: 1.35 },
     { z: -0.30, w: 1.50, y0: 0.94, y1: 1.36 },
     { z: 0.24,  w: 1.47, y0: 0.94, y1: 1.33 },
@@ -445,7 +475,45 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
       return 0;
     },
   });
-  const cabin = new THREE.Mesh(cabinGeo, [glass, paint]);
+  // THE WINDOWS, 28 Dec. Ablation proved the violet rectangle is this mesh's rear face (hide 'cabin', the
+  // rectangle goes). It was the transparent glass at 0.88 over the red deck: red plus blue is purple. Main's
+  // brief for the fix: it must catch the sky along its top edge and darken toward the bottom, or it reads as a
+  // dark sticker on a red panel.
+  // A gradient map would need UVs that run up the glass; the loft's UVs run along the section. So the gradient
+  // is per-vertex brightness by HEIGHT, which follows the real surface: dark at the beltline, sky-bright at the
+  // roof edge, and it tilts with the rake of the windscreen and the backlight for free.
+  {
+    const pos = cabinGeo.attributes.position;
+    const cols = new Float32Array(pos.count * 3);
+    const yLo = 0.94, yHi = roofTop;
+    for (let i = 0; i < pos.count; i++) {
+      const t = Math.min(1, Math.max(0, (pos.getY(i) - yLo) / (yHi - yLo)));
+      // 0.06 at the beltline, 0.62 at the roof edge: the sky is what a windscreen reflects at the top, and the
+      // bottom of a window shows the dark of the cabin, not the paint behind it.
+      const v = 0.09 + 0.74 * Math.pow(t, 1.15);
+      cols[i * 3] = v; cols[i * 3 + 1] = v; cols[i * 3 + 2] = v;
+    }
+    cabinGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  }
+  const cabinGlass = glass.clone();
+  cabinGlass.transparent = false;
+  cabinGlass.opacity = 1.0;
+  cabinGlass.vertexColors = true;
+  // The base colour has to be LIGHT for the vertex gradient to have anything to darken: 0x10161d times a 0.5
+  // vertex colour is black, which is why the first version of this fix was still a flat dark patch. The glass
+  // is a mid blue-grey now and the height gradient does all the work - sky at the top edge, dark at the belt.
+  // Mid blue-grey was a flat sticker: a uniform face with nothing to catch. Glass reads as glass from behind
+  // because it is DARK with a bright band where the sky catches it, so the base is a deep blue-grey and the
+  // height gradient runs 0.10 at the belt to 1.0 at the roof edge, with a tight clearcoat for the band.
+  cabinGlass.color.setHex(0x4c5a6c);   // setHex, not assignment: assigning a number over .color gives the shader garbage and the frame goes black
+  cabinGlass.roughness = 0.06;
+  cabinGlass.metalness = 0.35;
+  cabinGlass.clearcoat = 0.9;
+  cabinGlass.clearcoatRoughness = 0.06;
+  cabinGlass.envMapIntensity = 1.20;
+  cabinGlass.userData.wantsEnv = true;
+  const cabin = new THREE.Mesh(cabinGeo, [cabinGlass, paint]);
+  cabin.name = 'cabin';   // named so tools/ablate.mjs can hide it and prove which surface the violet rectangle is
   cabin.castShadow = true;
   body.add(cabin);
 
@@ -461,20 +529,21 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     paneGeo.translate(0, -2.6 * Math.cos(0.22), 0);
     // Inset, not proud: the glass now sits 30 mm down into the body so the pillars and the deck
     // stand out around it. A pane floating above the surface reads as a sticker, not a window.
-    const pane = new THREE.Mesh(paneGeo, glassRear);
-    pane.position.set(0, cy - 0.030 * Math.cos(slope), cz + 0.030 * Math.sin(slope));
-    pane.rotation.x = -slope;
-    body.add(pane);
+    // The crowned pane used to sit here. Since the cabin's rear face is opaque glass now, this mesh is behind it
+    // and invisible - kept in the file only as the geometry reference, not added to the car.
+    // const pane = new THREE.Mesh(paneGeo, glassRear);
 
     // NOTE 21 Dec: a sky card was tried here (a 1.16 x 0.60 gradient plane 60 mm inboard of the
     // pane) to give the backlight something to hold. After the greenhouse was scaled down, the card
     // poked out above the roof as a pale blue slab floating over the rear deck, so it is removed.
     // The cavity needs a different answer: instrument the pane before touching it again.
+    // The painted edges of the backlight, moved with the glass: the roof lip at its new trailing edge and the
+    // deck lip where the glass meets the boot.
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.060, 0.070), paint);
-    top.position.set(0, 1.300, -1.365);
+    top.position.set(0, 1.300, -1.460);
     body.add(top);
     const bot = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.060, 0.070), paint);
-    bot.position.set(0, 1.000, -1.972);
+    bot.position.set(0, 0.945, -1.985);
     body.add(bot);
     // C-pillars standing proud of the inset glass. This is the piece that makes a rear three-quarter
     // read as a car: the window has to sit between two body-coloured columns, not on a surface.
@@ -721,6 +790,29 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
     body.add(corner);
   }
   // the diffuser's top edge catching light separates it from the bumper instead of reading as a flap
+  // Below the lamps the tail was one flat wall from the light bar to the diffuser, so the back of the
+  // car had no bumper - it read as a slab with a rod under it. A bumper is a separate panel: proud of
+  // the boot face by 12 mm, a shadow gap above it, a lit lip along that gap's top edge. The diffuser
+  // lip below is then the bumper's own bottom edge instead of a rod floating under a wall.
+  // Same paint as the body, not a second red: a bumper is the same panel finish, and its own darker
+  // material read as a slab bolted on. Narrower and shallower than the first try, whose lower corners
+  // ran past the taper of the tail.
+  const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.180, 0.044), paint);
+  bumper.position.set(0, 0.398, -2.266);
+  body.add(bumper);
+  const bumperGap = new THREE.Mesh(new THREE.BoxGeometry(1.560, 0.016, 0.026),
+    new THREE.MeshStandardMaterial({ color: 0x180d0f, roughness: 0.9, metalness: 0.0 }));
+  bumperGap.position.set(0, 0.495, -2.260);
+  body.add(bumperGap);
+  const bumperLip = new THREE.Mesh(new THREE.BoxGeometry(1.562, 0.012, 0.050), paint);
+  bumperLip.position.set(0, 0.507, -2.264);
+  body.add(bumperLip);
+  // the plate now sits inside a frame that stands proud of the boot, so its edge casts a line
+  for (const [w, h, dx, dy] of [[0.50, 0.020, 0, 0.098], [0.50, 0.020, 0, -0.098], [0.020, 0.216, 0.24, 0], [0.020, 0.216, -0.24, 0]]) {
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.034), paint);
+    fr.position.set(dx, 0.62 + dy, -2.266);
+    body.add(fr);
+  }
   const diffuserLip = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.014, 0.05),
     new THREE.MeshStandardMaterial({ color: 0x6d7278, roughness: 0.5, metalness: 0.4 }));
   diffuserLip.position.set(0, 0.276, -2.26);
@@ -730,11 +822,11 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   // so the edge catches light.
   const plateWell = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.175, 0.035),
     new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.9 }));
-  plateWell.position.set(0, 0.62, -2.243);
+  plateWell.position.set(0, 0.62, -2.248);
   body.add(plateWell);
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.125, 0.020),
     new THREE.MeshStandardMaterial({ color: 0xd8d6cc, roughness: 0.65, metalness: 0.0 }));
-  plate.position.set(0, 0.62, -2.258);
+  plate.position.set(0, 0.62, -2.256);
   body.add(plate);
   for (const [w, h, dy] of [[0.46, 0.016, 0.092], [0.46, 0.016, -0.092]]) {
     const lip = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.030), paint);
@@ -744,7 +836,7 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   for (const side of [-1, 1]) {
     const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.4, metalness: 0.8 }));
     ex.rotation.x = Math.PI / 2;
-    ex.position.set(side * 0.38, 0.36, -2.255);
+    ex.position.set(side * 0.40, 0.372, -2.300);
     body.add(ex);
   }
   // The spoiler was between two things: a wing on stays with no real gap under it, which reads as a
@@ -839,7 +931,10 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
 
   // ---- wheels
   const wheels = [];
-  const WB = 1.38, TRACK = 0.80;
+  // Track 0.80 with a 0.33 m tyre put the outer face at 0.965 against a flank that reaches 1.04 at the rear
+  // wheel, so the body covered the tyre from every angle behind the axle - the car looked like it had no rear
+  // wheels at all in a three-quarter. 0.88 puts the tyre flush with the widest point of the body.
+  const WB = 1.38, TRACK = 0.88;
   const positions = [
     { x: -TRACK, z: WB, front: true }, { x: TRACK, z: WB, front: true },
     { x: -TRACK, z: -WB, front: false }, { x: TRACK, z: -WB, front: false },
@@ -869,7 +964,10 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
       new THREE.MeshStandardMaterial({ color: 0x2a2d33, emissive: 0x14161a, emissiveIntensity: 1.0,
         roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide }));
     liner.rotation.z = Math.PI / 2;
-    liner.position.set(p.x * 0.975, 0.40, p.z);
+    // The liner used to sit 0.975 of the track out, which was just inside the tyre when the track was
+    // 0.80. At 0.88 that put the tube inside the tyre itself, and its open end showed past the tyre face
+    // as a black flap over the arch. It is the arch's inner wall now, just inboard of the tyre's inner face.
+    liner.position.set(p.x - Math.sign(p.x) * 0.295, 0.40, p.z);
     body.add(liner);
   }
 
@@ -937,7 +1035,7 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   // Contact shadow. Shadow maps are off on the phone tier, so without this the
   // car reads as floating a few centimetres above the road.
   const shadowMat = new THREE.MeshBasicMaterial({
-    map: contactShadowTexture(), transparent: true, opacity: 0.85,
+    map: contactShadowTexture(), transparent: true, opacity: 0.88,
     depthWrite: false, color: 0x000000,
     // -6 units of polygon offset pulled this decal far enough toward the camera that it drew over the
     // car's own lower panels on a banked road, which reads as a torn black flap under the bumper.
@@ -951,7 +1049,7 @@ export function buildCarModel(colorHex = 0x9c1b17, accent = 0xe8e2d4) {
   // 2.9 x 5.4 on a body 2.08 x 4.52 stood 0.41 m proud each side and 0.44 m at each end, and in a low
   // three-quarter it read as a flat black plate sticking out past the bodywork - the same defect class
   // as the splitter and the tyres outside the body. Cut to 2.20 x 4.70.
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.20, 4.70), shadowMat);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 5.75), shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.088;
   shadow.renderOrder = 3;

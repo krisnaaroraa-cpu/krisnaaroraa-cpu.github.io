@@ -365,6 +365,8 @@ class Game {
     // player takes slot 3: row 2 of 3, right-hand side of the pair (see AIDriver.placeOnGrid). Main's
     // call, 21 Dec: mid-grid, because a demo that opens on POS 6/6 reads as a losing position before
     // the player has touched the throttle.
+    // Must match AIDriver.placeOnGrid for slot 3 (row 1, 26 m rows): startIndex - 14 - 13. See the note in
+    // ai.js - the tighter grid was reverted on 28 Dec because it cost the keyboard gate a lap time.
     this.car.reset(this.track.startIndex - 14 - 13, 0.32);
     this.chase.mode = 'chase';
     this.chase.snap(this.car);
@@ -725,21 +727,25 @@ class Game {
     const p = this.car.physics, t = this.track;
     const surf = t.surface(p.pos.x, p.pos.z);
     const speed = Math.hypot(p.vLong, p.vLat);
-    const onTrack = Math.abs(surf.lateral) <= surf.half + 0.6;
-    // THE POCKET THE ON-TRACK TEST CANNOT SEE. The wall clamps a car at half + 1.95, but this test calls a car
-    // "on track" out to half + 0.6 - so a car pinned at 0.4-1.95 m past the edge is neither moving nor off
-    // track, and it fell through to the branch that just clears the timer. Measured (24 Dec, crude bad driver
-    // 0.55/0.60/0.70): stuck at lap fraction 0.049, lateral 7.9 m with a half width of 7.5, speed 0.0, from
-    // 65 s to the end of the race, 0 respawns - 0.94 laps against 3.94 on the live build. The beached test now
-    // covers the band between the two lines, so the same pocket the AI cars were in cannot hold the player.
-    const beached = Math.abs(surf.lateral) > surf.half + 0.35;
-    if (onTrack && speed > 5) {
+    // THE POCKET WAS STILL OPEN, AND IT IS THE ONE A PLAYER ACTUALLY FALLS INTO. The 24 Dec fix widened the
+    // "beached" test to half + 0.35 so it covered the band the on-track test could not see, but the two tests
+    // still disagree in the 0.25 m between half + 0.35 and half + 0.6, and the wall clamp parks a car at about
+    // half + 0.28 - inside it. Measured 28 Dec, keyboard driver: the car spun at lap fraction 0.047, came to
+    // rest at lateral 7.78 on a road of half width 7.5 with speed 0.0, and sat there for 32 s. onTrack was
+    // true (7.78 <= 8.1) and beached was false (7.78 > 7.85 is false), so neither branch ran, the timer was
+    // cleared every frame and the respawn could never fire: 0 respawns, and every one of those 32 s counted
+    // as off-road, which is where the "18.9% off-road with traffic" number came from.
+    // The discriminator is now the surface itself, not a second tolerance: a car whose wheels are off the
+    // tarmac is a car to watch, and the progress test below decides whether it is stuck. The on-track test
+    // stays for the checkpoint record, because a car a little wide still knows where it is.
+    const offSurface = !surf.onRoad || Math.abs(surf.lateral) > surf.half + 1.0;
+    if (surf.onRoad && speed > 5) {
       this._cpIdx = surf.index;
       this._cpLat = clamp(surf.lateral / Math.max(1, surf.half), -0.5, 0.5);
       this._cpWait = 0;
       return;
     }
-    if (!onTrack || beached) {
+    if (offSurface) {
       // Trigger on progress, not on speed. A car creeping along the grass at 5 km/h never satisfies a
       // "slower than 2 m/s" test and sat there for the rest of the run (measured at 0.994 of the lap,
       // 2 m past the edge, throttle down, speed oscillating between 1 and 5 km/h). Three seconds of

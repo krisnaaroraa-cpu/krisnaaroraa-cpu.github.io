@@ -640,6 +640,16 @@ export class Track {
           const gully = fbm(x * 0.013 + 3.7, z * 0.013 - 8.2, 3);
           let fc = fGrass.map((v, q) => lerp(v, fRock[q], steepF));
           fc = fc.map((v, q) => lerp(v, fDark[q], smoothstep(0.55, 0.90, gully) * 0.5));
+          // LARGE-SCALE BANDS. The far hillside read as one green mass because every tone term above is fine
+          // scale; at 300 m the eye needs areas it can separate, a few hundred metres across. One low-frequency
+          // term now drives both a broad light/dark banding and the scree: rock appears where that band is high
+          // AND the face is steep enough to shed soil, with a hard edge rather than a gradient, which is what a
+          // scree break looks like from the road.
+          const band = fbm(x * 0.0042 + 11.3, z * 0.0042 - 5.9, 2);
+          fc = fc.map((v) => v * (0.78 + 0.44 * band));
+          const scree = smoothstep(0.60, 0.68, band) * smoothstep(0.16, 0.40, steepF);
+          const fScree = [0.300 + n2 * 0.09, 0.278 + n2 * 0.07, 0.245 + n2 * 0.06];
+          fc = fc.map((v, q) => lerp(v, fScree[q], scree * 0.72));
           c = c.map((v, q) => lerp(v, fc[q], farT));
         }
         // Vertex colours are LINEAR multipliers in three.js. These values were authored as if they
@@ -649,6 +659,17 @@ export class Track {
         // The conversion is the whole fix: no extra stop, no extra desaturation on top of it.
         // linear, and lifted to the middle of the real grass range: these values were authored as
         // sRGB and the straight conversion lands grass at 0.03-0.11 linear, the very bottom of it
+        // NEAR-TO-FAR DEPTH. Main, 28 Dec: the far hillside is a flat wash and the only cue is fog, so the
+        // distance reads as a backdrop. Aerial perspective is not just lighter - it is also less saturated and
+        // lower contrast. The near ground keeps its colour and gets a little deeper; the far ground loses
+        // saturation toward the haze, so near and far separate by chroma as well as by value.
+        const depthT = smoothstep(50, 340, this.nearestCoarse(x, z).distance);
+        {
+          const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+          const sat = 1 - 0.42 * depthT;              // far loses colour
+          const val = 1 - 0.13 * (1 - depthT);        // near sits a little deeper
+          c = c.map((v) => (lum + (v - lum) * sat) * val);
+        }
         const GAIN = 1.7;
         col[k * 3] = Math.pow(Math.max(c[0], 0), 2.2) * GAIN;
         col[k * 3 + 1] = Math.pow(Math.max(c[1], 0), 2.2) * GAIN;
@@ -777,6 +798,35 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
     // variation baked into it repeats at that spacing and reads as flat grey from the driver's seat.
     // The tint is in world space along the lap, so it never tiles, and the dark bands follow the racing
     // line - which is where tyres actually polish and rubber the surface.
+    // Curvature of the road itself, normalised 0..1, from the turn between successive segments. Used to make
+    // the rubber wider and darker through corners and thin on the straights.
+    const curvK = (() => {
+      const n = t.count, out = new Float32Array(n), raw = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const a = (i - 1 + n) % n, b = (i + 1) % n;
+        const ax = t.px[i] - t.px[a], az = t.pz[i] - t.pz[a];
+        const bx = t.px[b] - t.px[i], bz = t.pz[b] - t.pz[i];
+        const la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
+        const dot = (ax * bx + az * bz) / (la * lb);
+        raw[i] = Math.acos(Math.max(-1, Math.min(1, dot)));
+      }
+      let mx = 1e-6;
+      for (let i = 0; i < n; i++) mx = Math.max(mx, raw[i]);
+      for (let i = 0; i < n; i++) out[i] = Math.min(1, raw[i] / mx);
+      return out;
+    })();
+    // Gravel spill sits at the EXIT, not at the apex: a car runs wide on the way out and drops grit on the
+    // tarmac. So the spill uses the curvature of the corner the road has just come out of - the curvature 12-24 m
+    // back - rather than the curvature here.
+    const spillK = (() => {
+      const n = t.count, out = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        let m = 0;
+        for (let d = 6; d <= 12; d++) m = Math.max(m, curvK[(i - d + n) % n]);
+        out[i] = m;
+      }
+      return out;
+    })();
     const geo = this._strip(9, (k, j) => {
       const half = t.width[k] * 0.5;
       const u = j / 8;
@@ -793,17 +843,49 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
       // Two narrow strips where the wheels actually run, not one broad smudge: the old bands were 0.55 m
       // wide at 0.85 m separation, which at 1280 merged into a single soft stripe down the lane. Narrower
       // and further apart, so the lane centre stays darker and cleaner between them.
-      const wear = 0.26 * Math.exp(-Math.pow((lat - rl - 1.05) / 0.30, 2))
-                 + 0.26 * Math.exp(-Math.pow((lat - rl + 1.05) / 0.30, 2));
-      const polish = 0.065 * Math.exp(-Math.pow((lat - rl) / 0.45, 2));
+      // Rubber on the driven line, from the line the field actually drives (t.racingLine, which the autopilot
+      // holds) rather than a painted decoration. Main's point: this is the one mark that says cars use this
+      // road. Wider and darker through corners, narrow and faint on the straight, which is how rubber lays down.
+      const cv = curvK[k] || 0;
+      // Two narrow gaussian strips at 1.05 m either side of the line read as long parallel STRIPES down the
+      // road - main's read, 28 Dec: the asphalt looks like repeating stripes, not a worn surface. Rubber is
+      // wide and soft, not two painted bands: 0.75-1.25 m half-width, less contrast, and the depth varies along
+      // the lap so a straight is not a continuous ribbon.
+      const wearDepth = 0.62 + 0.38 * Math.sin(sM * 0.0071 + Math.cos(sM * 0.0023) * 1.7);
+      const wearA = (0.13 + 0.17 * cv) * wearDepth, wearW = 0.75 + 0.50 * cv;
+      const wear = wearA * Math.exp(-Math.pow((lat - rl - 1.05) / wearW, 2))
+                 + wearA * Math.exp(-Math.pow((lat - rl + 1.05) / wearW, 2));
+      const polish = 0.045 * Math.exp(-Math.pow((lat - rl) / 0.70, 2));
+      // A tar seam across the strip every ~55 m: one hard transverse line, darker than the road, with a
+      // lighter bead on the downstream side where the tar was pressed. This is the cheapest repair cue there
+      // is and it crosses the whole width, so it reads even at the distance the pack frame sees the road from.
+      const seamPhase = ((sM % 55) + 55) % 55;
+      const seam = seamPhase < 0.45 ? -0.20 : (seamPhase < 0.85 ? 0.05 : 0);
       // and a slightly darker edge, where the surface is never swept
       const edge = 0.18 * Math.pow(Math.min(1, Math.abs(lat) / Math.max(half, 1)), 8);
-      const c = Math.max(0.48, long + polish - wear - edge);
+      // Repairs. The long wave is a gradient, and a gradient is not a road: a road has patches with edges -
+      // a resurfaced strip, a filled trench, a worn strip - about 12 m long, roughly a tenth of the lap,
+      // each with a hard boundary so the eye reads it as a repair and not as shading.
+      const blk = Math.floor(k / 6);
+      const hb = Math.sin(blk * 12.9898) * 43758.5453;
+      const fr = hb - Math.floor(hb);
+      const patch = fr > 0.86 ? -0.14 : (fr < 0.06 ? 0.07 : 0);
+      // Dirt at the edge is not darker grey, it is browner: grit and dust off the verge. The tint is the
+      // only place the road can carry a hue at all, since the material is Lambert and greyscale.
+      const dirt = Math.pow(Math.min(1, Math.abs(lat) / Math.max(half, 1)), 6);
+      // Spill: pale warm grit over the tarmac on the outside of the exit, thickest at the edge and thinning
+      // toward the lane. Gravel is lighter than tarmac and browner, which is what makes it read as material
+      // dropped on the road rather than a stain in it.
+      const spill = spillK[k] > 0.30
+        ? Math.min(1, (spillK[k] - 0.30) / 0.45) * Math.pow(Math.min(1, Math.abs(lat) / Math.max(half, 1)), 3)
+        : 0;
+      const c = Math.min(1.06, Math.max(0.36, long + polish - wear - edge + patch + seam + 0.20 * spill));
       return {
         x: t.px[k] + t.rx[k] * lat,
         y: t.py[k] + t.ry[k] * lat + crown,
         z: t.pz[k] + t.rz[k] * lat,
-        u: u, v: sM / 9, c: [c, c, c],
+        u: u, v: sM / 9,
+        c: [c * (1 + 0.05 * spill), c * (1 - 0.20 * dirt - 0.03 * spill), c * (1 - 0.36 * dirt - 0.16 * spill)],
       };
     });
     const mat = new THREE.MeshLambertMaterial({
@@ -935,18 +1017,21 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
     return mesh;
   }
 
-  _lineMesh(latFn, widthM, color, yOff = 0.012) {
+  _lineMesh(latFn, widthM, color, yOff = 0.012, tintFn = null) {
     const t = this;
     const geo = this._strip(2, (k, j) => {
       const lat = latFn(k) + (j === 0 ? -widthM / 2 : widthM / 2);
-      return {
+      const out = {
         x: t.px[k] + t.rx[k] * lat,
         y: t.py[k] + t.ry[k] * lat + yOff,
         z: t.pz[k] + t.rz[k] * lat,
         u: j, v: t.sArr[k] / 4,
       };
+      if (tintFn) { const w = tintFn(k, j); out.c = [w, w, w]; }
+      return out;
     });
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0 });
+    if (tintFn) { mat.vertexColors = true; }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = 'lines';
     return mesh;
@@ -1214,8 +1299,18 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
     this.group.add(this._shoulderMesh());
     this.group.add(this._kerbMesh());
     const white = 0xb9b6ad;
-    this.group.add(this._lineMesh((k) => this.width[k] * 0.5 - 0.42, 0.18, white));
-    this.group.add(this._lineMesh((k) => -this.width[k] * 0.5 + 0.42, 0.18, white));
+    // Paint wear: a line that has been driven over is not clean white - it goes grey where tyres cross it,
+    // breaks where the surface has failed, and comes back. A slow per-node hash gives the patches, and the
+    // outer edge of each patch is dirtier than the inner, which is where the tyres actually ride.
+    const lineWear = (k, j) => {
+      const h = Math.sin(k * 0.9173) * 43758.5453;
+      const f = h - Math.floor(h);
+      const patchy = f > 0.80 ? 0.52 : f < 0.07 ? 0.0 : 1.0;      // a break, or a worn stretch, or clean
+      const edge = j === 1 ? 0.86 : 1.0;
+      return 0.62 + 0.38 * patchy * edge;
+    };
+    this.group.add(this._lineMesh((k) => this.width[k] * 0.5 - 0.42, 0.18, white, 0.012, lineWear));
+    this.group.add(this._lineMesh((k) => -this.width[k] * 0.5 + 0.42, 0.18, white, 0.012, lineWear));
     this.group.add(this._startLine());
     this.group.add(this._guardrails());
     this.group.add(this._tyreWalls());
