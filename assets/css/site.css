@@ -1149,6 +1149,6 @@ body.is-gated main>[data-gate]{display:none}
   .front-media{height:48vh}
 }
 @media (max-width:380px){
-  .front{padding-top:calc(38vh + 8px)}
-  .front-media{height:38vh}
+  .front{padding-top:calc(36vh + 8px)}
+  .front-media{height:36vh}
 }
