@@ -366,15 +366,23 @@
   }
   function renderTakes(p) {
     var old = lb.querySelector(".takes"); if (old) old.remove();
+    var next = [];
+    // first the other pieces of this same day, then the days before it
+    if (p._siblings && p._siblings.length > 1) {
+      var at = p._index || 0, sibs = p._siblings;
+      for (var k = 1; k < sibs.length && next.length < 3; k++) {
+        var q = sibs[(at + k) % sibs.length];
+        if (q && q !== p && q.title !== p.title) next.push({ piece: q, title: q.title });
+      }
+    }
     var list = chain();
     var here = -1;
     list.forEach(function (e, i) {
-      if (p.id && p.id.indexOf("day-") === 0) { if (e.date && "day-" + e.date === p.id) here = i; }
+      if (p.day && e.date === p.day) here = i;
+      else if (p.id && p.id.indexOf("day-") === 0) { if (e.date && "day-" + e.date === p.id) here = i; }
       else if (e.piece && e.piece.id === p.id) here = i;
     });
-    if (here < 0 || list.length < 2) return;
-    var next = [];
-    for (var k = 1; k <= 3 && here + k < list.length; k++) next.push(list[here + k]);
+    if (here >= 0) for (var k2 = 1; k2 <= 3 && here + k2 < list.length && next.length < 3; k2++) next.push(list[here + k2]);
     if (!next.length) return;
     var wrap = el("div", "takes");
     wrap.appendChild(el("p", "takes-lab", "Next takes"));
@@ -466,6 +474,18 @@
       a.href = p.href; a.target = "_blank"; a.rel = "noopener";
       lbBlurb.parentNode.appendChild(a);
     }
+    // a piece with sound says so before anyone presses play: the visitor should not
+    // have to discover it by unmuting. (28 Dec)
+    var oldSnd = lb.querySelector(".lb-sound"); if (oldSnd) oldSnd.remove();
+    if (p.sound) {
+      var chip = el("p", "lb-sound");
+      var eq = el("span", "lb-sound-eq");
+      for (var i = 0; i < 3; i++) eq.appendChild(document.createElement("i"));
+      chip.appendChild(eq);
+      chip.appendChild(document.createTextNode("With sound"));
+      var kick = lb.querySelector("#lbKicker") || lbBlurb.parentNode;
+      kick.parentNode.insertBefore(chip, kick.nextSibling);
+    }
     renderTakes(p);
     lb.hidden = false;
     document.body.classList.add("lb-open");
@@ -541,6 +561,44 @@
       meta: d.meta, blurb: d.blurb, note: d.note, honesty: d.honesty, tools: d.tools || [], href: d.href,
       anchor: "days/" + d.date + ".json"
     };
+  }
+  /* a day can hold more than one piece. The lead's fields are the day's, and each
+     piece in d.pieces carries its own src, poster, ratio and words. Every piece of
+     the day has to be reachable, so the card, the dialog and the takes strip all
+     build from this one function instead of the day's lead fields. (28 Dec) */
+  function pieceSlug(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+  function dayPieces(d) {
+    var ps = (d && d.pieces && d.pieces.length) ? d.pieces.slice() : [];
+    if (!ps.length) return [dayPiece(d)];
+    ps.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+    return ps.map(function (q) {
+      var base = dayPiece(d);
+      if (!q || !q.title) return base;              // a bare shape entry: the lead
+      return {
+        id: "day-" + d.date + "-" + pieceSlug(q.title),
+        title: q.title, category: q.category || base.category, kind: q.kind || base.kind,
+        src: q.src || base.src, poster: q.poster || base.poster, ratio: q.ratio || base.ratio,
+        fit: base.fit, meta: q.meta || base.meta, blurb: q.blurb || base.blurb,
+        note: q.note || base.note, honesty: q.honesty || base.honesty,
+        tools: q.tools || base.tools, href: q.href || null,
+        sound: !!q.sound,
+        anchor: "days/" + d.date + ".json", day: d.date
+      };
+    });
+  }
+  /* open one named piece of a day, in the same dialog the headline opens in */
+  function openDayPiece(date, title) {
+    fetch("days/" + date + ".json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("gone"); return r.json(); })
+      .then(function (d) {
+        var ps = dayPieces(d);
+        var i = 0;
+        ps.forEach(function (q, k) { if (q.title === title) i = k; });
+        ps.forEach(function (q) { q._siblings = ps; q._index = i; });
+        ps[i]._siblings = ps; ps[i]._index = i;
+        openLightbox(ps[i]);
+      })
+      .catch(function () {});
   }
   /* the honesty label: on the front, in the first screen, for the piece on show.
      When every piece of the day carries the same claim it says so, because the
@@ -779,17 +837,26 @@
         m.textContent = e.meta || "";
         card.appendChild(m);
         if (e.count > 1 && e.titles && e.titles.length) {
-          var more = document.createElement("p");
-          more.className = "log-more";
-          more.textContent = "Also that day: " + e.titles.filter(function (t) { return t !== e.title; }).join(" · ");
-          card.appendChild(more);
+          var others = e.titles.filter(function (t) { return t !== e.title; });
+          if (others.length) {
+            var more = document.createElement("p");
+            more.className = "log-more";
+            more.appendChild(document.createTextNode("Also that day: "));
+            others.forEach(function (name, oi) {
+              if (oi) more.appendChild(document.createTextNode(" · "));
+              // a named piece you cannot open is a dead end: every one is a control
+              var mb = document.createElement("button");
+              mb.type = "button"; mb.className = "log-more-b"; mb.textContent = name;
+              mb.setAttribute("aria-label", "Open " + name + ", also posted on day " + e.day);
+              mb.addEventListener("click", function (ev) {
+                ev.stopPropagation(); ev.preventDefault(); openDayPiece(e.date, name);
+              });
+              more.appendChild(mb);
+            });
+            card.appendChild(more);
+          }
         }
-        var open = function () {
-          fetch("days/" + e.date + ".json", { cache: "no-store" })
-            .then(function (r) { if (!r.ok) throw new Error("gone"); return r.json(); })
-            .then(function (d) { openLightbox(dayPiece(d)); })
-            .catch(function () {});
-        };
+        var open = function () { openDayPiece(e.date, e.title); };
         card.addEventListener("click", open);
         card.addEventListener("keydown", function (ev) {
           if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); open(); }

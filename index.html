@@ -90,11 +90,14 @@
     <p class="front-pending" id="frontPending" hidden></p>
   </div>
 
-  <div class="front-bottom">
-    <p class="front-week-label">The last seven days</p>
-    <div class="front-week" id="frontWeek" aria-label="The last seven days"></div>
-  </div>
 </section>
+
+<!-- the week strip sits outside the front block, so the block can size itself to the
+     screen without the strip eating the piece's band (28 Dec) -->
+<div class="front-bottom">
+  <p class="front-week-label">The last seven days</p>
+  <div class="front-week" id="frontWeek" aria-label="The last seven days"></div>
+</div>
 
 <!-- ─────────────────────────  REEL  ───────────────────────── -->
 <section class="band" id="reel" data-gate="1">
