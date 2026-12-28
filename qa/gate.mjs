@@ -515,6 +515,37 @@ async function run() {
       if (!state.open) add('lightbox', `${label}: card ${i} did not open the lightbox`);
       if (!state.title) add('lightbox', `${label}: card ${i} opened with no title`);
       if (!state.media) add('lightbox', `${label}: card ${i} opened with no media`);
+      // the meta line must never pass under the close button: a control on top of
+      // text is the same defect as a line under the transport bar. (Main, 29 Dec)
+      const metaGap = await page.evaluate(() => {
+        const k = document.getElementById('lbKicker'), c = document.getElementById('lbClose');
+        if (!k || !c) return null;
+        const kr = k.getBoundingClientRect(), cr = c.getBoundingClientRect();
+        const overlapY = !(kr.bottom < cr.top || kr.top > cr.bottom);
+        return { gap: Math.round(cr.left - kr.right), overlapY, kick: k.textContent.trim().slice(0, 44) };
+      });
+      // A centred grid overflows on BOTH sides when the content is taller than the
+      // box, and the top part is unreachable because scroll cannot go negative. So:
+      // nothing may start above the scroll box, and the bottom must be scrollable to.
+      const reach = await page.evaluate(() => {
+        const lb = document.getElementById('lightbox'), inner = lb.querySelector('.lb-inner');
+        if (!inner) return null;
+        lb.scrollTop = 0;
+        const lr = lb.getBoundingClientRect(), ir = inner.getBoundingClientRect();
+        const topGap = Math.round(ir.top - lr.top);
+        lb.scrollTop = lb.scrollHeight;
+        const bottomOk = inner.getBoundingClientRect().bottom <= lb.getBoundingClientRect().bottom + 1;
+        lb.scrollTop = 0;
+        return { topGap, bottomOk, maxScroll: lb.scrollHeight - lb.clientHeight };
+      });
+      if (reach && reach.topGap < -1)
+        add('lightbox', `${label}: card ${i} content starts ${-reach.topGap}px above the scroll box - unreachable`);
+      else if (reach && reach.maxScroll > 0 && !reach.bottomOk)
+        add('lightbox', `${label}: card ${i} content runs past the bottom and will not scroll to it`);
+      if (metaGap && metaGap.overlapY && metaGap.gap < 0)
+        add('lightbox', `${label}: card ${i} meta line runs ${-metaGap.gap}px under the close button ("${metaGap.kick}")`);
+      else if (metaGap && metaGap.overlapY && metaGap.gap >= 0 && metaGap.gap < 8)
+        add('lightbox', `${label}: card ${i} meta line clears the close button by only ${metaGap.gap}px`);
       await page.evaluate(() => document.getElementById('lbClose').click());
       await settle(page, 260);
       const closed = await page.evaluate(() => {
@@ -1003,6 +1034,11 @@ async function run() {
     const idx = await page.evaluate(async () => (await (await fetch('days/index.json', { cache: 'no-store' })).json()));
     const want = `${idx.posted} ${idx.posted === 1 ? 'piece' : 'pieces'} across ${idx.span} ${idx.span === 1 ? 'day' : 'days'}`;
     if (!log.line.startsWith(want)) add('daylog', `${label}: the log line reads "${log.line}" but the data says "${want}"`);
+    // and the line must not explain absences: "missing numbers are days with nothing
+    // posted" was cut on 29 Dec because it teaches a stranger about a hole they would
+    // never have noticed. A startsWith check cannot see the tail, so this one does.
+    else if (/missing numbers|nothing posted/i.test(log.line)) add('daylog', `${label}: the log line still explains gaps - "${log.line}"`);
+    else if (!/Newest first\.$/.test(log.line.trim())) add('daylog', `${label}: the log line does not end with the reading instruction - "${log.line}"`);
     else ok(`${label}: log line "${log.line.slice(0, 60)}"`);
     // The front shows TODAY's piece when today has one, and otherwise the newest
     // day that is not in the future. A day filed ahead of its date must never front
