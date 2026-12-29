@@ -402,10 +402,11 @@ for (const p of works.pieces) {
 // would cost a generation to gain a tag nobody can see. They are reported, not
 // refused - the same shape as the scene rule, and for the same reason.
 // An exception has to carry the day it dies, or it is not an exception, a hole.
-// 31 Dec: PRESS (30 Dec) is the last piece made before the rule and it is untagged;
-// its source frames are gone, so it is reported, not refused. Everything from
-// VESSEL on has to declare bt709.
-const COLOUR_RULE_FROM = '2026-12-31';
+// Every piece is covered now. The sixteen pieces made before the rule were re-tagged
+// on 30 Dec by copying the streams and writing the VUI tags only (video and audio
+// stream md5 identical before and after), so the exemption list is empty by design
+// and a new piece has to arrive tagged.
+const COLOUR_RULE_FROM = '2000-01-01';
 const COLOUR_EXCEPTIONS = {
   // piece id -> { until: 'YYYY-MM-DD', why }
   // chladni sat on bt470bg/unknown until its 1 Jan rebuild; the file is tagged now,

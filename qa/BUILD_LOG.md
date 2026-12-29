@@ -24,10 +24,23 @@ failure names the file and the exact fields:
     video does not declare bt709 colour (primaries=none, transfer=none, matrix=bt470bg)
     - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709
 
-It applies from `COLOUR_RULE_FROM = 2026-12-31`, so VESSEL, CHLADNI and WIRE are
-covered. The sixteen pieces made before that date are untagged and stay untagged:
-their source frames are gone, and re-encoding them would spend a generation to gain
-a tag nobody can see. They are counted and reported, not refused.
+It covers every piece. The sixteen files made before the rule were re-tagged on
+30 Dec, and the way they were re-tagged is the point: streams copied, only the VUI
+tags written.
+
+    ffmpeg -i in.mp4 -map 0 -c copy -movflags +faststart \
+      -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range pc out.mp4
+
+No frame is touched by that, and each file was proved untouched rather than assumed:
+the video stream md5 and the audio stream md5 were taken before and after and came
+out identical on all sixteen, with the same frame count and the same duration, and
+every output decoded clean. A file that will not take the tag this way is named and
+left alone rather than re-encoded; none of them refused.
+
+The first attempt at this note said the older pieces could not be re-tagged because
+their source frames were gone. That was wrong: a stream copy needs no source frames,
+only the delivered file. The exemption list is empty now and a new piece has to
+arrive tagged.
 
 An exception is allowed only with the date it dies (`{ until: 'YYYY-MM-DD', why }`).
 CHLADNI's exception died with its 1 Jan rebuild and has been removed; a file still
