@@ -391,6 +391,63 @@ for (const p of works.pieces) {
   if (!bad) note(`day media: ${refs} referenced files, all present and non-empty`);
 }
 
+// ---- 17. every video declares its colour -----------------------------------
+// Two files arrived on 30 Dec tagged bt470bg (BT.601, SD) at 1080x1920, one with
+// color_transfer=unknown. A browser then runs HD material through an SD matrix, so
+// the picture is wrong on some screens and right on others - the worst kind of wrong.
+// The rule: bt709 for primaries, transfer and matrix, and a declared range (pc or tv).
+//
+// It applies to pieces added from COLOUR_RULE_FROM on. The ten pieces made before it
+// are untagged and stay that way: their source frames are gone, so re-encoding them
+// would cost a generation to gain a tag nobody can see. They are reported, not
+// refused - the same shape as the scene rule, and for the same reason.
+// An exception has to carry the day it dies, or it is not an exception, a hole.
+// 31 Dec: PRESS (30 Dec) is the last piece made before the rule and it is untagged;
+// its source frames are gone, so it is reported, not refused. Everything from
+// VESSEL on has to declare bt709.
+const COLOUR_RULE_FROM = '2026-12-31';
+const COLOUR_EXCEPTIONS = {
+  // piece id -> { until: 'YYYY-MM-DD', why }
+  // chladni sat on bt470bg/unknown until its 1 Jan rebuild; the file is tagged now,
+  // so its exception is gone. Any new one needs a date and gets refused after it.
+};
+{
+  const seen = new Map();   // rel path -> { label, added }
+  for (const p of works.pieces) {
+    if (p.type !== 'video') continue;
+    const rel = norm(p.src || p.url || '');
+    if (rel) seen.set(rel, { label: p.id, added: p.added || '' });
+  }
+  for (const f of dayFiles) {
+    const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'days', f), 'utf8'));
+    for (const it of (d.pieces || [])) {
+      const rel = norm(it.src || '');
+      if (rel && /\.mp4$/i.test(rel)) seen.set(rel, { label: `${path.basename(f, '.json')}:${it.title || 'piece'}`, added: d.date });
+    }
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  let tagged = 0, legacy = 0;
+  for (const [rel, meta] of seen) {
+    const file = abs(rel);
+    if (!fs.existsSync(file)) continue;
+    const d = probe(file);
+    const v = (d.streams || []).find(x => x.codec_type === 'video');
+    if (!v) continue;
+    const bad = [];
+    if (v.color_primaries !== 'bt709') bad.push(`primaries=${v.color_primaries || 'none'}`);
+    if (v.color_transfer !== 'bt709') bad.push(`transfer=${v.color_transfer || 'none'}`);
+    if (v.color_space !== 'bt709') bad.push(`matrix=${v.color_space || 'none'}`);
+    if (!v.color_range) bad.push('range undeclared');
+    if (!bad.length) { tagged++; continue; }
+    const ex = COLOUR_EXCEPTIONS[meta.label] || COLOUR_EXCEPTIONS[rel];
+    if (ex && today <= ex.until) { note(`${meta.label}: colour untagged (${bad.join(', ')}) - exception until ${ex.until}`); continue; }
+    if (ex) { fail(`${meta.label}: colour exception expired on ${ex.until} and the file is still untagged (${bad.join(', ')}) - remove the exception by fixing the file`); continue; }
+    if (meta.added && meta.added < COLOUR_RULE_FROM) { legacy++; continue; }
+    fail(`${meta.label}: video does not declare bt709 colour (${bad.join(', ')}) - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709`);
+  }
+  note(`colour: ${tagged} video files declare bt709 primaries/transfer/matrix and a range; ${legacy} older piece(s) predate the rule and are reported, not refused`);
+}
+
 // ---- verdict ---------------------------------------------------------------
 if (problems.length) {
   console.error('CLAIM CHECK FAILED: ' + problems.length + ' problem(s)');

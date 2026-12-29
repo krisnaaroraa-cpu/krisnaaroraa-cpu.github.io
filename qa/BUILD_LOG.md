@@ -13,8 +13,30 @@ worst kind of wrong.
 
 The rule: `color_space=bt709`, `color_transfer=bt709`, `color_primaries=bt709`.
 Range `pc` or `tv` are both acceptable as long as it is declared. A file that cannot
-say what its colour is does not ship. CHLADNI is on `bt470bg / unknown` today and
-moves to bt709 when it is next rebuilt; VESSEL and WIRE already carry bt709.
+say what its colour is does not ship.
+
+How the check runs (`qa/check-claims.mjs`, section 17, and therefore the gate's
+`claims` unit): for every video a piece or a day file names, it reads the stream
+tags with ffprobe and refuses the build when `color_primaries`, `color_transfer` or
+`color_space` is anything other than `bt709`, or when `color_range` is absent. The
+failure names the file and the exact fields:
+
+    video does not declare bt709 colour (primaries=none, transfer=none, matrix=bt470bg)
+    - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709
+
+It applies from `COLOUR_RULE_FROM = 2026-12-31`, so VESSEL, CHLADNI and WIRE are
+covered. The sixteen pieces made before that date are untagged and stay untagged:
+their source frames are gone, and re-encoding them would spend a generation to gain
+a tag nobody can see. They are counted and reported, not refused.
+
+An exception is allowed only with the date it dies (`{ until: 'YYYY-MM-DD', why }`).
+CHLADNI's exception died with its 1 Jan rebuild and has been removed; a file still
+untagged on the day its exception expires is refused, so an exception cannot quietly
+become permanent.
+
+Broken on purpose, twice: the whole rule moved back to 21 Dec, which refused
+Digital Arrest, KADAK, BOARDED and PRESS by name; and earlier, a day file pointed at
+media that did not exist, which the same unit refused.
 
 ## 30 Dec 2026 — how each gate unit was last broken
 
