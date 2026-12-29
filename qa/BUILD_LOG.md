@@ -3,6 +3,19 @@
 What each build actually rested on, including the parts that make a green result
 weaker than it looks. Newest first.
 
+## 30 Dec 2026 — colour tags are part of the build
+
+A video that does not declare its colour is a video the browser guesses at. Two
+files arrived tonight tagged `bt470bg` (BT.601, SD) at 1080x1920, one of them with
+`color_transfer=unknown`; the player then renders HD material through an SD matrix
+and the picture comes out wrong on some screens and right on others, which is the
+worst kind of wrong.
+
+The rule: `color_space=bt709`, `color_transfer=bt709`, `color_primaries=bt709`.
+Range `pc` or `tv` are both acceptable as long as it is declared. A file that cannot
+say what its colour is does not ship. CHLADNI is on `bt470bg / unknown` today and
+moves to bt709 when it is next rebuilt; VESSEL and WIRE already carry bt709.
+
 ## 30 Dec 2026 — how each gate unit was last broken
 
 A check nobody has seen fail is a name, not a check. This is the record of the last
