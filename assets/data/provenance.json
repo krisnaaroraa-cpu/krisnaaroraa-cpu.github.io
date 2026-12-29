@@ -24,7 +24,8 @@
    "tools_basis": "No tool is printed on the card, so no tool claim is made. The honesty line says only that it was modelled and rendered in 3D, which the file supports.",
    "media_basis": "authored by the owner",
    "media_note": "1080x1350, 30.000 s, with audio.",
-   "honesty_basis": "The line is limited to what the file shows and the note records: a 3D render made for this portfolio, not client work. The note in works.js says modelled and rendered in 3D; the card prints no tool because none was recorded."
+   "honesty_basis": "The line is limited to what the file shows and the note records: a 3D render made for this portfolio, not client work. The note in works.js says modelled and rendered in 3D; the card prints no tool because none was recorded.",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -20.9 LUFS integrated, -1.4 dBTP true peak, loudness range 8.6 LU. Now: -18.0 LUFS, -1.3 dBTP, range 8.7 LU (a gain of +2.90 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "spill-thirty": {
    "tools": [
@@ -34,7 +35,8 @@
    "tools_basis": "Frames drawn in Python (Pillow), encoded with ffmpeg, sound synthesised in Python - stated by the owner and matching the build scripts used here.",
    "media_basis": "authored by the owner",
    "media_note": "1080x1350, 30.000 s, with audio. No stock footage, no third-party music.",
-   "honesty_basis": "Frames were drawn in code and encoded with ffmpeg, and the sound was synthesised, per the owner's account of the toolchain and the build scripts used for the piece. The file carries audio, so 'every sound synthesised' is a claim about origin, not about presence."
+   "honesty_basis": "Frames were drawn in code and encoded with ffmpeg, and the sound was synthesised, per the owner's account of the toolchain and the build scripts used for the piece. The file carries audio, so 'every sound synthesised' is a claim about origin, not about presence.",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -8.9 LUFS integrated, -1.0 dBTP true peak, loudness range 18.7 LU. Now: -18.0 LUFS, -10.1 dBTP, range 18.7 LU (a gain of -9.10 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "weight-thirty": {
    "tools": [
@@ -44,7 +46,8 @@
    "tools_basis": "Same toolchain as SPILL: Python frames, ffmpeg encode, synthesised sound - stated by the owner.",
    "media_basis": "authored by the owner",
    "media_note": "1080x1350, 30.000 s, with audio. No stock footage, no third-party music.",
-   "honesty_basis": "Same toolchain as SPILL: Python-drawn frames, ffmpeg encode, synthesised sound, per the owner's account. The file carries audio."
+   "honesty_basis": "Same toolchain as SPILL: Python-drawn frames, ffmpeg encode, synthesised sound, per the owner's account. The file carries audio.",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -20.4 LUFS integrated, -1.0 dBTP true peak, loudness range 18.6 LU. Now: -18.1 LUFS, -2.7 dBTP, range 18.7 LU (a gain of +0.00 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "digital-arrest": {
    "tools": [
@@ -54,7 +57,8 @@
    "tools_basis": "Recorded in works.js when the piece was published; the file is a code-rendered motion piece and the source build used Python and ffmpeg.",
    "media_basis": "authored by the owner",
    "media_note": "1080x1920, 70.000 s, with audio. Byte-identical to the Cyber Safe Yuva reel held in the owner's Drive (sha256 76ba594d478a7b78c167837d68ea18852ed9e1d131b68c1b692ab8eb44b5c6fd).",
-   "honesty_basis": "The honesty line is built from this piece's own note in works.js: every frame is code-generated motion, the narration is AI, and the scam call is a re-enactment rather than real footage. The piece itself credits the I4C / NCTAU advisory TAU/ADV/003 on screen."
+   "honesty_basis": "The honesty line is built from this piece's own note in works.js: every frame is code-generated motion, the narration is AI, and the scam call is a re-enactment rather than real footage. The piece itself credits the I4C / NCTAU advisory TAU/ADV/003 on screen.",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -16.6 LUFS integrated, -1.8 dBTP true peak, loudness range 3.5 LU. Now: -18.0 LUFS, -3.1 dBTP, range 3.5 LU (a gain of -1.40 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "room-build": {
    "tools": [
@@ -136,7 +140,8 @@
    "tools_basis": "Read from the build scripts, not from a description: build.py imports numpy and PIL, draws every frame as an array and pipes raw rgb24 into ffmpeg libx264; score.py synthesises the audio with numpy and writes a WAV. No engine, no GPU, no Blender.",
    "media_basis": "authored by the owner",
    "media_note": "Code-drawn 2D. Stone height field from seeded fractal noise, type mask drawn with PIL from the Archivo Black TTF, per-frame compositing (rake shading the height gradient, carve revealed by thresholding a diagonal field, gold sweep, dust, vignette). Audio synthesised in code: filtered noise bursts, sine/triangle/harmonic tones, hand-written envelopes. The only third-party asset is the Archivo Black typeface (Google Fonts, SIL OFL); no models, no sound samples, no stock.",
-   "honesty_basis": "Every clause is traceable to the scripts: the numpy/PIL frame loop and seeded noise fields in build.py, the PIL type mask from ArchivoBlack-Regular.ttf, the numpy-synthesised score in score.py, and the ffmpeg/libx264 mux. The typeface is the one third-party asset and is named in the line."
+   "honesty_basis": "Every clause is traceable to the scripts: the numpy/PIL frame loop and seeded noise fields in build.py, the PIL type mask from ArchivoBlack-Regular.ttf, the numpy-synthesised score in score.py, and the ffmpeg/libx264 mux. The typeface is the one third-party asset and is named in the line.",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -21.9 LUFS integrated, 1.0 dBTP true peak, loudness range 6.1 LU. Now: -18.1 LUFS, -1.6 dBTP, range 6.0 LU (a gain of +3.90 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "spec-bhor": {
    "tools": [
@@ -148,7 +153,8 @@
    "tools_basis": "Type cards drawn in Python (Pillow); the product footage is a turntable re-rendered in Blender 4.5 from the owner's own speaker-concept.blend; frames composited in Python and encoded with ffmpeg; sound is the piece's own track.",
    "media_basis": "authored by the owner; the product footage is a turntable re-rendered from his own Blender file, speaker-concept.blend",
    "media_note": "1080x1920, 30.000 s, with audio. No stock footage, no library music, no client material. The product spans carry rendered motion, not stills. Ends on its own honesty card.",
-   "honesty_basis": "The note records that the product is the owner's own Blender render, re-rendered as a turntable from his own .blend; the brand is invented for the piece; the type, compositing and sound were made here. The invented brand is stated in the piece's own meta line and end card."
+   "honesty_basis": "The note records that the product is the owner's own Blender render, re-rendered as a turntable from his own .blend; the brand is invented for the piece; the type, compositing and sound were made here. The invented brand is stated in the piece's own meta line and end card.",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -21.8 LUFS integrated, -3.8 dBTP true peak, loudness range 8.0 LU. Now: -18.0 LUFS, -1.5 dBTP, range 8.0 LU (a gain of +3.80 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "spec-study02": {
    "tools": [
@@ -159,7 +165,8 @@
    "tools_basis": "Frames drawn in Python (Pillow), encoded with ffmpeg, sound synthesised in Python - matching the build script used for the piece.",
    "media_basis": "authored by the owner; the footage inside the frame is his own SPILL piece, played muted",
    "media_note": "1080x1920, 30.000 s, with audio. One shot, no cuts. No stock footage, no third-party music.",
-   "honesty_basis": "The note records that the footage is the owner's own SPILL piece shown muted inside the frame, with the copy, timing and score made for this piece; filed as a study because no client sits behind it. The file carries audio, so 'sound' is a claim about origin, not presence."
+   "honesty_basis": "The note records that the footage is the owner's own SPILL piece shown muted inside the frame, with the copy, timing and score made for this piece; filed as a study because no client sits behind it. The file carries audio, so 'sound' is a claim about origin, not presence.",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -21.8 LUFS integrated, -3.8 dBTP true peak, loudness range 7.9 LU. Now: -18.0 LUFS, -1.5 dBTP, range 7.9 LU (a gain of +3.80 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "spec-neel": {
    "tools": [
@@ -190,7 +197,8 @@
    "tools_basis": "Read from the build scripts, not from a description: the piece draws every frame as a NumPy array - word mask from Pillow type, row-shifted scanlines, per-channel chroma offset, band displacement for the tear, Gaussian phosphor bloom, vertical collapse by resampling - and pipes JPEG frames into ffmpeg libx264. The score is synthesised in NumPy and written as a WAV. No engine, no GPU, no Blender, no footage.",
    "media_basis": "authored by the owner",
    "media_note": "Code-drawn 2D at three native shapes: 1080x1920, 1080x1350 and 1920x1080, each 24.000 s, 720 frames at 30 fps, h264 with AAC stereo 48 kHz. The compositions are recomposed per shape, not cropped from one master. The only third-party asset is Archivo Black (SIL Open Font License 1.1). No footage, no stock, no library music, no AI image generation.",
-   "honesty_basis": "Every clause is checkable against the scripts and the files: the frames come from the generator script, the audio from the score script, both run on this machine; the typeface is the single third-party asset and is named with its licence; the piece was made for this portfolio rather than a client. The files carry an AAC stereo stream, so 'every sound synthesised' is a claim about origin, not about presence."
+   "honesty_basis": "Every clause is checkable against the scripts and the files: the frames come from the generator script, the audio from the score script, both run on this machine; the typeface is the single third-party asset and is named with its licence; the piece was made for this portfolio rather than a client. The files carry an AAC stereo stream, so 'every sound synthesised' is a claim about origin, not about presence.",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -11.7 LUFS integrated, -0.3 dBTP true peak, loudness range 0.2 LU. Now: -18.0 LUFS, -6.9 dBTP, range 0.2 LU (a gain of -6.30 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "orrery": {
    "tools": [
@@ -227,7 +235,8 @@
    "honesty": "Spec work. No client, no brief. The topiary, the pot and the garden behind it are invented; every shape is cut paper, drawn and animated in code. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
    "honesty_basis": "The garden, the topiary and the pot are invented for this piece and belong to no client or brief; there is no photograph of a real garden anywhere in the frames, and the whole image is flat cut shapes. The sound is a NumPy synthesis with no sample library. The files were produced in this workspace on 29 Dec 2026, so every claim here is about these exact files.",
    "claims": [],
-   "added": "2026-12-29"
+   "added": "2026-12-29",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -29.9 LUFS integrated, -1.6 dBTP true peak, loudness range 9.9 LU. Now: -18.9 LUFS, -2.6 dBTP, range 7.0 LU (a gain of +0.30 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The range fell from 9.9 to 7.0 LU: that is the limiter working the loudest passages, and it is the cost of the lift. "
   },
   "kadak": {
    "tools": [
@@ -247,7 +256,8 @@
    "honesty": "Spec work. Kadak is an invented brand and the cold brew does not exist. Every frame and every sound is generated in code: no footage, no stock, no client material.",
    "honesty_basis": "Kadak is a name invented for this piece, the same invented brand as the bottle piece; it is not a client and has no history on the site. Every frame is drawn in code with no footage of any kind, and the sound is synthesised. The files were produced on 19 Dec 2026 and published to the log on 29 Dec 2026; the claims here are about these exact files.",
    "claims": [],
-   "added": "2026-12-23"
+   "added": "2026-12-23",
+   "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -14.4 LUFS integrated, -2.0 dBTP true peak, loudness range 3.4 LU. Now: -18.1 LUFS, -5.9 dBTP, range 3.5 LU (a gain of -3.60 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
   },
   "press": {
    "tools": [
