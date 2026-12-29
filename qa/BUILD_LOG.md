@@ -3,6 +3,43 @@
 What each build actually rested on, including the parts that make a green result
 weaker than it looks. Newest first.
 
+## 30 Dec 2026 — how each gate unit was last broken
+
+A check nobody has seen fail is a name, not a check. This is the record of the last
+time each unit was deliberately broken, and what the gate said. Where no break is
+recorded, it says so rather than implying one.
+
+| unit | last broken by | what the gate said |
+|---|---|---|
+| layout@320…1920 | pointing the nav at a page that is not in the tree (`/nope/`) | `320w: nav link points at a page that is not in the tree: Days->/nope/` |
+| layout@1280 (future days) | removing the archive's IST filter so the three future days rendered | `the day archive renders 3 day(s) after today: 2026-12-31, 2027-01-01, 2027-01-02` |
+| claims | pointing `days/2027-01-02.json`'s src at a file that does not exist | `2027-01-02: src assets/media/not-there.mp4 is not in the tree - that day would render a broken piece` |
+| claims (empty media) | a poster file present but zero bytes | `2027-01-02: poster assets/media/EMPTY-test.jpg is an empty file` |
+| claims (card poster) | declaring a card poster `1:1` when the file is 1080x584 | `card poster is 1080x584 but declared 1:1` |
+| claims (day pieces) | deleting PRESS from works.js while its day file stayed | `2026-12-30: "PRESS" ... is in the day log but NOT in works.js` |
+| claims (archive) | deleting days/index.html | `days/index.html is missing - the day archive has no page` |
+| claims (fonts) | putting the Google Fonts link back | `index.html: loads webfonts from a third-party host again` |
+| claims (faststart) | the un-remuxed room mp4 | `NOT faststart - moov at 10504430, mdat at 44` |
+| interact | nothing deliberate since the font change; it failed twice on its own with `0 problems` and passed 56/0 on a re-run | no deliberate break recorded - open item |
+| stack | no break recorded in this log | - |
+| pieces | no break recorded in this log | - |
+| honesty | no break recorded in this log | - |
+| sound | the loudness floor caught two quiet pieces on 29 Dec | refused below the floor (recorded in the 29 Dec entry) |
+
+Two rules come out of this table. A unit with no recorded break is a unit nobody can
+say is real; stack, pieces and honesty are named here until they are broken on
+purpose. And a break is only worth recording with the message the gate printed,
+because the message is what a person will see at 1 a.m.
+
+## 30 Dec 2026 — the manifest is generated last
+
+`qa/gate-ledger.mjs` changed after the manifest was written, so the manifest
+recorded a hash the file no longer had: three lines pointed at files that were never
+committed at all. The rule from here: MANIFEST.sha256 is the last file written in a
+build. If anything changes after it, it is regenerated, and `sha256sum -c` on the
+whole tree has to show zero mismatches and zero missing files before the build is
+called done.
+
 ## 29 Dec 2026 — a set attribute is not a working feature
 
 BOARDED's player opened as a dead black box at 0:00. The obvious reading was that

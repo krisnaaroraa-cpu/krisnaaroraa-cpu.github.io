@@ -31,13 +31,17 @@ const UNITS = [
   { name: 'stack', phase: 'stack', env: {} },
   { name: 'pieces', phase: 'pieces', env: {} },
   { name: 'honesty', phase: 'honesty', env: {} },
-  { name: 'sound', phase: 'sound', env: {} }
+  { name: 'sound', phase: 'sound', env: {} },
+  // the claim checker is a gate unit, not only a publish step: it is the only thing
+  // that resolves every media path a day file names, and a publish-time check cannot
+  // stop a tree that is handed over as files.
+  { name: 'claims', phase: 'claims', env: {} }
 ];
 
 // helpers each phase calls, so a helper edit reruns only the phases that use it
 const HELPERS = {
   layout: ['herocheck.py', 'navcheck.py', 'herocheck_video.py'],
-  interact: [], stack: [], pieces: [], honesty: [], sound: []
+  interact: [], stack: [], pieces: [], honesty: [], sound: [], claims: ['check-claims.mjs']
 };
 const sha = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16); } catch (_) { return 'missing'; } };
 
@@ -94,25 +98,47 @@ let ran = 0, skipped = 0, problems = 0, incomplete = 0;
 for (const u of chosen) {
   if (done(u)) { skipped++; console.log(`  · ${u.name.padEnd(14)} already passed on this tree and this code - skipped`); continue; }
   const t0 = Date.now();
-  const res = spawnSync('node', [path.join(HERE, 'gate.mjs'), u.phase], {
-    cwd: HERE, encoding: 'utf8', timeout: 112000,
-    env: { ...process.env, GATE_ROOT: ROOT, GATE_OUT: OUT, ...u.env, ...(u.phase === 'interact' ? { GATE_INTERACT_WIDTHS: '' } : {}) }
-  });
+  const res = u.phase === 'claims'
+    ? spawnSync('node', [path.join(HERE, 'check-claims.mjs')], {
+        cwd: HERE, encoding: 'utf8', timeout: 112000,
+        env: { ...process.env, SITE_ROOT: ROOT }
+      })
+    : spawnSync('node', [path.join(HERE, 'gate.mjs'), u.phase], {
+        cwd: HERE, encoding: 'utf8', timeout: 112000,
+        env: { ...process.env, GATE_ROOT: ROOT, GATE_OUT: OUT, ...u.env, ...(u.phase === 'interact' ? { GATE_INTERACT_WIDTHS: '' } : {}) }
+      });
   const secs = ((Date.now() - t0) / 1000).toFixed(0);
   const killed = res.signal === 'SIGTERM' || res.signal === 'SIGKILL';
-  let checks = 0, probs = 0, notes = [];
+  let checks = 0, probs = 0, notes = [], inc = [];
+  if (u.phase === 'claims') {
+    // check-claims reports on stdout: a pass line, or a count plus one line per problem
+    const out = ((res.stdout || '') + '\n' + (res.stderr || '')).trim().split('\n');
+    const pass = out.find(l => /claim check passed/.test(l));
+    const failLine = out.find(l => /CLAIM CHECK FAILED/.test(l));
+    if (pass) { checks = out.filter(l => /^\s+✓/.test(l)).length; }
+    if (failLine) {
+      probs = parseInt((failLine.match(/(\d+)/) || [])[1] || '1', 10);
+      notes = out.filter(l => /^\s+- /.test(l)).map(l => l.replace(/^\s+- /, '')).slice(0, 6);
+    }
+  }
   try {
+    if (u.phase === 'claims') throw new Error('claims reports on stdout');
     const r = JSON.parse(fs.readFileSync(path.join(OUT, `gate-${u.phase}.json`), 'utf8'));
     checks = (r.checks || []).length; probs = (r.problems || []).length;
     notes = (r.problems || []).map(p => p.msg).slice(0, 5);
+    // a unit can end without a single problem and still not pass: it records what it
+    // could not measure as "incomplete". Saying "0 problems" for that hides the reason.
+    inc = (r.incomplete || []).map(p => p.msg).slice(0, 5);
   } catch (_) { }
   if (killed) {
     incomplete++; console.log(`  ? ${u.name.padEnd(14)} killed at ${secs}s - incomplete, will rerun next time`);
     ledger.units[u.name] = { status: 'incomplete', checks, problems: probs, when: new Date().toISOString(), code: codeFor(u.phase) };
   } else if (probs > 0 || res.status !== 0) {
     problems += probs || 1;
-    console.log(`  ✗ ${u.name.padEnd(14)} ${probs} problem(s) in ${secs}s`);
+    const why = inc.length ? `${inc.length} incomplete, 0 problems` : `${probs} problem(s)`;
+    console.log(`  ✗ ${u.name.padEnd(14)} ${why} in ${secs}s (exit ${res.status})`);
     for (const n of notes) console.log(`      ${n.slice(0, 160)}`);
+    for (const n of inc) console.log(`      incomplete: ${n.slice(0, 160)}`);
     ledger.units[u.name] = { status: 'fail', checks, problems: probs, when: new Date().toISOString(), code: codeFor(u.phase), notes };
   } else {
     ran++;
