@@ -43,3 +43,7 @@ portfolio is a bad first impression and is invisible to the gate.
 Removing the dependency: self-host the same font files from this domain, with the
 same metrics and the same rendering, so the look does not change. Until that
 ships, treat the interact result as provisional and say so whenever it is quoted.
+
+## Deploy source
+
+Deploy sources only from `days/`. `days-pending/` is scratch: drafts live there, they are never served and must never be deployed. A day file is published by writing `days/<date>.json`, nothing else. On 30 Dec a stale draft (`days-pending/2026-12-31.json`, an abandoned piece) sat beside the real 31 Dec file; the file name is the same either way, so publishing the wrong one would have been silent.

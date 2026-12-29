@@ -210,6 +210,187 @@ for (const p of works.pieces) {
   }
 }
 
+// ---- 10. every video must be faststart -------------------------------------
+// A moov atom at the end of the file means a browser downloads nearly the whole
+// video before it can start, and some players refuse it outright. A 10 MB piece
+// shipped that way on 30 Dec and was stopped at the door by the publish chain, not
+// by this checker - which is why this check exists here now: the file has to be
+// refused where the claims are checked, not one step later.
+{
+  const vids = new Map();  // rel path -> label
+  for (const p of works.pieces) {
+    if (p.type !== 'video') continue;
+    const rel = norm(p.src || p.url || '');
+    if (rel) vids.set(rel, p.id);
+  }
+  for (const f of dayFiles) {
+    const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'days', f), 'utf8'));
+    for (const it of (d.pieces || (d.piece ? [d.piece] : []))) {
+      const rel = norm(it.src || '');
+      if (rel && /\.mp4$/i.test(rel)) vids.set(rel, `${path.basename(f, '.json')}:${it.title || it.id || 'piece'}`);
+    }
+  }
+  for (const [rel, label] of vids) {
+    const file = abs(rel);
+    if (!fs.existsSync(file)) continue;   // a missing file is another section's problem
+    const buf = fs.readFileSync(file);
+    const moov = buf.indexOf('moov');
+    const mdat = buf.indexOf('mdat');
+    if (moov < 0 || mdat < 0) { fail(`${label}: not a readable MP4 (moov ${moov}, mdat ${mdat}): ${rel}`); continue; }
+    if (moov > mdat) fail(`${label}: NOT faststart - moov at ${moov}, mdat at ${mdat} (${(buf.length / 1e6).toFixed(1)} MB): ${rel}. Remux losslessly: ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4`);
+  }
+  note(`faststart: ${vids.size} video files checked (moov before mdat)`);
+}
+
+// ---- 11. every day piece must be reachable from works.js -------------------
+// The day log and the index grid are built from two different files: the log from
+// days/*.json, the index grid and works.json from works.js. On 30 Dec they drifted -
+// PRESS was in the log and in days/index.json but missing from works.js, so the
+// newest piece was absent from the index, from works.json and from everything that
+// reads it. A piece that is published but unreachable is not published. This refuses
+// a day piece that works.js does not carry.
+{
+  let missing = 0;
+  for (const f of dayFiles) {
+    const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'days', f), 'utf8'));
+    const items = [{ src: d.src, title: d.title }, ...(d.pieces || [])];
+    for (const it of items) {
+      const rel = norm(it.src || '');
+      if (!rel) continue;
+      const hit = works.pieces.some(p => norm(p.url) === rel || norm(p.src) === rel);
+      if (!hit) {
+        fail(`${path.basename(f, '.json')}: "${it.title || rel}" (${rel}) is in the day log but NOT in works.js - the index grid and works.json do not show it`);
+        missing++;
+      }
+    }
+  }
+  note(`day pieces reachable from works.js: ${dayFiles.length} day files, ${missing} missing`);
+}
+
+// ---- 12. the day archive is reachable, and it reads the one manifest --------
+// The log on the front page shows the days, but it is a section of a page that is
+// about the work. The archive is the page that answers "is there really one every
+// day": it has to exist, the front page has to link to it, and it has to read
+// days/index.json rather than a list of its own, or the two drift apart the way
+// works.js and days/ did.
+{
+  const arch = path.join(ROOT, 'days/index.html');
+  if (!fs.existsSync(arch)) {
+    fail('days/index.html is missing - the day archive has no page, so a /days/ link would serve raw JSON');
+  } else {
+    const a = fs.readFileSync(arch, 'utf8');
+    if (!/index\.json/.test(a)) fail('days/index.html does not read days/index.json - an archive with its own list is a second source that will drift');
+    const root = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    if (!/href="\/?days\/?"/.test(root)) fail('index.html links nowhere to /days/ - the archive is an orphan again');
+    let holes = 0;
+    const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'days/index.json'), 'utf8'));
+    for (const e of man.days || []) {
+      if (!e.hasPiece) continue;
+      if (e.poster && !fs.existsSync(abs(e.poster))) { fail(`days/index.json ${e.date}: poster ${e.poster} does not exist - the archive wall would show a hole`); holes++; }
+      if ((e.count || 1) > 1 && !(e.titles || []).length) { fail(`days/index.json ${e.date}: says ${e.count} pieces but names none`); holes++; }
+    }
+    note(`day archive: days/index.html reads index.json, linked from the front page, ${(man.days || []).length} days, ${holes} holes`);
+  }
+}
+
+// ---- 13. webfonts are served from this domain, and every face resolves ------
+// The type was loaded from fonts.googleapis.com until 30 Dec. Five gate runs hit a
+// 429 from that CDN, which means a visitor can get a fallback face, and the page is
+// judged on its type. All three families are OFL 1.1, so they are self-hosted here.
+// A page that points at a third-party font host again, or a face whose file is
+// missing, would fall back silently - so both are refused.
+{
+  const pages = ['index.html', 'days/index.html'];
+  for (const rel of pages) {
+    const f = path.join(ROOT, rel);
+    if (!fs.existsSync(f)) continue;
+    const html = fs.readFileSync(f, 'utf8');
+    if (/fonts\.(googleapis|gstatic)\.com/.test(html)) fail(`${rel}: loads webfonts from a third-party host again - the fonts are self-hosted in assets/fonts`);
+  }
+  const fcss = path.join(ROOT, 'assets/fonts/fonts.css');
+  if (!fs.existsSync(fcss)) {
+    fail('assets/fonts/fonts.css is missing - the pages reference self-hosted faces that are not there');
+  } else {
+    const css = fs.readFileSync(fcss, 'utf8');
+    const faces = [...css.matchAll(/url\('([^']+)'\)/g)].map(m => m[1]);
+    const missing = faces.filter(u => !fs.existsSync(path.join(ROOT, 'assets/fonts', u)));
+    if (missing.length) fail(`assets/fonts/fonts.css names ${missing.length} file(s) that do not exist: ${missing.slice(0, 3).join(', ')}`);
+    if (!/Instrument Serif/.test(css) || !/Inter/.test(css) || !/JetBrains Mono/.test(css)) fail('assets/fonts/fonts.css does not declare all three families the site sets type in');
+    note(`webfonts: ${faces.length} local faces, ${new Set(faces).size} files, no third-party font host`);
+  }
+}
+
+// ---- 14. a card poster is shown whole, and it exists at its stated ratio -----
+// The card poster is not a crop of the piece: it is a composition made for the card.
+// Cropping one cuts whatever the composition put at its edge, which is how the
+// CARRIER card lost the wordmark it had deliberately run off the frame. So the card
+// poster has to exist, has to be at the ratio it is declared at, and the archive has
+// to show it whole.
+{
+  const man14 = JSON.parse(fs.readFileSync(path.join(ROOT, 'days/index.json'), 'utf8'));
+  let withCard = 0;
+  for (const e of man14.days || []) {
+    if (!e.cardPoster) continue;
+    withCard++;
+    const f = abs(e.cardPoster);
+    if (!fs.existsSync(f)) { fail(`days/index.json ${e.date}: card poster ${e.cardPoster} does not exist`); continue; }
+    if (e.cardRatio) {
+      const m = /^(\d+):(\d+)$/.exec(String(e.cardRatio));
+      if (m) {
+        const d = probe(f);
+        const s0 = d.streams.find(x => x.codec_type === 'video');
+        if (s0 && s0.width && s0.height) {
+          const want = Number(m[1]) / Number(m[2]), got = s0.width / s0.height;
+          if (Math.abs(got - want) / want > 0.03) fail(`days/index.json ${e.date}: card poster is ${s0.width}x${s0.height} but declared ${e.cardRatio} - the card would letterbox or crop`);
+        }
+      }
+    }
+  }
+  const arch14 = path.join(ROOT, 'days/index.html');
+  if (fs.existsSync(arch14)) {
+    const a = fs.readFileSync(arch14, 'utf8');
+    if (!/cardPoster/.test(a)) fail('days/index.html ignores cardPoster - it is showing a crop of the poster instead of the composed card');
+    if (!/object-fit:\s*contain/.test(a)) fail('days/index.html does not show the card poster whole (no object-fit: contain) - a composed card must never be cropped');
+  }
+  note(`card posters: ${withCard} days carry one, all present at their stated ratio, archive shows them whole`);
+}
+
+// ---- 15. there is no staging directory --------------------------------------
+// days-pending/ was a second place a day file could live, and the file name is the
+// same either way: on 30 Dec an abandoned draft sat there under 31 Dec's date. The
+// site now carries future days in days/ and hides them until their day, so there is
+// nothing left for a staging directory to do - and a directory that does nothing is
+// a directory that eventually gets deployed by mistake.
+{
+  if (fs.existsSync(path.join(ROOT, 'days-pending'))) fail('days-pending/ exists again - day files live in days/ only, and future days are hidden by date, not by directory');
+  else note('no days-pending/ staging directory');
+}
+
+// ---- 16. every file a day points at is in the tree, and is not empty -------
+// A day file can name a src, a poster and a card poster. If any of them is absent
+// the piece renders broken on its day, and the day file is the only place that
+// knows the name. The gate ran 14/14 for weeks with three future days staged
+// outside the tree, so this is checked here, on the files the tree will actually
+// serve, not on a staging copy.
+{
+  let refs = 0, bad = 0;
+  for (const f of dayFiles) {
+    const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'days', f), 'utf8'));
+    const items = [{ src: d.src, poster: d.poster, cardPoster: d.cardPoster }, ...(d.pieces || [])];
+    for (const it of items) {
+      for (const key of ['src', 'poster', 'cardPoster']) {
+        const rel = norm(it[key] || '');
+        if (!rel) continue;
+        refs++;
+        const p = abs(rel);
+        if (!fs.existsSync(p)) { fail(`${path.basename(f, '.json')}: ${key} ${rel} is not in the tree - that day would render a broken piece`); bad++; }
+        else if (fs.statSync(p).size === 0) { fail(`${path.basename(f, '.json')}: ${key} ${rel} is an empty file`); bad++; }
+      }
+    }
+  }
+  if (!bad) note(`day media: ${refs} referenced files, all present and non-empty`);
+}
+
 // ---- verdict ---------------------------------------------------------------
 if (problems.length) {
   console.error('CLAIM CHECK FAILED: ' + problems.length + ' problem(s)');

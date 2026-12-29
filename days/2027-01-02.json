@@ -1,0 +1,47 @@
+{
+ "date": "2027-01-02",
+ "title": "Wire",
+ "category": "motion",
+ "kind": "video",
+ "src": "assets/media/wire-1080.mp4",
+ "poster": "assets/media/wire-poster.jpg",
+ "cardPoster": "assets/media/wire-card.jpg",
+ "cardRatio": "1080:584",
+ "ratio": "9:16",
+ "meta": "Steel wire · hyperboloid · 0:24 · vertical · sound",
+ "blurb": "Forty-eight straight wires strung between two rings. The rings turn against each other and the waist pinches in, then opens out; the wires never bend, only the surface they describe. Shot as one continuous move that starts inside the waist and pulls back to the whole object.",
+ "tools": [
+  "Python",
+  "NumPy",
+  "Pillow",
+  "FFmpeg"
+ ],
+ "note": "Everything is drawn and animated in code: the wires, the rings, the light, the depth of field and the grain are computed, not photographed. The sound is synthesised from the same twist curve that moves the object, with no licensed music, and there is no text on screen.",
+ "honesty": "Spec work. No client, no brief. The instrument is invented: forty-eight straight wires between two rings, a ruled surface, nothing photographed. The picture is drawn in code and the light is a computed reflection, not a photograph of a real object. The sound is synthesised, with no music and no licensed audio; no stock footage and no third-party models.",
+ "pieces": [
+  {
+   "title": "WIRE",
+   "category": "motion",
+   "kind": "video",
+   "src": "assets/media/wire-1080.mp4",
+   "poster": "assets/media/wire-poster.jpg",
+   "cardPoster": "assets/media/wire-card.jpg",
+   "cardRatio": "1080:584",
+   "ratio": "9:16",
+   "meta": "Steel wire · hyperboloid · 0:24 · vertical · sound",
+   "blurb": "Forty-eight straight wires strung between two rings. The rings turn against each other and the waist pinches in, then opens out; the wires never bend, only the surface they describe. Shot as one continuous move that starts inside the waist and pulls back to the whole object.",
+   "note": "Everything is drawn and animated in code: the wires, the rings, the light, the depth of field and the grain are computed, not photographed. The sound is synthesised from the same twist curve that moves the object, with no licensed music, and there is no text on screen.",
+   "honesty": "Spec work. No client, no brief. The instrument is invented: forty-eight straight wires between two rings, a ruled surface, nothing photographed. The picture is drawn in code and the light is a computed reflection, not a photograph of a real object. The sound is synthesised, with no music and no licensed audio; no stock footage and no third-party models.",
+   "order": 1,
+   "tools": [
+    "Python",
+    "NumPy",
+    "Pillow",
+    "FFmpeg"
+   ],
+   "sound": true
+  }
+ ],
+ "count": 1,
+ "sound": true
+}

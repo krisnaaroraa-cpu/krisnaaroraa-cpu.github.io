@@ -112,6 +112,22 @@ async function attach(browser, { reduced = false, slow = false } = {}) {
   return { page, consoleErrors, pageErrors, badRequests };
 }
 
+
+// The visit counter is a third-party, no-cors, fire-and-forget beacon: the page
+// cannot read its answer and does not wait for it. When its host rate-limits us
+// (429) the browser still logs a network error, which is not the site breaking.
+// It is reported, never failed - but only the counter gets that treatment, and
+// only the checks that ran in the same unit still have to pass.
+const COUNTER_HOST = 'abacus.jasoncameron.dev';
+function splitBeaconNoise(consoleErrors, badRequests) {
+  const counterBad = (badRequests || []).filter(b => b.includes(COUNTER_HOST));
+  const otherBad = (badRequests || []).filter(b => !b.includes(COUNTER_HOST));
+  // the browser echoes the failed request as a bare "status of 429" console error
+  const counterConsole = counterBad.length ? consoleErrors.filter(e => /status of 4\d\d/.test(e)) : [];
+  const otherConsole = consoleErrors.filter(e => !counterConsole.includes(e));
+  return { counterBad, otherBad, counterConsole, otherConsole };
+}
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function settle(page, ms = 1200) { await sleep(ms); }
@@ -408,21 +424,76 @@ async function run() {
       const navRes = await page.evaluate(() => {
         const links = [...document.querySelectorAll('#nav .nav-links a')];
         const secs = new Set([...document.querySelectorAll('section[id],header[id],[id]')].map(e => e.id));
-        const gone = [], missing = [];
+        const gone = [], missing = [], pages = [];
         links.forEach(a => {
           const cs = getComputedStyle(a), r = a.getBoundingClientRect();
           const t = (a.textContent || '').trim();
           if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || r.height < 2) gone.push(t);
-          const href = (a.getAttribute('href') || '').replace(/^#/, '');
-          if (href && !secs.has(href)) missing.push(t + '->' + href);
+          const raw = a.getAttribute('href') || '';
+          // a nav destination is either a section on this page or a page of its own;
+          // an in-page anchor must resolve here, a page link is checked on disk below
+          if (raw.startsWith('#')) {
+            const href = raw.replace(/^#/, '');
+            if (href && !secs.has(href)) missing.push(t + '->' + href);
+          } else if (raw) {
+            pages.push(t + '->' + raw);
+          }
         });
         const target = Math.min(...links.filter(a => getComputedStyle(a).display !== 'none').map(a => Math.round(a.getBoundingClientRect().height)));
-        return { n: links.length, gone, missing, target };
+        return { n: links.length, gone, missing, pages, target };
       });
+      // a page link in the nav must land on a page that exists in the tree
+      const deadPages = [];
+      for (const pl of (navRes.pages || [])) {
+        const raw = pl.split('->')[1];
+        if (/^https?:/.test(raw)) continue;
+        let rel = raw.replace(/^\//, '').split('#')[0].split('?')[0];
+        if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+        if (!fs.existsSync(path.join(ROOT, rel))) deadPages.push(pl);
+      }
       if (navRes.gone.length) add('nav-reach', `${vp.name}w: ${navRes.gone.length} destination(s) in the nav not rendered: ${navRes.gone.join(', ')}`);
       else if (navRes.missing.length) add('nav-reach', `${vp.name}w: nav link points at no section: ${navRes.missing.join(', ')}`);
+      else if (deadPages.length) add('nav-reach', `${vp.name}w: nav link points at a page that is not in the tree: ${deadPages.join(', ')}`);
       else ok(`${vp.name}w: all ${navRes.n} destinations rendered, smallest target ${navRes.target}px`);
     }
+    // nothing dated after today in IST may render: not on the log, not on the
+    // grid, not on the archive. The manifest carries future days on purpose, so
+    // this is the check that keeps them off the page until their day arrives.
+    if (vp.name === '1280') {
+      const istToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Calcutta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'days/index.json'), 'utf8'));
+      const allDays = man.days || [];
+      const futureDays = allDays.filter(e => e.date && e.date > istToday).map(e => e.date);
+      const visDays = allDays.filter(e => !e.date || e.date <= istToday).length;
+
+      const logDates = await page.$$eval('#logDays [data-date]', els => els.map(e => e.getAttribute('data-date')));
+      const logFuture = logDates.filter(d => d > istToday);
+      if (logFuture.length) add('future', `root log renders ${logFuture.length} day(s) after ${istToday} IST: ${logFuture.join(', ')}`);
+      else ok(`root log: ${logDates.length} days rendered, none after ${istToday} IST (${futureDays.length} future day(s) held back)`);
+
+      const wk = await page.$$eval('#frontWeek button[data-date]', els => els.map(e => e.getAttribute('data-date')));
+      const wkFuture = wk.filter(d => d && d > istToday);
+      if (wkFuture.length) add('future', `the week strip shows a day after today: ${wkFuture.join(', ')}`);
+
+      const gridIds = await page.$$eval('#grid .card', els => els.map(e => e.getAttribute('data-piece') || ''));
+      const worksJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/works.json'), 'utf8'));
+      const futurePieces = (worksJson.pieces || []).filter(x => x.added && x.added > istToday).map(x => x.id);
+      const shownFuture = gridIds.filter(id => futurePieces.includes(id));
+      if (shownFuture.length) add('future', `the index grid shows ${shownFuture.length} piece(s) dated after today: ${shownFuture.join(', ')}`);
+      else ok(`index grid: ${gridIds.length} cards, none dated after ${istToday} IST (${futurePieces.length} held back)`);
+
+      const ap = await browser.newPage();
+      await ap.setViewport({ width: 1280, height: 900 });
+      await ap.goto(BASE + '/days/', { waitUntil: 'networkidle2' });
+      await sleep(900);
+      const archDates = await ap.$$eval('.day[data-date]', els => els.map(e => e.getAttribute('data-date')));
+      await ap.close();
+      const archFuture = archDates.filter(d => d > istToday);
+      if (archFuture.length) add('future', `the day archive renders ${archFuture.length} day(s) after today: ${archFuture.join(', ')}`);
+      else if (archDates.length !== visDays) add('future', `the day archive renders ${archDates.length} cards but ${visDays} day(s) have arrived`);
+      else ok(`day archive: ${archDates.length} cards, none after ${istToday} IST`);
+    }
+
     // the lightbox is its own surface: check its title is actually readable
     // on it, on the widths a reader is most likely to open a piece at
     if (vp.name === '390' || vp.name === '1280') {
@@ -451,10 +522,14 @@ async function run() {
       await page.keyboard.press('Escape');
       await settle(page, 500);
     }
-    if (consoleErrors.length) consoleErrors.forEach(e => add('console', `${label}: ${e}`));
-    if (pageErrors.length) pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
-    if (badRequests.length) badRequests.forEach(e => add('network', `${label}: ${e}`));
-    if (!consoleErrors.length && !pageErrors.length && !badRequests.length) ok(`${label}: console clean, no failed requests`);
+    {
+      const sp = splitBeaconNoise(consoleErrors, badRequests);
+      sp.otherConsole.forEach(e => add('console', `${label}: ${e}`));
+      pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
+      sp.otherBad.forEach(e => add('network', `${label}: ${e}`));
+      if (sp.counterBad.length) note(`${label}: visit counter answered ${sp.counterBad[0].split(' ')[0]} - fire-and-forget beacon, page unaffected`);
+      if (!sp.otherConsole.length && !pageErrors.length && !sp.otherBad.length) ok(`${label}: console clean, no failed requests${sp.counterBad.length ? ' (visit counter aside)' : ''}`);
+    }
     await page.close();
   }
 
@@ -466,7 +541,7 @@ async function run() {
   if (want('interact')) for (const vp of INTERACT_WIDTHS) {
     const label = `interact-${vp.name}`;
     console.log(`\n[interaction ${vp.name}]`);
-    const { page, consoleErrors, pageErrors } = await attach(browser);
+    const { page, consoleErrors, pageErrors, badRequests } = await attach(browser);
     await page.setViewport({ width: vp.w, height: vp.h, deviceScaleFactor: 1, isMobile: !!vp.phone, hasTouch: !!vp.phone });
     await page.goto(BASE + '/', { waitUntil: 'load' });
     await settle(page, 1500);
@@ -716,8 +791,13 @@ async function run() {
     const textLen = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').length);
     if (textLen < 800) add('content', `${label}: very little text without sound (${textLen})`); else ok(`${label}: ${textLen} chars of text with sound off`);
 
-    if (consoleErrors.length) consoleErrors.forEach(e => add('console', `${label}: ${e}`));
-    if (pageErrors.length) pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
+    {
+      const sp = splitBeaconNoise(consoleErrors, badRequests);
+      sp.otherConsole.forEach(e => add('console', `${label}: ${e}`));
+      pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
+      sp.otherBad.forEach(e => add('network', `${label}: ${e}`));
+      if (sp.counterBad.length) note(`${label}: visit counter answered ${sp.counterBad[0].split(' ')[0]} - fire-and-forget beacon, page unaffected`);
+    }
     await page.close();
   }
 

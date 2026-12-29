@@ -1,0 +1,47 @@
+{
+ "date": "2027-01-01",
+ "title": "Chladni",
+ "category": "motion",
+ "kind": "video",
+ "src": "assets/media/chladni.mp4",
+ "poster": "assets/media/chladni-poster.jpg",
+ "cardPoster": "assets/media/chladni-card.jpg",
+ "cardRatio": "1080:584",
+ "ratio": "9:16",
+ "meta": "Steel and sand · Chladni figures · 0:24 · vertical · sound",
+ "blurb": "A steel plate is bowed along its top edge and the sand on it walks into the figure of each mode: three nodal lines, then four, five, six and seven. The plate starts dusted and clears as each figure forms. The tones are the plate's own mode ratios, not a scale.",
+ "tools": [
+  "Python",
+  "NumPy",
+  "Pillow",
+  "FFmpeg"
+ ],
+ "note": "Everything is drawn and animated in code: the plate, the sand, the bow and the light are simulated, not photographed. The sound is synthesised with no licensed music, and there is no data on screen.",
+ "honesty": "Spec work. No client, no brief. The plate, the stand, the bench and the bow are invented; the picture is drawn and animated in code, and the plate's vibration, the sand's motion and the light are simulated, not photographed. The sound is synthesised, with no music and no licensed audio; no stock footage and no third-party models.",
+ "pieces": [
+  {
+   "title": "CHLADNI",
+   "category": "motion",
+   "kind": "video",
+   "src": "assets/media/chladni.mp4",
+   "poster": "assets/media/chladni-poster.jpg",
+   "cardPoster": "assets/media/chladni-card.jpg",
+   "cardRatio": "1080:584",
+   "ratio": "9:16",
+   "meta": "Steel and sand · Chladni figures · 0:24 · vertical · sound",
+   "blurb": "A steel plate is bowed along its top edge and the sand on it walks into the figure of each mode: three nodal lines, then four, five, six and seven. The plate starts dusted and clears as each figure forms. The tones are the plate's own mode ratios, not a scale.",
+   "note": "Everything is drawn and animated in code: the plate, the sand, the bow and the light are simulated, not photographed. The sound is synthesised with no licensed music, and there is no data on screen.",
+   "honesty": "Spec work. No client, no brief. The plate, the stand, the bench and the bow are invented; the picture is drawn and animated in code, and the plate's vibration, the sand's motion and the light are simulated, not photographed. The sound is synthesised, with no music and no licensed audio; no stock footage and no third-party models.",
+   "order": 1,
+   "tools": [
+    "Python",
+    "NumPy",
+    "Pillow",
+    "FFmpeg"
+   ],
+   "sound": true
+  }
+ ],
+ "count": 1,
+ "sound": true
+}

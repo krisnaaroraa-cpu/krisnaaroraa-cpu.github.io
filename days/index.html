@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The log — Raaghav Arora</title>
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#060608">
+<meta name="description" content="Every day of the log, in order: one piece a day, the days that have one and the days that do not.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+:root{
+  --bg:#060608;--bg-2:#0a0a0d;--ink:#f4f0e8;--muted:rgba(244,240,232,.66);--faint:rgba(244,240,232,.42);
+  --line:rgba(244,240,232,.14);--line-soft:rgba(244,240,232,.07);
+  --amber:#ffb347;--serif:"Instrument Serif",Georgia,serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --pad:clamp(18px,4vw,64px);--ease:cubic-bezier(.16,.84,.28,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6;
+  font:300 16px/1.6 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+img,video{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--amber);color:#0a0a0d}
+:focus-visible{outline:1px solid var(--amber);outline-offset:4px}
+.wrap{max-width:1560px;margin:0 auto;padding:calc(26px + var(--pad)) var(--pad) calc(60px + var(--pad))}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:clamp(28px,5vw,64px)}
+.brand{font-family:var(--mono);font-size:11px;letter-spacing:.26em;font-weight:500}
+.back{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
+  border-bottom:1px solid transparent;padding-bottom:2px}
+.back:hover{color:var(--amber);border-bottom-color:var(--amber)}
+.slate{font-family:var(--mono);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--amber);margin:0 0 14px}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(34px,6vw,68px);line-height:1.02;letter-spacing:-.02em;margin:0 0 18px}
+h1 em{font-style:italic}
+.lede{color:var(--muted);max-width:60ch;margin:0;font-size:clamp(15px,1.5vw,18px)}
+.count{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
+  margin:clamp(18px,3vw,30px) 0 clamp(24px,4vw,44px);padding-top:16px;border-top:1px solid var(--line-soft)}
+.wall{display:grid;gap:clamp(12px,1.6vw,22px);grid-template-columns:repeat(auto-fill,minmax(190px,1fr));align-items:stretch}
+.day{display:flex;flex-direction:column;height:100%;background:var(--bg-2);border:1px solid var(--line-soft);
+  padding:10px 10px 12px;transition:border-color .25s ease,transform .45s var(--ease)}
+a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
+.day.gap{background:#08080a}
+.day-n{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,179,71,.85);margin:0 0 8px;
+  display:flex;justify-content:space-between;gap:8px}
+.day-n .dt{color:var(--faint)}
+.thumb{position:relative;background:#000;overflow:hidden;margin:0 0 10px}
+.thumb img,.thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thumb img{transition:transform .7s var(--ease),opacity .4s ease}
+.thumb.card-fit{background:#08080a}
+.thumb.card-fit img,.thumb.card-fit video{object-fit:contain}
+.thumb video{opacity:0;transition:opacity .45s ease}
+.thumb.playing video{opacity:1}
+.thumb.playing img{transform:scale(1.03)}
+.thumb.gap-thumb{border:1px dashed rgba(244,240,232,.16)}
+.thumb.gap-thumb::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:1px;
+  transform:translate(-50%,-50%);background:rgba(244,240,232,.28)}
+.day-t{font-family:var(--serif);font-weight:400;font-size:17px;line-height:1.15;margin:0 0 6px}
+.day-m{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:0}
+.day-t,.day-m{margin-top:0}
+.day-m{margin-bottom:0}
+.day > .day-m{margin-top:auto;padding-top:6px}
+.day-more{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,179,71,.8);margin:6px 0 0}
+.foot{margin-top:clamp(40px,7vw,90px);padding-top:20px;border-top:1px solid var(--line);color:var(--faint);
+  font-size:13px;max-width:70ch}
+.foot a{border-bottom:1px solid rgba(244,240,232,.28)}
+.foot a:hover{color:var(--amber);border-bottom-color:var(--amber)}
+@media (max-width:680px){.wall{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}}
+@media (max-width:520px){.day-t{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.day,.thumb img,.thumb video{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="/">RAAGHAV&nbsp;ARORA</a>
+    <a class="back" href="/">&larr; Back to the portfolio</a>
+  </div>
+
+  <p class="slate">The log</p>
+  <h1>Every day,<br><em>in order.</em></h1>
+  <p class="lede">One piece a day. This is the whole record, oldest first: every day that has a piece on it, and the days that do not, so the run can be counted rather than claimed.</p>
+  <p class="count" id="count"></p>
+
+  <div class="wall" id="wall" aria-label="Every day of the log, oldest first"></div>
+
+  <p class="foot" id="foot">Every piece here is spec work or self-initiated; nothing was commissioned by a client. Each piece carries its own honesty line on <a href="/">the portfolio</a>, where it can also be played full size.</p>
+</div>
+
+<script>
+(function () {
+  var wall = document.getElementById("wall");
+  var countEl = document.getElementById("count");
+  var anchors = {};   // date -> first works.js id on that day, for a link back to the piece
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function ratioBox(r) {          // "9:16" -> CSS aspect-ratio
+    var m = /^(\d+):(\d+)$/.exec(String(r || ""));
+    return m ? (m[1] + "/" + m[2]) : "4/5";
+  }
+  function dayLabel(d) {
+    var dt = new Date(d + "T00:00:00+05:30");
+    return dt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+  }
+
+  function card(e) {
+    var isGap = !e.hasPiece;
+    var href = e.href || (anchors[e.date] ? "/index.html#piece-" + anchors[e.date] : null);
+    var el = document.createElement(href && !isGap ? "a" : "div");
+    el.className = "day" + (isGap ? " gap" : "");
+    el.setAttribute("data-date", e.date);
+    if (href && !isGap) el.href = href;
+
+    var n = document.createElement("p");
+    n.className = "day-n";
+    n.innerHTML = "<span>Day " + String(e.day).padStart(2, "0") + "</span><span class=\"dt\">" + esc(dayLabel(e.date)) + "</span>";
+    el.appendChild(n);
+
+    var th = document.createElement("div");
+    th.className = "thumb" + (isGap ? " gap-thumb" : "");
+    var cardArt = !isGap && e.cardPoster;
+    th.style.aspectRatio = isGap ? "9/16" : ratioBox(cardArt ? (e.cardRatio || e.ratio) : e.ratio);
+    if (cardArt) th.classList.add("card-fit");
+    if (!isGap && (cardArt || e.poster)) {
+      var img = document.createElement("img");
+      img.src = "/" + String(cardArt || e.poster).replace(/^\//, "");
+      img.alt = e.title ? e.title + " — poster" : "Poster";
+      img.loading = "lazy";
+      img.decoding = "async";
+      if (cardArt) {
+        // the card poster is a finished composition at its own ratio: take the box
+        // from the file itself so nothing is cropped and nothing is letterboxed
+        img.addEventListener("load", function () {
+          if (img.naturalWidth && img.naturalHeight) th.style.aspectRatio = img.naturalWidth + "/" + img.naturalHeight;
+        });
+      }
+      th.appendChild(img);
+      if (e.src && /\.mp4$/i.test(e.src) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var v = document.createElement("video");
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = "none";
+        v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+        v.dataset.src = "/" + String(e.src).replace(/^\//, "");
+        el.addEventListener("pointerenter", function () {
+          if (!v.src) v.src = v.dataset.src;
+          th.classList.add("playing");
+          var p = v.play(); if (p && p.catch) p.catch(function () {});
+        });
+        el.addEventListener("pointerleave", function () {
+          th.classList.remove("playing");
+          v.pause();
+        });
+        th.appendChild(v);
+      }
+    }
+    el.appendChild(th);
+
+    var t = document.createElement("p");
+    t.className = "day-t";
+    t.textContent = isGap ? "No piece" : (e.title || "Untitled");
+    el.appendChild(t);
+
+    var m = document.createElement("p");
+    m.className = "day-m";
+    m.textContent = isGap ? "a gap in the run" : (e.meta || (e.category || ""));
+    el.appendChild(m);
+
+    if (!isGap && e.count > 1 && e.titles && e.titles.length > 1) {
+      var more = document.createElement("p");
+      more.className = "day-more";
+      more.textContent = e.count + " pieces: " + e.titles.join(" · ");
+      el.appendChild(more);
+    }
+    return el;
+  }
+
+  function paint(idx) {
+    // only days that have arrived: a future day sits in the manifest but never on the wall
+    var todayIST = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Calcutta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    var days = (idx.days || []).filter(function (e) { return !e.date || e.date <= todayIST; })
+      .slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    wall.textContent = "";
+    days.forEach(function (e) { wall.appendChild(card(e)); });
+    var withPiece = days.filter(function (e) { return e.hasPiece; }).length;
+    var pieces = days.reduce(function (s, e) { return s + (e.count || (e.hasPiece ? 1 : 0)); }, 0);
+    var gaps = days.length - withPiece;
+    countEl.textContent = days.length + " days · " + pieces + " pieces · " +
+      (gaps ? withPiece + " days with a piece · " + gaps + " without" : "no gaps");
+  }
+
+  fetch("index.json", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("no manifest"); return r.json(); })
+    .then(function (idx) {
+      return fetch("/assets/data/works.json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : { pieces: [] }; })
+        .catch(function () { return { pieces: [] }; })
+        .then(function (w) {
+          (w.pieces || []).forEach(function (p) {
+            if (p.added && !anchors[p.added]) anchors[p.added] = p.id;
+          });
+          paint(idx);
+        });
+    })
+    .catch(function () {
+      countEl.textContent = "The log could not be loaded just now.";
+    });
+})();
+</script>
+</body>
+</html>

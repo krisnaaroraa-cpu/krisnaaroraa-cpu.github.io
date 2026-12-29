@@ -68,6 +68,10 @@ def build(days):
                 "date": key, "day": n, "hasPiece": True,
                 "title": d["title"], "category": d["category"], "kind": d["kind"],
                 "poster": d.get("poster") or d.get("src"),
+                # the card poster is a composed card at its own fixed ratio, not a
+                # crop of the poster: the archive shows it whole, so it travels here.
+                "cardPoster": d.get("cardPoster"),
+                "cardRatio": d.get("cardRatio"),
                 "src": d.get("src"), "href": d.get("href"),
                 "ratio": d.get("ratio"),
                 "meta": d.get("meta", ""),

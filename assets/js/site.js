@@ -12,7 +12,9 @@
   // built from days/*.json by publish.py, so a held piece that was posted on a day
   // still appears in the log, which is the record of what was made. The web section
   // shows its own builds too - they are a different claim, made in a different place.
-  var SHOWN = PIECES.filter(function (p) { return !p.held; });
+  // a piece dated after today in IST is in the catalogue but never on the page:
+  // it goes live on its own day at 00:00 IST with no push and no promotion step.
+  var SHOWN = PIECES.filter(function (p) { return !p.held && (!p.added || p.added <= istToday()); });
   var CAT = { edit: "Edit", motion: "Motion", "3d": "3D", web: "Web", logo: "Logo animation" };
   var SCENE_IDS = ["stack", "the-room-remembers", "spill-thirty", "digital-arrest"];
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -262,7 +264,7 @@
   function renderGrid() {
     grid.innerHTML = "";
     SHOWN.filter(function (p) { return active === "all" || p.category === active; })
-      .forEach(function (p) { grid.appendChild(cardFor(p)); });
+      .forEach(function (p) { var c = cardFor(p); c.setAttribute("data-piece", p.id); grid.appendChild(c); });
   }
 
   var counts = { all: SHOWN.length };
@@ -750,12 +752,13 @@
     }
     if (frontWeek && idx.days) {
       frontWeek.innerHTML = "";
+      var seen = idx.days.filter(function (e) { return !e.date || e.date <= todayIso; });
       var todayIdx = -1;
-      idx.days.forEach(function (e, i) { if (e.date === todayIso) todayIdx = i; });
-      var endI = todayIdx >= 0 ? todayIdx : idx.days.length - 1;
+      seen.forEach(function (e, i) { if (e.date === todayIso) todayIdx = i; });
+      var endI = todayIdx >= 0 ? todayIdx : seen.length - 1;
       var startI = Math.max(0, endI - 6);
       for (var i = startI; i <= endI; i++) {
-        var e = idx.days[i];
+        var e = seen[i];
         var b = document.createElement("button");
         b.type = "button";
         b.className = "wk" + (e.hasPiece ? "" : " empty") + (e.date === todayIso ? " now" : "");
@@ -819,7 +822,8 @@
     var wrap = byId("logDays");
     if (!wrap) return;
     wrap.innerHTML = "";
-    var days = (idx.days || []).slice().reverse();
+    var todayLog = istToday();
+    var days = (idx.days || []).filter(function (e) { return !e.date || e.date <= todayLog; }).slice().reverse();
     if (!days.length) return;
     days.forEach(function (e) {
       var card = document.createElement("article");
