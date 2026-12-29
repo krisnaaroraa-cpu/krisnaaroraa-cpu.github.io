@@ -406,10 +406,24 @@
     lbMedia.className = "lb-media" + (p && p.ratio === "9:16" ? " tall" : "");
     lbMedia.innerHTML = "";
     if (p.kind === "video") {
+      // BOARDED opens on a black first frame, and a browser that blocks autoplay freezes
+      // it there: the poster attribute alone was not enough, so the poster is its own
+      // layer on top of the player and only goes away once the picture is actually moving.
+      var stage = document.createElement("div"); stage.className = "lb-stage";
       var v = document.createElement("video");
-      v.src = p.src; v.poster = p.poster || ""; v.controls = true; v.autoplay = true;
+      v.poster = p.poster || ""; v.controls = true; v.autoplay = true;
+      v.preload = "metadata"; v.src = p.src;
       v.playsInline = true; v.loop = true;
-      lbMedia.appendChild(v);
+      stage.appendChild(v);
+      if (p.poster) {
+        var cover = document.createElement("img");
+        cover.className = "lb-cover"; cover.src = p.poster; cover.alt = ""; cover.decoding = "async";
+        stage.appendChild(cover);
+        var drop = function () { if (cover.parentNode) cover.parentNode.removeChild(cover); };
+        v.addEventListener("playing", drop);
+        v.addEventListener("timeupdate", function () { if (v.currentTime > 0.15) drop(); });
+      }
+      lbMedia.appendChild(stage);
       var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
     } else {
       var im = document.createElement("img");
@@ -488,7 +502,7 @@
     }
     renderTakes(p);
     lb.hidden = false;
-    document.body.classList.add("lb-open");
+    document.body.classList.add("is-lb-open");
     var closer = byId("lbClose");
     if (closer) { lbLastFocus = document.activeElement; setTimeout(function () { closer.focus(); }, 40); }
     document.body.classList.add("locked");
@@ -497,7 +511,7 @@
   var lbLastFocus = null;
   function closeLightbox() {
     lb.hidden = true;
-    document.body.classList.remove("lb-open");
+    document.body.classList.remove("is-lb-open");
     if (lbLastFocus && lbLastFocus.focus) { try { lbLastFocus.focus(); } catch (e) {} }
     lbMedia.innerHTML = "";
     document.body.classList.remove("locked");

@@ -487,7 +487,12 @@ video.media-pending{opacity:0}
 }
 
 /* lightbox owns the page while it is open */
-body.lb-open{overflow:hidden}
+/* .lb-open is the CTA link inside the lightbox. The body also used to take that class as a
+   state flag, so opening a piece applied the CTA's own styling to <body> - inline-flex,
+   16px side padding, the ink background - which made the page 422px wide on a 390px phone
+   and cut the description column off at the right. The state class is now is-lb-open so the
+   two can never collide again. (29 Dec) */
+body.is-lb-open{overflow:hidden}
 /* if a browser refuses sound on the first tap, say so instead of playing silent */
 .cinema-frame.muted-now::after{
   content:"TAP FOR SOUND";position:absolute;z-index:4;right:14px;bottom:14px;
@@ -498,7 +503,9 @@ body.lb-open{overflow:hidden}
 /* ── transport ──────────────────────────────────────────────────
    A thin instrument across the foot of the page: a real clock, and
    a playhead you can drag through the work. */
-.has-transport{padding-bottom:36px}
+.has-transport{padding-bottom:52px} /* 36 was exactly the bar height, so the last line of a section
+   sat flush against the fixed bar; the extra 16px keeps a heading from tucking under it. (29 Dec) */
+section[id]{scroll-margin-bottom:52px}
 .transport{
   position:fixed;left:0;right:0;bottom:0;z-index:70;height:36px;
   display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);padding:0 var(--pad);
@@ -507,7 +514,7 @@ body.lb-open{overflow:hidden}
   font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;
   color:rgba(244,240,232,.6);transition:opacity .3s ease,transform .4s var(--ease);
 }
-body.lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)}
+body.is-lb-open .transport{opacity:0;pointer-events:none;transform:translateY(100%)}
 .transport .tc{color:rgba(244,240,232,.82);font-variant-numeric:tabular-nums;white-space:nowrap}
 .transport .sec{color:rgba(244,240,232,.6);white-space:nowrap}
 .transport .track{
@@ -1219,3 +1226,10 @@ body.is-gated main>[data-gate]{display:none}
 /* the week strip is now a sibling of the front section: give it the same gutters */
 .front-bottom{padding-left:18px;padding-right:18px}
 @media (min-width:1024px){ .front-bottom{padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)} }
+
+/* the lightbox poster is its own layer: a video that has not started paints black,
+   and BOARDED's own first frame is black, so the cover holds until the picture moves */
+.lb-media .lb-stage { position: relative; display: block; width: 100%; height: 100%; }
+.lb-media .lb-stage video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.lb-media .lb-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  background: #000; pointer-events: none; z-index: 2; }

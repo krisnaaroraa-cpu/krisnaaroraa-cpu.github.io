@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = process.env.SITE_ROOT || path.resolve(HERE, '..');
-const FFPROBE = process.env.FFPROBE || (fs.existsSync('/opt/instinct/media/bin/ffprobe') ? '/opt/instinct/media/bin/ffprobe' : 'ffprobe');
+const FFPROBE = process.env.FFPROBE || 'ffprobe';
 const problems = [];
 const notes = [];
 const fail = (m) => problems.push(m);
@@ -181,6 +181,33 @@ for (const src of shown) {
 }
 for (const [k, c] of Object.entries(creds)) {
   if (!fs.existsSync(path.join(ROOT, norm(c.source)))) fail(`credential record ${k} points at a missing document: ${c.source}`);
+}
+
+// ---- 9. a Blender piece needs its scene, or the render is unprovable ------
+// A Blender render that kept no scene cannot be shown to anyone who asks whether
+// it is real geometry: the file alone proves nothing. From 30 Dec 2026 a piece
+// whose tools name Blender must record its scene here - the .blend file name and
+// a viewport capture that ships with the piece - or the deploy is refused.
+// Pieces added before that date are reported, not refused, so the check does not
+// retroactively block the work that is already up.
+const SCENE_RULE_FROM = '2026-12-30';
+for (const p of works.pieces) {
+  const rec = prov.pieces[p.id] || {};
+  const tools = (rec.tools || p.tools || []).join(' ');
+  if (!/blender/i.test(tools)) continue;
+  const scene = rec.scene || {};
+  const missing = [];
+  if (!String(scene.blend || '').trim()) missing.push('no .blend name');
+  if (!String(scene.viewport || '').trim()) missing.push('no viewport capture');
+  else if (!fs.existsSync(abs(scene.viewport))) missing.push(`viewport capture missing from the tree: ${scene.viewport}`);
+  const added = String(p.added || rec.added || '');
+  if (missing.length) {
+    const line = `${p.id}: Blender piece with ${missing.join(', ')}`;
+    if (added >= SCENE_RULE_FROM) fail(`${line} - a piece added on or after ${SCENE_RULE_FROM} must record its scene`);
+    else note(`${line} (added ${added || 'unknown'}, before ${SCENE_RULE_FROM}: reported only)`);
+  } else {
+    note(`${p.id}: scene recorded (${scene.blend}) with viewport capture ${scene.viewport}`);
+  }
 }
 
 // ---- verdict ---------------------------------------------------------------

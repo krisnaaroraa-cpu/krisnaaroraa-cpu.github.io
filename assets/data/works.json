@@ -336,9 +336,9 @@
       "href": null,
       "anchor": "/index.html#piece-room-build",
       "openUrl": "/index.html#piece-room-build",
-      "meta": "3D · Blender interior, modelled and lit",
+      "meta": "3D · Blender interior, modelled",
       "blurb": "A living room built from an empty file: walls, furniture, cloth and the light that falls across them, modelled and lit in Blender.",
-      "note": "Modelled, textured and lit in Blender. The still is the finished scene captured from the working view with the editor chrome cropped away; a clean render out of the scene is still to come.",
+      "note": "Modelled in Blender. The still is the room as it stood in the working view, cropped from a screenshot of the Blender window with the editor chrome cut away; a lit render out of the scene is still to come.",
       "honesty": "Modelled and lit in Blender for this portfolio.",
       "tools": [
         "Blender"
