@@ -266,7 +266,29 @@
    "honesty": "Spec work. No client, no brief. The press, the type case and the bench are invented; every shape is cut paper, drawn and animated in code, and the letterforms are set in Archivo Black. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
    "honesty_basis": "The press, the bench and the type case are invented for this piece and belong to no client or brief; the type case is drawn from the layout of a real case but every letterform in the piece is cut paper, and there is no operator in the frames. The only third-party asset is the Archivo Black typeface, named in the honesty line. The sound is a NumPy synthesis with no sample library. The files were produced on 29 Dec 2026 and dated 30 Dec 2026 by the builder, so every claim here is about these exact files.",
    "claims": [],
-   "added": "2026-12-30"
+   "added": "2026-12-30",
+   "loudness": "Measured on the delivered file with ffmpeg ebur128 (peak=true): -18.0 LUFS integrated, true peak -1.3 dBTP, loudness range 2.6 LU. As first delivered the file was -17.9 LUFS with a true peak of -0.2 dBTP, which is above the site's -1.0 dBTP ceiling; a platform's own re-encode can overshoot a peak that close to full scale. It was limited to the ceiling on 29 Dec 2026 before its deploy. The remaster changed audio only: the video stream is byte-identical to the first delivery (md5 d800de30c53dff24a4fae36bdfa0837c), so every picture measurement stands."
+  },
+  "vessel": {
+   "tools": [
+    "Python",
+    "Pillow",
+    "NumPy",
+    "FFmpeg"
+   ],
+   "tools_basis": "Drawn and animated in Python with Pillow and NumPy: the glass, the water surface, the refraction of the striped wall and the caustic light are computed per frame in code, the graduation marks are drawn, and the soundtrack is synthesised in NumPy with no samples; encoded with FFmpeg. Stated by the builder; the file itself shows a computed render and an FFmpeg encode, which is what can be measured.",
+   "media_basis": "authored",
+   "measured_files": [
+    "assets/media/vessel.mp4",
+    "assets/media/vessel-poster.jpg",
+    "assets/media/vessel-card.jpg"
+   ],
+   "honesty": "Spec work. No client, no brief. The vessel, the wall behind it and the tap are invented; the picture is drawn and animated in code, and the glass, the water and the light in it are simulated, not photographed. The sound is synthesised, with no music and no licensed audio; no stock footage and no third-party models.",
+   "honesty_basis": "The vessel, the wall and the tap are invented for this piece and belong to no client or brief; there is no photograph anywhere in the frames - the refraction, the water line and the light are computed. The sound is a NumPy synthesis with no sample library. The files were produced on 29 Dec 2026 and dated 31 Dec 2026 by the builder, so every claim here is about these exact files. The blurb's counts were re-measured from the file: twenty marks, six of them already under water at the first frame and fourteen crossing during the piece.",
+   "claims": [],
+   "added": "2026-12-31",
+   "media_note": "1080x1920, 24.000 s, 720 frames at 30 fps, h264 with AAC 48 kHz stereo, faststart (moov box ahead of mdat). The poster is frame 360 (t=12.0 s), mid-fill, and the card is a crop of that same frame. No stock footage, no library music, no third-party models; the only third-party asset is none - every shape and every sound is computed in code.",
+   "loudness": "Measured on the delivered file with ffmpeg ebur128 (peak=true): -18.3 LUFS integrated, true peak -1.8 dBTP, loudness range 2.3 LU. The file as first delivered was -24.7 LUFS / -2.1 dBTP with an LRA of 5.3 LU; it was remastered to the site's -18 LUFS standard on 29 Dec 2026 and accepted at -18.3 rather than -18.0 because at +0.2 dB the true peak crossed the ceiling, so the ceiling held and the target gave. The remaster changed audio only: the video stream is byte-identical to the first delivery (md5 348c5e988dd087ee429a2275d9d74ed2), so the poster, the card and every picture measurement stand. The cost of the 6.4 LU lift is disclosed here rather than hidden: the limiter works the drop transient, and the loudness range fell from 5.3 to 2.3 LU - the piece is 6.4 LU louder and 3.0 LU less dynamic than the master it came from."
   }
  },
  "unlogged_pieces": {

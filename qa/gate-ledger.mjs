@@ -1,0 +1,133 @@
+// The gate, in units small enough to finish, with a ledger so nothing is ever lost to a
+// command window. Each unit is one phase at one width, run as its own child process. A unit
+// already recorded as passed for THIS tree and THIS gate code is skipped; everything else
+// runs. Three runs, one ledger, one verdict.
+//
+//   node gate-ledger.mjs            run every unit that is not already done
+//   node gate-ledger.mjs --only layout@390,interact
+//   node gate-ledger.mjs --fresh    ignore the ledger and run everything
+//   node gate-ledger.mjs --status   print the ledger and stop
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = process.env.GATE_ROOT || path.dirname(HERE);
+const OUT = process.env.GATE_OUT || path.join(os.tmpdir(), 'gate-out');
+fs.mkdirSync(OUT, { recursive: true });
+const LEDGER = path.join(OUT, 'ledger.json');
+
+const argv = process.argv.slice(2);
+const flag = (n) => argv.includes(n);
+const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] : d; };
+
+const WIDTHS = ['320', '360', '390', '414', '768', '1024', '1280', '1440', '1920'];
+const UNITS = [
+  ...WIDTHS.map(w => ({ name: `layout@${w}`, phase: 'layout', env: { GATE_WIDTHS: w } })),
+  { name: 'interact', phase: 'interact', env: {} },
+  { name: 'stack', phase: 'stack', env: {} },
+  { name: 'pieces', phase: 'pieces', env: {} },
+  { name: 'honesty', phase: 'honesty', env: {} },
+  { name: 'sound', phase: 'sound', env: {} }
+];
+
+// helpers each phase calls, so a helper edit reruns only the phases that use it
+const HELPERS = {
+  layout: ['herocheck.py', 'navcheck.py', 'herocheck_video.py'],
+  interact: [], stack: [], pieces: [], honesty: [], sound: []
+};
+const sha = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16); } catch (_) { return 'missing'; } };
+
+// what the tree is: every shipped file's path, size and mtime. A tree that changed at all is a
+// different tree, and no unit's old result may be reused on it.
+function treeFingerprint() {
+  const skip = new Set(['node_modules', '.git', 'qa', 'deltas']);
+  const rows = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (skip.has(e.name)) continue;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (!e.name.endsWith('.tar.gz')) {
+        const st = fs.statSync(full);
+        rows.push(`${path.relative(ROOT, full)}:${st.size}:${Math.round(st.mtimeMs)}`);
+      }
+    }
+  };
+  walk(ROOT);
+  return crypto.createHash('sha256').update(rows.join('\n')).digest('hex').slice(0, 16);
+}
+
+const TREE = treeFingerprint();
+const GATE_SHA = sha(path.join(HERE, 'gate.mjs'));
+const codeFor = (phase) => crypto.createHash('sha256')
+  .update(GATE_SHA + '|' + HELPERS[phase].map(h => sha(path.join(HERE, h))).join(',')).digest('hex').slice(0, 16);
+
+let ledger = { tree: TREE, units: {} };
+if (fs.existsSync(LEDGER)) {
+  try { ledger = JSON.parse(fs.readFileSync(LEDGER, 'utf8')); } catch (_) { }
+}
+// a ledger is only ever about one tree
+if (ledger.tree !== TREE) ledger = { tree: TREE, units: {} };
+if (!ledger.units) ledger.units = {};
+
+const save = () => fs.writeFileSync(LEDGER, JSON.stringify(ledger, null, 2));
+const done = (u) => !flag('--fresh') && ledger.units[u.name]
+  && ledger.units[u.name].status === 'pass' && ledger.units[u.name].code === codeFor(u.phase);
+
+if (flag('--status')) {
+  console.log(`tree ${TREE}  gate ${GATE_SHA}`);
+  for (const u of UNITS) {
+    const r = ledger.units[u.name];
+    console.log(`  ${r ? (r.status === 'pass' ? '✓' : '✗') : '·'} ${u.name.padEnd(14)} ${r ? `${r.status} ${r.checks} checks ${r.problems} problems ${r.when}${r.code === codeFor(u.phase) ? '' : '  [code changed - will rerun]'}` : 'not run'}`);
+  }
+  process.exit(0);
+}
+
+const only = opt('--only', null);
+const chosen = only ? UNITS.filter(u => only.split(',').includes(u.name)) : UNITS;
+let ran = 0, skipped = 0, problems = 0, incomplete = 0;
+
+for (const u of chosen) {
+  if (done(u)) { skipped++; console.log(`  · ${u.name.padEnd(14)} already passed on this tree and this code - skipped`); continue; }
+  const t0 = Date.now();
+  const res = spawnSync('node', [path.join(HERE, 'gate.mjs'), u.phase], {
+    cwd: HERE, encoding: 'utf8', timeout: 112000,
+    env: { ...process.env, GATE_ROOT: ROOT, GATE_OUT: OUT, ...u.env, ...(u.phase === 'interact' ? { GATE_INTERACT_WIDTHS: '' } : {}) }
+  });
+  const secs = ((Date.now() - t0) / 1000).toFixed(0);
+  const killed = res.signal === 'SIGTERM' || res.signal === 'SIGKILL';
+  let checks = 0, probs = 0, notes = [];
+  try {
+    const r = JSON.parse(fs.readFileSync(path.join(OUT, `gate-${u.phase}.json`), 'utf8'));
+    checks = (r.checks || []).length; probs = (r.problems || []).length;
+    notes = (r.problems || []).map(p => p.msg).slice(0, 5);
+  } catch (_) { }
+  if (killed) {
+    incomplete++; console.log(`  ? ${u.name.padEnd(14)} killed at ${secs}s - incomplete, will rerun next time`);
+    ledger.units[u.name] = { status: 'incomplete', checks, problems: probs, when: new Date().toISOString(), code: codeFor(u.phase) };
+  } else if (probs > 0 || res.status !== 0) {
+    problems += probs || 1;
+    console.log(`  ✗ ${u.name.padEnd(14)} ${probs} problem(s) in ${secs}s`);
+    for (const n of notes) console.log(`      ${n.slice(0, 160)}`);
+    ledger.units[u.name] = { status: 'fail', checks, problems: probs, when: new Date().toISOString(), code: codeFor(u.phase), notes };
+  } else {
+    ran++;
+    console.log(`  ✓ ${u.name.padEnd(14)} ${checks} checks in ${secs}s`);
+    ledger.units[u.name] = { status: 'pass', checks, problems: 0, when: new Date().toISOString(), code: codeFor(u.phase) };
+  }
+  save();
+}
+
+const total = UNITS.reduce((n, u) => n + (ledger.units[u.name] ? 1 : 0), 0);
+const passed = UNITS.filter(u => ledger.units[u.name] && ledger.units[u.name].status === 'pass' && ledger.units[u.name].code === codeFor(u.phase)).length;
+const failedUnits = UNITS.filter(u => ledger.units[u.name] && ledger.units[u.name].status === 'fail');
+const missing = UNITS.filter(u => !ledger.units[u.name] || ledger.units[u.name].status !== 'pass' || ledger.units[u.name].code !== codeFor(u.phase));
+
+console.log(`\nledger: ${passed}/${UNITS.length} units passed on tree ${TREE} (gate ${GATE_SHA}) - ran ${ran}, skipped ${skipped}`);
+if (failedUnits.length) { console.log(`GATE FAILED: ${failedUnits.map(u => u.name).join(', ')}`); process.exit(1); }
+if (missing.length) { console.log(`GATE INCOMPLETE: still to run - ${missing.map(u => u.name).join(', ')}`); process.exit(3); }
+console.log('GATE PASSED: every unit passed on this tree and this gate code');

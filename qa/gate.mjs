@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 // The gate runs against the tree it lives in: qa/gate.mjs inside a site tree means
 // that tree, so the deployed copy can be gated by the same command the author ran.
@@ -52,8 +52,28 @@ const WIDTHS = process.env.GATE_WIDTHS
 
 const problems = [];
 const notes = [];
+// A check that was killed (timeout, OOM, SIGTERM) did not run to an answer. It is not a
+// failure of the site and it is not a pass: it is an incomplete run, and it says so.
+const incomplete = [];
 const add = (kind, msg) => { problems.push({ kind, msg }); console.log(`  ✗ [${kind}] ${msg}`); };
 const ok = (msg) => { notes.push(msg); console.log(`  ✓ ${msg}`); };
+
+// A run identity, written before any check runs. A check that reads a file out of OUT
+// must prove the file came from this run: a screenshot left over from an earlier run is a
+// green light on a picture this run never drew. Screenshots carry no run id of their own,
+// so the run's start time is the fence: anything older than it is stale input, not a pass.
+const RUN_STARTED_MS = Date.now();
+const RUN_ID = `${RUN_STARTED_MS}-${Math.random().toString(36).slice(2, 8)}`;
+const RUN_FILE = path.join(OUT, 'run.json');
+let RUN_BEGAN_AT = RUN_STARTED_MS;
+try {
+  const prev = JSON.parse(fs.readFileSync(RUN_FILE, 'utf8'));
+  if (prev && prev.started_at_ms && prev.started_at_ms > RUN_BEGAN_AT) RUN_BEGAN_AT = prev.started_at_ms;
+} catch (_) {}
+fs.writeFileSync(RUN_FILE, JSON.stringify({ run_id: RUN_ID, started_at_ms: RUN_BEGAN_AT, phase: process.argv[2] || 'all', root: ROOT, when: new Date().toISOString() }, null, 2));
+const fresh = (file) => {
+  try { return fs.statSync(file).mtimeMs >= RUN_BEGAN_AT; } catch (_) { return false; }
+};
 
 const BASE = 'http://127.0.0.1:8931';
 const PHASE = process.argv[2] || 'all';
@@ -289,6 +309,55 @@ async function occlusion(page, label, doJumps) {
 }
 
 async function run() {
+
+  // LOUDNESS. The site standard is -18 LUFS integrated with a true peak at or under -1.0 dBTP.
+  // The piece in the newest day file is what this delta deploys, so it is held to the standard
+  // hard. Older pieces print as a table and do not stop the deploy: the live catalogue predates
+  // the standard, and a gate that fails on twelve historical files on its first day is a gate
+  // that gets switched off. Flip GATE_LOUDNESS_STRICT=1 once the backfill is done.
+  if (want('sound')) {
+    const TARGET = Number(process.env.GATE_LOUDNESS_TARGET || -18);
+    const TOL = Number(process.env.GATE_LOUDNESS_TOL || 1.5);
+    const TP_MAX = Number(process.env.GATE_LOUDNESS_TP || -1.0);
+    const STRICT = process.env.GATE_LOUDNESS_STRICT === '1';
+    const daysDir = path.join(ROOT, 'days');
+    const dayFiles = fs.readdirSync(daysDir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+    const rows = [];
+    for (const f of dayFiles) {
+      const d = JSON.parse(fs.readFileSync(path.join(daysDir, f), 'utf8'));
+      const list = Array.isArray(d.pieces) && d.pieces.length
+        ? d.pieces.map(p => ({ ...p, day: d.date }))
+        : [{ ...d, day: d.date }];
+      for (const p of list) if (p.src) rows.push({ day: p.day, title: p.title || p.src, src: p.src });
+    }
+    const newest = rows.map(r => r.day).sort().pop();
+    const table = [];
+    let softOff = 0;
+    for (const r of rows) {
+      const abs = path.join(ROOT, r.src);
+      if (!fs.existsSync(abs)) { add('sound', `${r.src} is named by a day file but is not in the tree`); continue; }
+      const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', abs], { encoding: 'utf8' });
+      if (!String(probe.stdout || '').trim()) { table.push({ ...r, note: 'no audio stream' }); continue; }
+      const res = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', abs, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'],
+        { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      const err = String(res.stderr || '');
+      const last = (re) => { const m = [...err.matchAll(re)].pop(); return m ? Number(m[1]) : null; };
+      const I = last(/I:\s+(-?\d+(?:\.\d+)?) LUFS/g);
+      const TP = last(/Peak:\s+(-?\d+(?:\.\d+)?) dBFS/g);
+      const LRA = last(/LRA:\s+(-?\d+(?:\.\d+)?) LU/g);
+      if (I == null) { incomplete.push({ kind: 'sound', msg: `sound: could not measure ${r.src} (ffmpeg gave no integrated loudness)` }); console.log(`  ? sound: no reading for ${r.src}`); continue; }
+      const hard = STRICT || r.day === newest;
+      const off = Math.abs(I - TARGET) > TOL || (TP != null && TP > TP_MAX);
+      table.push({ ...r, I, TP, LRA, hard, off });
+      const line = `${r.day} ${String(r.title).slice(0, 26).padEnd(26)} ${String(I).padStart(6)} LUFS ${String(TP).padStart(6)} dBTP ${String(LRA).padStart(4)} LRA${hard ? '  [deploying]' : ''}`;
+      console.log(`  ${off && hard ? '✗' : off ? '·' : '✓'} ${line}`);
+      if (hard && off) add('sound', `${r.day} ${r.title}: ${I} LUFS / ${TP} dBTP is outside ${TARGET} +/-${TOL} LUFS or above ${TP_MAX} dBTP`);
+      else if (hard) ok(`sound: ${r.day} ${r.title} - ${I} LUFS / ${TP} dBTP, inside ${TARGET} +/-${TOL} LUFS and under ${TP_MAX} dBTP (the deploying piece)`);
+      else if (off) softOff++;
+    }
+    if (softOff) ok(`sound: ${softOff} older piece(s) are outside ${TARGET} +/-${TOL} LUFS - printed above, not blocking (catalogue backfill is separate work)`);
+    fs.writeFileSync(`${OUT}/loudness.json`, JSON.stringify({ target: TARGET, tol: TOL, tpMax: TP_MAX, newest, rows: table }, null, 2));
+  }
   await new Promise(r => server.listen(8931, '127.0.0.1', r));
   console.log(`serving ${ROOT} on ${BASE}`);
   const browser = await puppeteer.launch({
@@ -390,7 +459,11 @@ async function run() {
   }
 
   // ── 2. interaction pass at 1280 and 390 ─────────────────
-  if (want('interact')) for (const vp of [{ w: 1280, h: 800, name: '1280' }, { w: 390, h: 844, name: '390', phone: true }]) {
+  const INTERACT_ALL = [{ w: 1280, h: 800, name: '1280' }, { w: 390, h: 844, name: '390', phone: true }];
+  const INTERACT_WIDTHS = process.env.GATE_INTERACT_WIDTHS
+    ? INTERACT_ALL.filter(vp => process.env.GATE_INTERACT_WIDTHS.split(',').includes(vp.name))
+    : INTERACT_ALL;
+  if (want('interact')) for (const vp of INTERACT_WIDTHS) {
     const label = `interact-${vp.name}`;
     console.log(`\n[interaction ${vp.name}]`);
     const { page, consoleErrors, pageErrors } = await attach(browser);
@@ -1068,8 +1141,13 @@ async function run() {
 
   // ── 4d. the opening: a real game that gates the site ────────
   if (want('interact') && !process.env.GATE_SKIP_GAME) {
+    // the game is part of the interact phase, so it follows the same width filter:
+    // when interact is run for one width, the game must not quietly run both and
+    // double the phase's cost.
+    const gameWant = process.env.GATE_GAME_WIDTHS
+      || (process.env.GATE_INTERACT_WIDTHS ? process.env.GATE_INTERACT_WIDTHS : null);
     const gameWidths = [{ w: 390, h: 844, phone: true, n: '390' }, { w: 1280, h: 800, n: '1280' }]
-      .filter(vp => !process.env.GATE_GAME_WIDTHS || process.env.GATE_GAME_WIDTHS.split(',').includes(vp.n));
+      .filter(vp => !gameWant || gameWant.split(',').includes(vp.n));
     for (const vp of gameWidths) {
       const label = `game@${vp.n}`;
       const ctx = await browser.createBrowserContext();
@@ -1146,37 +1224,52 @@ async function run() {
                       e.signal ? `signal=${e.signal}` : (e.status != null ? `exit=${e.status}` : ''),
                       (e.stderr || '').toString().trim(), (e.stdout || '').toString().trim()]
           .map(b => String(b).trim()).filter(Boolean);
-        return { ok: false, out: bits.join('\n') };
+        const killed = e.signal === 'SIGTERM' || e.signal === 'SIGKILL';
+        return { ok: false, killed, signal: e.signal || null, out: bits.join('\n') };
       }
     };
+    const record = (kind, r) => {
+      if (r.killed) {
+        const msg = `${kind}: the check was killed before it finished (signal=${r.signal}) - incomplete, not a failure`;
+        incomplete.push({ kind, msg }); console.log(`  ? ${msg}`);
+      } else if (r.ok) ok(r.out); else add(kind, r.out);
+    };
     for (const vp of WIDTHS) {
-      const r = py([path.join(HERE, 'herocheck.py'), `${OUT}/front-${vp.name}.png`, '--label', vp.name + 'w']);
-      if (r.ok) ok(r.out); else add('hero-pixels', r.out);
-      const n = py([path.join(HERE, 'navcheck.py'), `${OUT}/front-${vp.name}.png`, `${OUT}/nav-${vp.name}.json`, '--label', vp.name + 'w']);
-      if (n.ok) ok(n.out); else add('header-contrast', n.out);
+      record('hero-pixels', py([path.join(HERE, 'herocheck.py'), `${OUT}/front-${vp.name}.png`, '--label', vp.name + 'w']));
+      record('header-contrast', py([path.join(HERE, 'navcheck.py'), `${OUT}/front-${vp.name}.png`, `${OUT}/nav-${vp.name}.json`, '--label', vp.name + 'w']));
     }
-    for (const w of ['390', '1280']) {
-      const r = py([path.join(HERE, 'navcheck.py'), `${OUT}/lb-${w}.png`, `${OUT}/lb-${w}.json`, '--label', 'lightbox@' + w]);
+    // only the lightbox widths this run actually visited: a width that was not run has no
+    // screenshot of its own, and asking another run's file to answer for it is the stale-input
+    // problem in another shape.
+    for (const w of ['390', '1280'].filter(w => WIDTHS.some(v => v.name === w))) {
+      const lbPng = `${OUT}/lb-${w}.png`;
+      if (!fresh(lbPng)) {
+        add('lightbox-contrast', `lightbox@${w}: the screenshot is older than this run (stale input, not a pass) - ${lbPng}`);
+        continue;
+      }
+      const r = py([path.join(HERE, 'navcheck.py'), lbPng, `${OUT}/lb-${w}.json`, '--label', 'lightbox@' + w]);
       if (r.ok) ok(r.out); else add('lightbox-contrast', r.out);
     }
     for (const f of ['hero-cut.mp4', 'hero-vertical.mp4']) {
-      const r = py([path.join(HERE, 'herocheck_video.py'), path.join(ROOT, 'assets/media', f), '--label', f]);
-      if (r.ok) ok(r.out); else add('hero-pixels', r.out);
+      record('hero-pixels', py([path.join(HERE, 'herocheck_video.py'), path.join(ROOT, 'assets/media', f), '--label', f]));
     }
   }
 
   await browser.close();
   server.close();
 
-  const report = { when: new Date().toISOString(), problems, passed: problems.length === 0, checks: notes };
+  const report = { when: new Date().toISOString(), problems, incomplete, passed: problems.length === 0 && incomplete.length === 0, checks: notes };
   const file = PHASE === 'all' ? 'gate.json' : `gate-${PHASE}.json`;
   fs.writeFileSync(`${OUT}/${file}`, JSON.stringify(report, null, 2));
-  console.log(`\n${problems.length ? 'GATE FAILED' : 'GATE PASSED'}: ${problems.length} problems, ${notes.length} checks`);
+  const verdict = problems.length ? 'GATE FAILED' : (incomplete.length ? 'GATE INCOMPLETE' : 'GATE PASSED');
+  console.log(`\n${verdict}: ${problems.length} problems, ${incomplete.length} incomplete, ${notes.length} checks`);
   if (problems.length) {
     const byKind = {};
     problems.forEach(p => { byKind[p.kind] = (byKind[p.kind] || 0) + 1; });
     console.log(JSON.stringify(byKind, null, 2));
     process.exitCode = 1;
+  } else if (incomplete.length) {
+    process.exitCode = 3;
   }
 }
 
