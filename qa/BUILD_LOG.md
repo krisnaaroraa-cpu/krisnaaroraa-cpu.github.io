@@ -275,3 +275,26 @@ The front-band check has two bounds, and only one of them has ever been seen to 
 Gate on this tree: 15/15 units in one run, gate code `ea160cec32268e0d`, tree
 `65a8e8fbac18b3d2` (layout 29/29/31/29/29/29/34/29/29 checks, stack 49, pieces 7,
 honesty 17, sound 6, claims 34, interact 56).
+
+## 30 Dec 2026 - the front-band upper bound is gone
+
+The front-band check had two bounds. The lower one - a band under 200px is a thumbnail,
+not a piece - has been seen red: forced to 120px it refused the build at eight widths.
+The upper one said a band taller than 72% of the screen has no room for the words, and
+only when the piece sits above them. It never fired. Forcing the band to 88% of the
+viewport at every width left the gate green, and the measurement says why: at 1280x800
+the media is a full-bleed 0-800 with the words overlaid at 281-697, so "the piece sits
+above the words" is false there by design, and at 390x844, where the media does sit
+above the words, the stacked test still read false.
+
+A rule its own condition keeps away from the state it was written to catch is not a
+rule, so it is removed rather than left looking like coverage. The risk it named - no
+clear space for the words - is covered by the layout checks and the lightbox contrast
+check, which read the words' own boxes instead of inferring them from the band. The
+lower bound is untouched, and the removal was checked the same way: with the band forced
+to 120px the phase still reports 12 front-band failures, so the surviving rule still
+works.
+
+Gate on this tree: 15/15 units in one run, gate code `7d5111e4bafe37bd`, tree
+`2939148efa8fda1e` (layout 29/29/31/29/29/29/34/29/29, stack 49, pieces 7, honesty 17,
+sound 6, claims 34, interact 56).

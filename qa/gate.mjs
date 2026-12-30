@@ -836,7 +836,6 @@ async function run() {
       const IR = innerEl ? innerEl.getBoundingClientRect() : null;
       return { pairs, barTop, vh: innerHeight, ctrls,
         band: MR ? Math.round(MR.height) : null,
-        stacked: (MR && IR) ? (MR.bottom <= IR.top + 8) : true,
         mount: front ? front.className.replace('front ', '').trim() : null,
         under: barTop === null ? [] : ctrls.filter(c => c.b > barTop - 2),
         below: ctrls.filter(c => c.b > innerHeight) };
@@ -847,12 +846,20 @@ async function run() {
     else ok(`@${vp}: every front control clears the transport bar`);
     if (r.below.length) add('front-controls', `@${vp}: controls pushed below the fold: ` + r.below.map(c => `"${c.name}" ends ${c.b} > ${r.vh}`).join('; '));
     else ok(`@${vp}: every front control is inside the first screen`);
-    // the band: the piece has to stay big enough to be worth looking at, and small
-    // enough to leave the words a screen. A rule that loses on specificity shows up
-    // here as a band outside these bounds instead of silently doing nothing.
+    // the band: the piece has to stay big enough to be worth looking at. A rule that
+    // loses on specificity shows up here as a band under the bound instead of
+    // silently doing nothing.
+    //
+    // There was a second bound here - a band taller than 72% of the screen "when the
+    // piece sits above the words" - and it is gone. The break test on 30 Dec forced
+    // the band to 88% of the viewport at every width and this check stayed green: at
+    // 1280x800 the media is a full-bleed 0-800 with the words overlaid at 281-697, so
+    // the condition it tested for was false by design and the bound could not fire.
+    // A rule that its own condition keeps away from the state it was written to catch
+    // is not a rule. The risk it named - no clear space for the words - belongs to the
+    // layout and contrast checks, which read the words' own boxes.
     if (r.band === null) add('front-band', `@${vp}: no front media band`);
     else if (r.band < 200) add('front-band', `@${vp}: band only ${r.band}px tall (${r.mount}) - the piece is a thumbnail`);
-    else if (r.stacked && r.band > Math.round(r.vh * 0.72)) add('front-band', `@${vp}: band ${r.band}px is ${Math.round(100 * r.band / r.vh)}% of the screen (${r.mount}) - no room for the words`);
     else ok(`@${vp}: band ${r.band}px of ${r.vh} (${Math.round(100 * r.band / r.vh)}%), ${r.mount}`);
     await pp.close();
 }
