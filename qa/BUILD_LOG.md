@@ -504,3 +504,31 @@ so nothing is cropped.
 This one was live before it was caught: the gate's stack pass had been green on 30 Dec
 because PRESS sat on mount t1. A check that only ever saw one mount did not cover the
 other two.
+
+## 31 Dec 2026 - the handover was not the tree, and nothing was reading the handover
+
+The 0003 patch carried seven files. `assets/data/works.json` was not one of them, and
+`MANIFEST.sha256` recorded its new hash: `publish.py` had regenerated the file at
+midnight because its `generated` stamp is the newest published piece date, which rolled
+from 30 Dec to 31 Dec. The gate was green, `sha256sum -c` was clean - **on the tree**. On
+the patch it would have been 491 of 492. The lane rebuilt the file with the repo's own
+`publish.py` and the bytes came out identical, so nothing shipped wrong; the check that
+should have caught it did not exist.
+
+`qa/handover-check.mjs` reads the thing that is handed over. It takes the patch and the
+reader's manifest and refuses when:
+
+- a file's hash changed in `MANIFEST.sha256` and the patch does not carry it,
+- a file is new in the manifest and not in the patch, or gone from it and not deleted by it,
+- the patch touches a file whose bytes did not change, or one the manifest does not list,
+- and, given a base tree, when the patch does not apply to it and leave every file matching
+  `MANIFEST.sha256`.
+
+Run against the 0003 patch and the manifest it was built on, it fails with exactly the
+line that was missed: "assets/data/works.json: its hash changed in MANIFEST but the patch
+does not carry it - the reader's sha256sum -c will fail on it". Run against the 0004 patch
+it passes.
+
+This runs at handover, not inside `qa/gate.mjs`: the gate reads the tree on disk and has
+no base to compare a patch against. Wiring it into the ledger needs a base manifest the
+caller supplies (`GATE_BASE_MANIFEST`), which is the next delta's job.
