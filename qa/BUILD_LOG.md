@@ -51,6 +51,52 @@ Broken on purpose, twice: the whole rule moved back to 21 Dec, which refused
 Digital Arrest, KADAK, BOARDED and PRESS by name; and earlier, a day file pointed at
 media that did not exist, which the same unit refused.
 
+## 30 Dec 2026 — the colour check was looking in the wrong places
+
+The colour check shipped, passed, and was wrong within the hour. It read a list of
+fields somebody had written by hand: `works.pieces[].src` and the `src` of each
+piece inside `days/*.json`. Four videos the site really serves were outside that
+list and stayed untagged while the check reported green:
+
+- `assets/media/reel.mp4` - the showreel, named by `works.reel` and linked from
+  `index.html`. This is the first thing the site plays.
+- `assets/media/carrier-16x9.mp4` and `assets/media/carrier-4x5.mp4` - inside
+  `cuts[]` on the CARRIER day and in works.js.
+- `assets/media/spec-neel-bumper.mp4` - inside `cuts[]` and named by provenance.json.
+
+Then a second pass found thirty more under `assets/media/paperwork/`, named by
+`assets/data/paperwork.js`, a data file the site ships.
+
+The list is not written by hand any more. The collector walks every `.js` and `.json`
+file in `assets/data/`, every day file and `days/index.json`, takes every string that
+matches `assets/media/*.(mp4|webm|mov|m4v)` anywhere in that data, and probes each one.
+No field name appears in the check, so a field nobody has written yet is covered on
+the day it appears. It found 53 referenced videos; the GitHub lane's own independent
+`colour-scan.py`, written without seeing this one, also found 53.
+
+All 33 that were untagged were re-tagged by copying the streams and writing the VUI
+tags, with the video stream md5 and the audio stream md5 identical before and after
+on every one.
+
+Broken on purpose, on the file that had escaped: `reel.mp4` re-copied with bt470bg -
+
+    assets/media/reel.mp4: video does not declare bt709 colour
+    (primaries=bt470bg, transfer=bt470bg, matrix=bt470bg), referenced by works.js
+    - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709
+
+and it passed again once the file was restored. That is the break test the first
+version could not have passed, because it never looked at `works.reel`.
+
+One referenced file cannot be fixed by tagging: `assets/media/paperwork/seal-720.mp4`
+is 262,192 bytes with `moov atom not found`, while `paperwork.js` claims 1.82 MB for
+it. It is a truncated file, not a colour problem, so the check names it and carries
+on rather than refusing the build:
+
+    assets/media/paperwork/seal-720.mp4: referenced by paperwork.js but unreadable
+
+It needs a re-export from the piece's owner. Until then the colour line reads
+`52 of 53 referenced video files declare bt709 ...`.
+
 ## 30 Dec 2026 — how each gate unit was last broken
 
 A check nobody has seen fail is a name, not a check. This is the record of the last

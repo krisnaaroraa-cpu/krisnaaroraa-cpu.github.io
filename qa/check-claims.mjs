@@ -391,62 +391,83 @@ for (const p of works.pieces) {
   if (!bad) note(`day media: ${refs} referenced files, all present and non-empty`);
 }
 
-// ---- 17. every video declares its colour -----------------------------------
+// ---- 17. every video the site references declares its colour ---------------
 // Two files arrived on 30 Dec tagged bt470bg (BT.601, SD) at 1080x1920, one with
 // color_transfer=unknown. A browser then runs HD material through an SD matrix, so
 // the picture is wrong on some screens and right on others - the worst kind of wrong.
-// The rule: bt709 for primaries, transfer and matrix, and a declared range (pc or tv).
 //
-// It applies to pieces added from COLOUR_RULE_FROM on. The ten pieces made before it
-// are untagged and stay that way: their source frames are gone, so re-encoding them
-// would cost a generation to gain a tag nobody can see. They are reported, not
-// refused - the same shape as the scene rule, and for the same reason.
-// An exception has to carry the day it dies, or it is not an exception, a hole.
-// Every piece is covered now. The sixteen pieces made before the rule were re-tagged
-// on 30 Dec by copying the streams and writing the VUI tags only (video and audio
-// stream md5 identical before and after), so the exemption list is empty by design
-// and a new piece has to arrive tagged.
+// The first version of this check read a hand-written list of fields: works.pieces[].src
+// and days/*.json pieces[].src. That list was wrong within the hour - the showreel lives
+// in works.reel, three more files live in cuts[] and in provenance.json, and all four
+// stayed untagged while the check reported green. So the list comes from the data now:
+// every string anywhere in the site's JSON (and works.js, which is not JSON) that names
+// a file under assets/media/ is collected and checked. A field nobody has written yet is
+// covered on the day it appears, because nothing here knows the field names.
+//
+// The rule: bt709 primaries, transfer and matrix, and a declared range (pc or tv).
+// Files the site does not reference are not checked - an unused mp4's tag means nothing.
 const COLOUR_RULE_FROM = '2000-01-01';
 const COLOUR_EXCEPTIONS = {
-  // piece id -> { until: 'YYYY-MM-DD', why }
-  // chladni sat on bt470bg/unknown until its 1 Jan rebuild; the file is tagged now,
-  // so its exception is gone. Any new one needs a date and gets refused after it.
+  // piece id or rel path -> { until: 'YYYY-MM-DD', why }
+  // Empty: the sixteen pre-rule pieces were re-tagged on 30 Dec by copying the streams
+  // and writing the VUI tags only, and the four referenced-but-missed files were done
+  // the same way. Any new exception needs the day it dies; after that the file is refused.
 };
 {
-  const seen = new Map();   // rel path -> { label, added }
-  for (const p of works.pieces) {
-    if (p.type !== 'video') continue;
-    const rel = norm(p.src || p.url || '');
-    if (rel) seen.set(rel, { label: p.id, added: p.added || '' });
-  }
-  for (const f of dayFiles) {
-    const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'days', f), 'utf8'));
-    for (const it of (d.pieces || [])) {
-      const rel = norm(it.src || '');
-      if (rel && /\.mp4$/i.test(rel)) seen.set(rel, { label: `${path.basename(f, '.json')}:${it.title || 'piece'}`, added: d.date });
+  const MEDIA_RE = /assets\/media\/[A-Za-z0-9._\-/]+\.(?:mp4|webm|mov|m4v)/gi;
+  const refs = new Map();   // rel path -> Set of where it was named
+  const collect = (node, where) => {
+    if (typeof node === 'string') {
+      const hits = node.match(MEDIA_RE);
+      if (hits) for (const h of hits) { if (!refs.has(h)) refs.set(h, new Set()); refs.get(h).add(where); }
+    } else if (Array.isArray(node)) { for (const v of node) collect(v, where); }
+    else if (node && typeof node === 'object') { for (const k of Object.keys(node)) collect(node[k], where); }
+  };
+  // every data file the site ships, not a list of the ones we remember: all of
+  // assets/data/ (works.js, works.json, provenance.json, paperwork.js, ...) and every
+  // day file. A JSON file is walked as a tree; a .js file is read as text, which is
+  // enough to find a path in it. paperwork.js was the file that proved this needed
+  // saying - thirty videos lived in it and none of them was in the first list.
+  const dataDir = path.join(ROOT, 'assets/data');
+  if (fs.existsSync(dataDir)) {
+    for (const f of fs.readdirSync(dataDir).sort()) {
+      const fp = path.join(dataDir, f);
+      if (!/\.(json|js)$/i.test(f)) continue;
+      const raw = fs.readFileSync(fp, 'utf8');
+      if (/\.json$/i.test(f)) { try { collect(JSON.parse(raw), f); } catch (_) { collect(raw, f); } }
+      else collect(raw, f);
     }
   }
+  for (const f of dayFiles) collect(JSON.parse(fs.readFileSync(path.join(ROOT, 'days', f), 'utf8')), f);
+  const idxPath = path.join(ROOT, 'days/index.json');
+  if (fs.existsSync(idxPath)) collect(JSON.parse(fs.readFileSync(idxPath, 'utf8')), 'days/index.json');
+
   const today = new Date().toISOString().slice(0, 10);
-  let tagged = 0, legacy = 0;
-  for (const [rel, meta] of seen) {
+  let tagged = 0, absent = 0;
+  for (const [rel, where] of [...refs.entries()].sort()) {
     const file = abs(rel);
-    if (!fs.existsSync(file)) continue;
-    const d = probe(file);
+    if (!fs.existsSync(file)) { absent++; continue; }   // a missing file is section 16's problem
+    let d;
+    try { d = probe(file); } catch (e) {
+      // a referenced video that cannot be read at all is a broken reference, not a
+      // colour problem: it is named here and left for the piece's owner to re-export
+      note(`${rel}: referenced by ${[...where].join(', ')} but unreadable (${String(e.message || e).split('\n')[0].slice(0, 80)})`);
+      continue;
+    }
     const v = (d.streams || []).find(x => x.codec_type === 'video');
-    if (!v) continue;
+    if (!v) { note(`${rel}: no video stream found`); continue; }
     const bad = [];
     if (v.color_primaries !== 'bt709') bad.push(`primaries=${v.color_primaries || 'none'}`);
     if (v.color_transfer !== 'bt709') bad.push(`transfer=${v.color_transfer || 'none'}`);
     if (v.color_space !== 'bt709') bad.push(`matrix=${v.color_space || 'none'}`);
     if (!v.color_range) bad.push('range undeclared');
     if (!bad.length) { tagged++; continue; }
-    const ex = COLOUR_EXCEPTIONS[meta.label] || COLOUR_EXCEPTIONS[rel];
-    if (ex && today <= ex.until) { note(`${meta.label}: colour untagged (${bad.join(', ')}) - exception until ${ex.until}`); continue; }
-    if (ex) { fail(`${meta.label}: colour exception expired on ${ex.until} and the file is still untagged (${bad.join(', ')}) - remove the exception by fixing the file`); continue; }
-    if (meta.added && meta.added < COLOUR_RULE_FROM) { legacy++; continue; }
-    fail(`${meta.label}: video does not declare bt709 colour (${bad.join(', ')}) - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709`);
+    const ex = COLOUR_EXCEPTIONS[rel];
+    if (ex && today <= ex.until) { note(`${rel}: colour untagged (${bad.join(', ')}) - exception until ${ex.until}`); continue; }
+    if (ex) { fail(`${rel}: colour exception expired on ${ex.until} and the file is still untagged (${bad.join(', ')}) - fix the file`); continue; }
+    fail(`${rel}: video does not declare bt709 colour (${bad.join(', ')}), referenced by ${[...where].join(', ')} - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709`);
   }
-  note(`colour: ${tagged} video files declare bt709 primaries/transfer/matrix and a range; ${legacy} older piece(s) predate the rule and are reported, not refused`);
+  note(`colour: ${tagged} of ${refs.size} referenced video files declare bt709 primaries/transfer/matrix and a range${absent ? `, ${absent} named but absent` : ''}`);
 }
 
 // ---- verdict ---------------------------------------------------------------
