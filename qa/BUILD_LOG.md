@@ -178,3 +178,61 @@ ships, treat the interact result as provisional and say so whenever it is quoted
 ## Deploy source
 
 Deploy sources only from `days/`. `days-pending/` is scratch: drafts live there, they are never served and must never be deployed. A day file is published by writing `days/<date>.json`, nothing else. On 30 Dec a stale draft (`days-pending/2026-12-31.json`, an abandoned piece) sat beside the real 31 Dec file; the file name is the same either way, so publishing the wrong one would have been silent.
+
+## 30 Dec 2026 - a video that never played, and the check that only reported it
+
+`assets/media/paperwork/seal-720.mp4` was live at 262,192 bytes with no `moov` atom
+at all. A 200 and a byte count made it look present; ffprobe refused it outright.
+The 30 Dec health pass is what surfaced it, and only because every video is now
+probed and not just requested.
+
+The file was never complete. Its box layout is `ftyp` (32) + `free` (8) + `mdat`
+with a declared size of 0 holding 262,152 bytes and no `moov` anywhere: that is a
+mux that stopped before it wrote the header. Git says the same thing from the other
+side - the file arrived as a new file in `03fded0` and the blob at HEAD is that same
+blob, so no complete version of it ever existed in the repository to recover.
+
+Nothing refused it, and the reasons are worth writing down:
+
+- `MANIFEST.sha256` records the hash of the bytes on disk. It cannot tell a complete
+  file from a truncated one; it always agrees with itself.
+- The faststart check (section 10) opens only the videos referenced from `works.js`
+  and `days/*.json`. A paperwork preview was not in its set.
+- The colour collector added on 29 Dec does walk `paperwork.js`, and it did find the
+  file - but it wrote a `note` ("referenced but unreadable") and carried on. A check
+  that sees a broken file and keeps going is not a check.
+
+So the reference number was not the defect. `paperwork.js` records `mb` as the size
+of the **full** file in MiB (`bytes / 1048576`, two decimals); 1,907,332 bytes is
+"1.82" and all fifteen entries match their full files exactly. The preview is a
+separate, lighter file by design, and no page reads `mb`, so no visitor ever saw a
+wrong size.
+
+The fix is the preview rebuilt from the full file, which was present and healthy the
+whole time (1,907,332 bytes, 1080x1920, 240 frames, 8.000 s, bt709/pc, decodes
+clean): 957,774 bytes, 720x1280, h264 High, yuvj420p/pc, bt709 primaries, transfer,
+matrix and range declared, 240 frames, 8.000 s, no audio (like its siblings), `moov`
+before `mdat`, decode clean, SSIM 0.9604 against a lanczos-scaled reference (the
+sibling previews measure 0.949-0.978). Frames at 4 s were compared by eye: same
+framing, no crop, the preview only slightly softer.
+
+And the check is now a refusal: an unreadable referenced video fails the deploy
+instead of being noted. It was broken and watched failing before it was trusted -
+with the old truncated file back in place the claims unit printed
+
+    CLAIM CHECK FAILED: 1 problem(s)
+     - assets/media/paperwork/seal-720.mp4: referenced by paperwork.js but cannot
+       be read (...) - re-export it from the full file
+
+and exited 1; with the new preview in place the same run passed with 53 of 53
+referenced videos declaring bt709.
+
+Gate on this tree: 15/15 units, gate code `ea160cec32268e0d`, tree
+`6371fb1907803fd1`. One unit needed a second run: `interact` crashed with
+"Attempted to use detached Frame" after 55 checks (exit 2), and passed 56 checks
+with 0 problems on the re-run. The crash is a harness flake, and it fails closed -
+a crash is red, never a silent pass - but it is the reason this build says 15/15
+across two runs and not one.
+
+Worth keeping in view: no page loads the paperwork data yet, so nothing broken was
+ever in front of a visitor. The data ships, though, which is why it is fixed now.

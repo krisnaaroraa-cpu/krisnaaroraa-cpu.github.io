@@ -449,9 +449,11 @@ const COLOUR_EXCEPTIONS = {
     if (!fs.existsSync(file)) { absent++; continue; }   // a missing file is section 16's problem
     let d;
     try { d = probe(file); } catch (e) {
-      // a referenced video that cannot be read at all is a broken reference, not a
-      // colour problem: it is named here and left for the piece's owner to re-export
-      note(`${rel}: referenced by ${[...where].join(', ')} but unreadable (${String(e.message || e).split('\n')[0].slice(0, 80)})`);
+      // A referenced video that cannot be decoded is not a colour problem, and it is
+      // not a note either: paperwork/seal-720.mp4 reached live with no moov atom at all
+      // and this check only reported it, so a file nobody can play still passed the gate.
+      // It refuses the deploy now.
+      fail(`${rel}: referenced by ${[...where].join(', ')} but cannot be read (${String(e.message || e).split('\n')[0].slice(0, 80)}) - re-export it from the full file`);
       continue;
     }
     const v = (d.streams || []).find(x => x.codec_type === 'video');
