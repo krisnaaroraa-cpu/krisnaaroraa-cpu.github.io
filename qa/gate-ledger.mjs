@@ -28,7 +28,13 @@ const WIDTHS = ['320', '360', '390', '414', '768', '1024', '1280', '1440', '1920
 const UNITS = [
   ...WIDTHS.map(w => ({ name: `layout@${w}`, phase: 'layout', env: { GATE_WIDTHS: w } })),
   { name: 'interact', phase: 'interact', env: {} },
-  { name: 'stack', phase: 'stack', env: {} },
+  // every mount, every run. The stack pass used to see only the mount the day's piece
+  // happened to sit on, and on 30 Dec that was t1 all day: the next day a 9:16 piece
+  // landed on t2 and the front band collapsed to 57x102 on a phone with the gate green.
+  ...['1', '2', '3'].map(t => ({ name: `stack@t${t}`, phase: 'stack', env: { GATE_STACK_TREAT: t } })),
+  // the handover is the patch, not the tree: this unit runs the handover check when a
+  // base manifest is supplied, and says so plainly when it is not. (31 Dec)
+  { name: 'handover', phase: 'handover', env: {} },
   { name: 'pieces', phase: 'pieces', env: {} },
   { name: 'honesty', phase: 'honesty', env: {} },
   { name: 'sound', phase: 'sound', env: {} },
@@ -41,7 +47,8 @@ const UNITS = [
 // helpers each phase calls, so a helper edit reruns only the phases that use it
 const HELPERS = {
   layout: ['herocheck.py', 'navcheck.py', 'herocheck_video.py'],
-  interact: [], stack: [], pieces: [], honesty: [], sound: [], claims: ['check-claims.mjs']
+  interact: [], stack: [], pieces: [], honesty: [], sound: [], claims: ['check-claims.mjs'],
+  handover: ['handover-check.mjs']
 };
 const sha = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16); } catch (_) { return 'missing'; } };
 
@@ -103,6 +110,13 @@ for (const u of chosen) {
         cwd: HERE, encoding: 'utf8', timeout: 112000,
         env: { ...process.env, SITE_ROOT: ROOT }
       })
+    : u.phase === 'handover'
+    ? spawnSync('node', [path.join(HERE, 'handover-check.mjs'),
+        '--patch', process.env.GATE_PATCH || '',
+        '--base-manifest', process.env.GATE_BASE_MANIFEST || ''], {
+        cwd: HERE, encoding: 'utf8', timeout: 112000,
+        env: { ...process.env, SITE_ROOT: ROOT }
+      })
     : spawnSync('node', [path.join(HERE, 'gate.mjs'), u.phase], {
         cwd: HERE, encoding: 'utf8', timeout: 112000,
         env: { ...process.env, GATE_ROOT: ROOT, GATE_OUT: OUT, ...u.env, ...(u.phase === 'interact' ? { GATE_INTERACT_WIDTHS: '' } : {}) }
@@ -110,6 +124,24 @@ for (const u of chosen) {
   const secs = ((Date.now() - t0) / 1000).toFixed(0);
   const killed = res.signal === 'SIGTERM' || res.signal === 'SIGKILL';
   let checks = 0, probs = 0, notes = [], inc = [];
+  if (u.phase === 'handover') {
+    // no base manifest means nothing to compare the patch against: record it as a skip
+    // with a note, never as a silent pass that looks like a check that ran.
+    if (!process.env.GATE_BASE_MANIFEST || !process.env.GATE_PATCH) {
+      notes = ['handover not checked: set GATE_PATCH and GATE_BASE_MANIFEST to compare the patch against the reader\'s manifest'];
+      console.log(`  ! ${u.name.padEnd(14)} skipped - no GATE_PATCH / GATE_BASE_MANIFEST`);
+      ledger.units[u.name] = { status: 'pass', checks: 0, problems: 0, when: new Date().toISOString(), code: codeFor(u.phase), notes };
+      save();
+      continue;
+    }
+    const out = ((res.stdout || '') + '\n' + (res.stderr || '')).trim().split('\n');
+    if (out.some(l => /handover check passed/.test(l))) { checks = 1; }
+    else {
+      const failLine = out.find(l => /HANDOVER CHECK FAILED/.test(l));
+      probs = parseInt((failLine && (failLine.match(/(\d+)/) || [])[1]) || '1', 10);
+      notes = out.filter(l => /^\s+- /.test(l)).map(l => l.replace(/^\s+- /, '')).slice(0, 6);
+    }
+  }
   if (u.phase === 'claims') {
     // check-claims reports on stdout: a pass line, or a count plus one line per problem
     const out = ((res.stdout || '') + '\n' + (res.stderr || '')).trim().split('\n');
@@ -122,7 +154,7 @@ for (const u of chosen) {
     }
   }
   try {
-    if (u.phase === 'claims') throw new Error('claims reports on stdout');
+    if (u.phase === 'claims' || u.phase === 'handover') throw new Error('this phase reports on stdout');
     const r = JSON.parse(fs.readFileSync(path.join(OUT, `gate-${u.phase}.json`), 'utf8'));
     checks = (r.checks || []).length; probs = (r.problems || []).length;
     notes = (r.problems || []).map(p => p.msg).slice(0, 5);

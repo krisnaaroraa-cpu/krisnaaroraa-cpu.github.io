@@ -1216,6 +1216,19 @@ body.is-gated main>[data-gate]{display:none}
   .front-inner{grid-column:2}
 }
 
+@media (min-width:521px) and (max-width:1023px) and (max-height:820px){
+  /* The words block is bottom-anchored, so a longer honesty line grows it upward. At
+     768x800 VESSEL's claim pushed the day label 2px into the fixed nav. Ten pixels off
+     the bottom padding moves the block down: the label clears the nav and the last
+     button still ends 86px above the transport bar. This has to match the weight of the
+     grid rule above and come after it - the first attempt used `.front` alone and the
+     grid rule won by order. (31 Dec) */
+  /* the words column is centred in a grid here, so padding does not move it: a nudge
+     has to be a transform. Six pixels down clears the 2px the day label sat under the
+     fixed nav, and leaves the last button 90px above the transport bar. (31 Dec) */
+  .front-inner{transform:translateY(6px)}
+}
+
 /* 320-380: the words alone are taller than the screen once the honesty note is in, so
    the band gets a sliver. Tighten the copy's own leading - not its content - and the
    band comes back to a size worth looking at. */

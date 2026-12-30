@@ -532,3 +532,21 @@ it passes.
 This runs at handover, not inside `qa/gate.mjs`: the gate reads the tree on disk and has
 no base to compare a patch against. Wiring it into the ledger needs a base manifest the
 caller supplies (`GATE_BASE_MANIFEST`), which is the next delta's job.
+
+## 31 Dec 2026 - the gate now checks every mount, and checks the patch
+
+Two holes in the gate itself, both found by a failure that got past it.
+
+- **The stack pass only ever saw one mount.** `gate.mjs stack` renders the front once per
+  width, and which mount it gets is decided by the day number. On 30 Dec that was t1 all
+  day and the pass was green; the next day VESSEL landed on t2 and the phone band
+  collapsed to 57x102 with the gate still green. The ledger now runs the pass three times,
+  `stack@t1`, `stack@t2`, `stack@t3`, using the `?treat=` switch the page already has.
+  Broken and watched: with the CSS fix reverted, `stack@t2` at 390 fails with "band only
+  102px tall (t2 portrait) - the piece is a thumbnail".
+- **Nothing checked the handover.** The gate reads the tree on disk; the thing that ships
+  is the patch. The new `handover` unit runs `qa/handover-check.mjs` when `GATE_PATCH` and
+  `GATE_BASE_MANIFEST` are set. Without them it records a skip and says so in the ledger -
+  "handover not checked: set GATE_PATCH and GATE_BASE_MANIFEST" - rather than passing
+  quietly, because a unit that did not run must not look like one that did. Broken and
+  watched: pointed at the 0003 patch and the manifest it was built on, the unit fails.
