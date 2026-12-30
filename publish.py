@@ -85,6 +85,28 @@ def build(days):
                 names = [q.get("title", "") for q in pieces]
                 if any(names):
                     entry["titles"] = names
+                # Every piece of a multi-piece day travels with the entry. The log
+                # strip builds one take per piece; without this a day that holds
+                # three works opened only the first one, and the rest were reachable
+                # from the grid but not from the place people look at old days.
+                # Fields are copied from the day file as they stand; nothing new is
+                # invented here.
+                entry["pieces"] = [{
+                    "order": q.get("order"),
+                    "title": q.get("title", ""),
+                    "category": q.get("category", d["category"]),
+                    "kind": q.get("kind", d["kind"]),
+                    "src": q.get("src"),
+                    "poster": q.get("poster") or q.get("src"),
+                    "cardPoster": q.get("cardPoster"),
+                    "cardRatio": q.get("cardRatio"),
+                    "ratio": q.get("ratio", d.get("ratio")),
+                    "meta": q.get("meta", ""),
+                    "blurb": q.get("blurb"),
+                    "note": q.get("note"),
+                    "honesty": q.get("honesty"),
+                    "tools": q.get("tools"),
+                } for q in pieces]
             entries.append(entry)
         # a day with no piece is simply not in the log: no placeholder, no
         # gap marker. (Main, 23 Dec 11:20.)

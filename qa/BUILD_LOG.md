@@ -236,3 +236,42 @@ across two runs and not one.
 
 Worth keeping in view: no page loads the paperwork data yet, so nothing broken was
 ever in front of a visitor. The data ships, though, which is why it is fixed now.
+
+## 30 Dec 2026 - a day with three pieces was one take, and a bound that never fired
+
+The day log named the other pieces of a multi-piece day as buttons ("Also that day:
+WEIGHT · Digital Arrest") and those buttons open the right piece, so nothing was
+unreachable. What was missing was the route into the chain: `days/index.json` carried
+`count` and `titles` but no `pieces[]`, and `chain()` builds one take per piece only
+when that array is there. Three days hold more than one piece - 21 Dec (SPILL, WEIGHT,
+Digital Arrest), 25 Dec (STACK, BHOR, STUDY 02), 27 Dec (CARRIER, BOARDED), eight
+pieces across three days - and each of them contributed one take.
+
+`publish.py` now copies each day's `pieces[]` into its index entry, ordered, with the
+fields the page reads and nothing invented; the top-level fields are untouched. The
+index that came out of it: 13 entries, 3 with `pieces[]`, 8 pieces in total, every one
+with a `src` and a `meta`, and the five buttons still render on the cards.
+
+A correction worth recording: the first report of this said the five pieces could not
+be opened from the log at all. That was wrong - the buttons open them, and the gate's
+`pieces` unit asserts exactly that and was passing. The defect was the missing take,
+not a dead end.
+
+The front-band check has two bounds, and only one of them has ever been seen to fail.
+
+- Lower bound, proven red: with the band forced to 120px the gate refused the build at
+  eight widths, naming the mount - "band only 120px tall (t1 portrait) - the piece is a
+  thumbnail".
+- Upper bound (band taller than 72% of the screen, only when the piece sits above the
+  words): **never observed to fail, unverified.** Forcing the band to 88% of the
+  viewport at every width left the gate green (49 checks, 0 problems). It may be inert.
+  At 1280x800 the media measures 0-800, a full 100% of the viewport, with the words
+  overlaid at 281-697 - so the "stacked" condition is false there by design, and the
+  bound cannot fire. At 390x844 the media sits above the words (0-291, words 291-728),
+  which is the case the bound is meant for; forcing 743px against a 607px bound there
+  still passed, so either the override did not reach the layout or the stacked test is
+  wrong. That question is open. Treat the upper bound as unproven until it is seen red.
+
+Gate on this tree: 15/15 units in one run, gate code `ea160cec32268e0d`, tree
+`65a8e8fbac18b3d2` (layout 29/29/31/29/29/29/34/29/29 checks, stack 49, pieces 7,
+honesty 17, sound 6, claims 34, interact 56).

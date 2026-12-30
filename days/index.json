@@ -21,6 +21,65 @@
     "SPILL",
     "WEIGHT",
     "Digital Arrest"
+   ],
+   "pieces": [
+    {
+     "order": 1,
+     "title": "SPILL",
+     "category": "motion",
+     "kind": "video",
+     "src": "assets/media/spill-thirty.mp4",
+     "poster": "assets/media/spill-thirty-poster.jpg",
+     "cardPoster": null,
+     "cardRatio": null,
+     "ratio": "4:5",
+     "meta": "Motion \u00b7 embossed type, light and sound \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+     "blurb": "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
+     "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
+     "honesty": "Every frame drawn in code. Every sound synthesised.",
+     "tools": [
+      "Python",
+      "FFmpeg"
+     ]
+    },
+    {
+     "order": 2,
+     "title": "WEIGHT",
+     "category": "motion",
+     "kind": "video",
+     "src": "assets/media/weight-thirty.mp4",
+     "poster": "assets/media/weight-thirty-poster.jpg",
+     "cardPoster": null,
+     "cardRatio": null,
+     "ratio": "4:5",
+     "meta": "Motion \u00b7 light, tension and sound \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+     "blurb": "A weight lands on a taut sheet and leaves. The impression keeps spreading after it is gone, the creases run out to the edges, and what is left is the dent: off centre, held, and not put right.",
+     "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. The name arrives as a credit after the material has stopped moving. Score and grade by him.",
+     "honesty": "Every frame drawn in code. Every sound synthesised.",
+     "tools": [
+      "Python",
+      "FFmpeg"
+     ]
+    },
+    {
+     "order": 3,
+     "title": "Digital Arrest",
+     "category": "motion",
+     "kind": "video",
+     "src": "assets/media/cyber-safe-reel.mp4",
+     "poster": "assets/media/cyber-safe-reel-poster.jpg",
+     "cardPoster": null,
+     "cardRatio": null,
+     "ratio": "9:16",
+     "meta": "Motion \u00b7 kinetic type and sound design \u00b7 1:10 \u00b7 vertical \u00b7 sound",
+     "blurb": "A video call from an unknown number, a drugs parcel in your name, two lakh demanded on the spot. The reel walks the digital arrest scam, then the four red flags, the facts, and what to do instead.",
+     "note": "A cyber-safety short made for the I4C Cyber Suraksha reel competition 2026, which could not be entered: no submission route was ever confirmed and the organisers never answered. Every frame is code-generated motion, the narration is AI, and the scam call is a re-enactment, not real footage. The scam script, the red flags and the helpline numbers are checked against the I4C / NCTAU advisory TAU/ADV/003, which is credited on screen. Not client work, and it won nothing.",
+     "honesty": "Every frame drawn in code. AI narration. The scam call is a re-enactment, not real footage.",
+     "tools": [
+      "Python",
+      "FFmpeg"
+     ]
+    }
    ]
   },
   {
@@ -90,6 +149,67 @@
     "STACK",
     "BHOR",
     "STUDY 02"
+   ],
+   "pieces": [
+    {
+     "order": 1,
+     "title": "STACK",
+     "category": "3d",
+     "kind": "video",
+     "src": "assets/media/stack30-web.mp4",
+     "poster": "assets/media/stack30-poster.jpg",
+     "cardPoster": "assets/media/stack30-thumb.jpg",
+     "cardRatio": null,
+     "ratio": "4:5",
+     "meta": "3D \u00b7 stacked stone type \u00b7 0:15 \u00b7 vertical \u00b7 sound",
+     "blurb": "Twenty-two stone blocks fall into a stack and the tower bends under its own weight; when it settles, the name cut through the top block is what the frame closes on.",
+     "note": "Twenty-two bevelled blocks drop one at a time and build a tower that does not want to stand: it leans, shears and comes back. The name is cut through the top block and stays readable as the stack moves under it. Everything in the frame is procedural geometry built in a Python script inside Blender, with a noise-and-Voronoi stone shader and three placed lights; nothing imported, no scanned model, no image textures, no HDRIs. Rendered in Cycles at 1080 by 1350, three native shapes from the one scene. The sound is synthesised sample by sample in Python: an impact timed to each block's settle, a grind under the shear, and one hit at 13.2 s on the frame the name lands.",
+     "honesty": "Modelled, lit and rendered in Blender for this portfolio, not client work. Every sound synthesised rather than recorded.",
+     "tools": [
+      "Blender"
+     ]
+    },
+    {
+     "order": 2,
+     "title": "BHOR",
+     "category": "motion",
+     "kind": "video",
+     "src": "assets/media/spec-bhor.mp4",
+     "poster": "assets/media/spec-bhor-poster.jpg",
+     "cardPoster": "assets/media/spec-bhor-card.jpg",
+     "cardRatio": null,
+     "ratio": "9:16",
+     "meta": "Spec ad \u00b7 invented brand \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+     "blurb": "Thirty seconds, vertical, for a speaker brand that does not exist: a product render, one line of copy and a cut built around the object.",
+     "note": "A spec ad made end to end here. The product is his own Blender render of a portable speaker; the brand, the copy, the edit and the score were made for this piece. Every frame is drawn in code and the sound is synthesised - no stock footage, no library track, no client material. It ends on its own honesty card so nothing in it can be read as a client job.",
+     "honesty": "Spec work. Bhor is an invented brand and this is not a client campaign. The product render is his own.",
+     "tools": [
+      "Blender",
+      "FFmpeg",
+      "Pillow",
+      "Python"
+     ]
+    },
+    {
+     "order": 3,
+     "title": "STUDY 02",
+     "category": "motion",
+     "kind": "video",
+     "src": "assets/media/spec-study02.mp4",
+     "poster": "assets/media/spec-study02-poster.jpg",
+     "cardPoster": "assets/media/spec-study02-card.jpg",
+     "cardRatio": null,
+     "ratio": "9:16",
+     "meta": "Spec ad \u00b7 title sequence \u00b7 0:30 \u00b7 vertical \u00b7 sound",
+     "blurb": "The motion one: a title sequence study built around his own SPILL piece - one shot, no cuts.",
+     "note": "Second of the two spec ads, and the one with no invented brand on it. The footage is his own SPILL piece, played muted inside the frame; the copy, the timing and the score are made for this piece. It is filed as a study rather than a campaign because there is no client behind it and nothing invented in front of it.",
+     "honesty": "Spec work. No client. The footage is his own SPILL piece, not client material.",
+     "tools": [
+      "Python",
+      "Pillow",
+      "FFmpeg"
+     ]
+    }
    ]
   },
   {
@@ -126,6 +246,49 @@
    "titles": [
     "CARRIER",
     "BOARDED"
+   ],
+   "pieces": [
+    {
+     "order": 1,
+     "title": "CARRIER",
+     "category": "motion",
+     "kind": "video",
+     "src": "assets/media/carrier-9x16.mp4",
+     "poster": "assets/media/carrier-poster.jpg",
+     "cardPoster": "assets/media/carrier-card.jpg",
+     "cardRatio": "1080:584",
+     "ratio": "9:16",
+     "meta": "Motion \u00b7 signal study \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+     "blurb": "A carrier signal locks, tears, chroma-splits, collapses to a single scanline and re-locks. Five full-frame compositions in twenty-four seconds, drawn frame by frame in code.",
+     "note": "Spec work for no client: an invented transmission study. The tube, the scanlines, the chroma separation and the tear are drawn in code rather than shot or filtered, and every sound is synthesised. Three shapes render natively from one source: 9:16, 4:5 and 16:9.",
+     "honesty": "Spec work. No client, no brief, no campaign. Every frame and every sound is generated in code; the only third-party asset is the Archivo Black typeface (SIL Open Font License 1.1).",
+     "tools": [
+      "Python",
+      "NumPy",
+      "Pillow",
+      "FFmpeg"
+     ]
+    },
+    {
+     "order": 2,
+     "title": "BOARDED",
+     "category": "motion",
+     "kind": "video",
+     "src": "assets/media/boarded.mp4",
+     "poster": "assets/media/boarded-poster.jpg",
+     "cardPoster": "assets/media/boarded-card.jpg",
+     "cardRatio": "1080:584",
+     "ratio": "9:16",
+     "meta": "Motion \u00b7 interface built in code \u00b7 invented airline \u00b7 0:12 \u00b7 vertical \u00b7 sound",
+     "blurb": "An invented airline\u2019s boarding pass, built and animated entirely in code: the code lifts off the paper and the pass is stamped.",
+     "note": "Composed for the frame: the paper stock, the perforation, the QR pattern and the barcode are generated rather than photographed, and the sound is synthesised. Twelve seconds.",
+     "honesty": "Spec work. Meridian is an invented airline; the itinerary, passenger and flight are invented. The interface was built in code for this piece; no app exists.",
+     "tools": [
+      "Python",
+      "Pillow",
+      "FFmpeg"
+     ]
+    }
    ]
   },
   {
