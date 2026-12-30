@@ -130,7 +130,12 @@ def build(days):
         "span": len(entries),
         "gaps": (last - start).days + 1 - len(entries),
         "counts": counts,
-        "generated": last.isoformat(),  # deterministic: the newest day, not the clock
+        # The newest day IN THE LOG, which can be ahead of today: three days are dated
+        # forward because they go live on their own day, and this file lists them the
+        # moment they exist. It is named for what it is, a content date, not for when
+        # the file was built - a key called `generated` holding 2027-01-02 read as a
+        # build from the future. works.json keeps `generated` for the build date. (30 Dec)
+        "latest_day": last.isoformat(),
     }
 
 def main():

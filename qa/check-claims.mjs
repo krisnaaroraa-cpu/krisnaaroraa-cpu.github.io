@@ -470,6 +470,45 @@ const COLOUR_EXCEPTIONS = {
     fail(`${rel}: video does not declare bt709 colour (${bad.join(', ')}), referenced by ${[...where].join(', ')} - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709`);
   }
 
+// ---- a public file must not claim a build date in the future -------------------
+// Two files carry a date stamp and they mean different things. works.json's `generated`
+// is when the build was made; days/index.json's `latest_day` is the newest day in the
+// log, which is ahead of today while three pieces wait for their day. The first was
+// stamped from the newest entry (a future day) and read as a build from the future, so
+// it is clamped; the second is named for what it is and may look forward. What is
+// refused: any public data file whose build-sounding key holds a date after today.
+{
+  const todayIST = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Calcutta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const BUILD_KEYS = /^(generated|updated|built|modified|created|published_at|build_date)$/i;
+  const walk = (node, where, out) => {
+    if (Array.isArray(node)) return node.forEach(v => walk(v, where, out));
+    if (!node || typeof node !== 'object') return;
+    for (const [k, v] of Object.entries(node)) {
+      if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) && BUILD_KEYS.test(k)) out.push({ where, key: k, value: v.slice(0, 10) });
+      walk(v, where, out);
+    }
+  };
+  const stamps = [];
+  const dataDir = path.join(ROOT, 'assets/data');
+  for (const f of (fs.existsSync(dataDir) ? fs.readdirSync(dataDir) : [])) {
+    if (!/\.json$/i.test(f)) continue;
+    try { walk(JSON.parse(fs.readFileSync(path.join(dataDir, f), 'utf8')), f, stamps); } catch (_) {}
+  }
+  const idxFile = path.join(ROOT, 'days/index.json');
+  if (fs.existsSync(idxFile)) {
+    const idx = JSON.parse(fs.readFileSync(idxFile, 'utf8'));
+    walk(idx, 'days/index.json', stamps);
+    const days = (idx.days || []).map(e => e.date).filter(Boolean).sort();
+    const newest = days[days.length - 1] || null;
+    if (!idx.latest_day) fail('days/index.json: no latest_day (the newest day in the log, which may be ahead of today)');
+    else if (newest && idx.latest_day !== newest) fail(`days/index.json: latest_day ${idx.latest_day} is not the newest day in the log (${newest})`);
+    else note(`latest_day: ${idx.latest_day} (newest day in the log; today is ${todayIST})`);
+  }
+  const future = stamps.filter(s => s.value > todayIST);
+  if (future.length) fail('a build-sounding stamp is in the future: ' + future.map(s => `${s.where} ${s.key}=${s.value}`).join(', ') + ` (today is ${todayIST}) - name a content date for what it is instead`);
+  else if (stamps.length) note(`build stamps: ${stamps.map(s => `${s.where} ${s.key}=${s.value}`).join(', ')} - none after today (${todayIST})`);
+}
+
 // ---- the archive's own arithmetic -------------------------------------------
 // The count line states a total, a piece count and a breakdown. A reader can add the
 // breakdown up, so it has to add up: total = with-a-piece + empty, and pieces = the

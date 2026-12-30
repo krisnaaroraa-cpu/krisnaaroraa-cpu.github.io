@@ -377,3 +377,27 @@ after, exit 1 with the problem named.
 Gate on this tree: 15/15 units in one run, gate code `48912bbc515396ec`, tree
 `439137f67efcf2cb` (layout 29/29/31/29/29/29/34/29/29, stack 49, pieces 7, honesty 17,
 sound 6, claims 35, interact 56).
+
+## 30 Dec 2026 - the date that was in the future, and the name that was wrong
+
+`days/index.json` carried `"generated": "2027-01-02"` and `works.json` carried
+`"generated": "2026-12-30"`. Two public files, two answers to a question a reader is
+entitled to ask. The first was not a bug in the value: the index lists the newest day in
+the log, and three days are dated ahead because they go live on their own day. The bug
+was the name - a key called `generated` means "when this was built", and a build from
+2027 is a tell.
+
+So the index's field is `latest_day` now: the newest day in the log, allowed to look
+forward, named for what it is. `works.json` keeps `generated` as the build date, clamped
+to today. `publish.py` says both things where it writes them, so the code and the output
+agree.
+
+The checker refuses the failure rather than the shape: any public data file whose
+build-sounding key (`generated`, `updated`, `built`, `modified`, `created`,
+`build_date`) holds a date after today fails the build, and the index must carry
+`latest_day` equal to the newest day in its own log. Watched failing both ways - a future
+`works.json generated` and a missing `latest_day` - and passing when restored. A content
+date is allowed to be ahead; a build date is not.
+
+Gate on this tree: 15/15 units in one run, gate code `48912bbc515396ec`, tree
+`a34e8b00732d7c70`.
