@@ -1,7 +1,7 @@
 {
   "site": "/",
   "generated": "2026-12-30",
-  "count": 22,
+  "count": 23,
   "pieces": [
     {
       "id": "carrier",
@@ -551,6 +551,32 @@
       "blurb": "Forty-eight straight wires strung between two rings. The rings turn against each other and the waist pinches in, then opens out; the wires never bend, only the surface they describe. Shot as one continuous move that starts inside the waist and pulls back to the whole object.",
       "note": "Everything is drawn and animated in code: the wires, the rings, the light, the depth of field and the grain are computed, not photographed. The sound is synthesised from the same twist curve that moves the object, with no licensed music, and there is no text on screen.",
       "honesty": "Spec work. No client, no brief. The instrument is invented: forty-eight straight wires between two rings, a ruled surface, nothing photographed. The picture is drawn in code and the light is a computed reflection, not a photograph of a real object. The sound is synthesised, with no music and no licensed audio; no stock footage and no third-party models.",
+      "tools": [
+        "Python",
+        "NumPy",
+        "Pillow",
+        "FFmpeg"
+      ]
+    },
+    {
+      "id": "coil",
+      "title": "COIL",
+      "category": "motion",
+      "kind": "video",
+      "type": "video",
+      "added": "2026-12-30",
+      "url": "/assets/media/coil.mp4",
+      "media": "/assets/media/coil.mp4",
+      "poster": "/assets/media/coil-poster.jpg",
+      "ratio": "4:5",
+      "cardRatio": "1080:584",
+      "href": null,
+      "anchor": "/index.html#piece-coil",
+      "openUrl": "/index.html#piece-coil",
+      "meta": "Motion · material study · 0:24 · vertical · sound",
+      "blurb": "Three-strand laid jute rope coiled on a dark surface, lit by a slow raking key; the camera orbits 56° so the turns stack and cast shadow on one another.",
+      "note": "The rope is drawn, not photographed: three helical strands wound along a coiled path, the fibre speckle and the surface computed, the key light raking so each turn lays a shadow on the one below. The camera orbits 56 degrees over the 24 seconds. The sound is synthesised from the same coil curve.",
+      "honesty": "Spec work. No client, no brief. The coil, the surface and the light are invented; every frame is drawn in code. The sound is synthesised; no stock, no third-party assets.",
       "tools": [
         "Python",
         "NumPy",

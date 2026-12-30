@@ -304,6 +304,23 @@
       "honesty": "Spec work. No client, no brief. The instrument is invented: forty-eight straight wires between two rings, a ruled surface, nothing photographed. The picture is drawn in code and the light is a computed reflection, not a photograph of a real object. The sound is synthesised, with no music and no licensed audio; no stock footage and no third-party models.",
       "honesty_basis": "The piece is a single 24.000 s video file with an invented subject; the day file that published it on 2027-01-02 states it is spec work with no client and no brief, and nothing in this repository presents it as commissioned. The file itself proves only that the frames are a render, not a photograph of a real object or a real product.",
       "added": "2027-01-02"
+    },
+    "coil": {
+      "tools": [
+        "Python",
+        "NumPy",
+        "Pillow",
+        "FFmpeg"
+      ],
+      "tools_basis": "Every frame is drawn in Python with NumPy and Pillow and encoded with FFmpeg / libx264; the soundtrack is synthesised in NumPy, with no samples. Stated by the maker; the file itself shows a single continuous code-rendered stream and an FFmpeg encode, which is what can be measured.",
+      "media_basis": "authored",
+      "measured_files": [
+        "assets/media/coil.mp4",
+        "assets/media/coil-poster.jpg",
+        "assets/media/coil-card.png"
+      ],
+      "honesty": "Spec work. No client, no brief. The coil, the surface and the light are invented; every frame is drawn in code. The sound is synthesised; no stock, no third-party assets.",
+      "honesty_basis": "Spec work with no client and no brief, stated by the maker: the coil, the surface and the light are invented, every frame is drawn in code, and the sound is synthesised. What the file shows: one 24.000 s H.264 stream at 1080x1350, 576 frames at 24 fps, with an AAC track and no other media; the poster is a still taken from 8.0 s of that same file."
     }
   },
   "unlogged_pieces": {

@@ -401,3 +401,34 @@ date is allowed to be ahead; a build date is not.
 
 Gate on this tree: 15/15 units in one run, gate code `48912bbc515396ec`, tree
 `a34e8b00732d7c70`.
+
+## 30 Dec 2026 - COIL joins the day it was made, as the second piece on it
+
+COIL is a three-strand laid jute rope coiled on a dark surface, the camera orbiting 56
+degrees so the turns stack and shadow each other. It is the second piece on 30 Dec -
+PRESS went up this morning - so the day now carries two pieces and the log builds a take
+for each.
+
+Three things about the delivered file were not what the site takes, and each was settled
+before publishing rather than worked around:
+
+- **Ratio.** The file is 1080x1350, which is 4:5, not 9:16. The catalogue's `ratio` is
+  the frame that ships, so it is recorded as 4:5; PRESS is 9:16 because its file is
+  1080x1920. A ratio that disagrees with the file stretches the poster box and the
+  archive thumb.
+- **Colour.** The delivered file declared `color_primaries=unknown` and
+  `color_transfer=unknown`, which the colour check refuses. It was re-tagged by stream
+  copy: the video stream's md5 is `7bf6f7ea2257277d6175c247b2932214` before and after,
+  the audio's is `510bb4f99d6d72deb1747a1a5b8e8925` before and after, 576 frames and
+  24.000 s unchanged, faststart kept, and the file grew by 19 bytes for the colour atom.
+  It now declares bt709 primaries, transfer, matrix and range.
+- **Poster.** None was supplied. The poster is a still taken from 8.0 s of the piece
+  itself, and the provenance record says so.
+
+The catalogue is 23 pieces. Gate on this tree: 15/15 units in one run, gate code
+`48912bbc515396ec`, tree `17a34377ae8e6ec0`.
+
+Still open, and not part of this publish: the archive page draws one card per day and
+links it to that day's first piece, so the second piece of a day cannot be opened from
+the archive - true of 21, 25 and 27 Dec as well as today. The portfolio's log gives each
+one its own control; the archive needs the same.

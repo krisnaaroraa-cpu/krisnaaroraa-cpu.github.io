@@ -8,7 +8,7 @@
  "cardPoster": "assets/media/press-card.jpg",
  "cardRatio": "1080:584",
  "ratio": "9:16",
- "meta": "Paper collage \u00b7 original \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+ "meta": "Paper collage · original · 0:24 · vertical · sound",
  "blurb": "A hand press on a bench, printing one word one letterform at a time. The platen comes down and covers the sheet, lifts, and the letter is there. Eight pulls: P, R, E, S, two letterforms in one pull, a misfeed pulled back out and redone, and the last pull printing the title.",
  "tools": [
   "Python",
@@ -27,7 +27,7 @@
    "cardPoster": "assets/media/press-card.jpg",
    "cardRatio": "1080:584",
    "ratio": "9:16",
-   "meta": "Paper collage \u00b7 original \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+   "meta": "Paper collage · original · 0:24 · vertical · sound",
    "blurb": "A hand press on a bench, printing one word one letterform at a time. The platen comes down and covers the sheet, lifts, and the letter is there. Eight pulls: P, R, E, S, two letterforms in one pull, a misfeed pulled back out and redone, and the last pull printing the title.",
    "honesty": "Spec work. No client, no brief. The press, the type case and the bench are invented; every shape is cut paper, drawn and animated in code, and the letterforms are set in Archivo Black. The sound is synthesised, with no music and no licensed audio; no stock imagery and no third-party models.",
    "order": 1,
@@ -38,8 +38,29 @@
     "FFmpeg"
    ],
    "sound": true
+  },
+  {
+   "title": "COIL",
+   "category": "motion",
+   "kind": "video",
+   "src": "assets/media/coil.mp4",
+   "poster": "assets/media/coil-poster.jpg",
+   "cardPoster": "assets/media/coil-card.png",
+   "cardRatio": "1080:584",
+   "ratio": "4:5",
+   "meta": "Motion · material study · 0:24 · vertical · sound",
+   "blurb": "Three-strand laid jute rope coiled on a dark surface, lit by a slow raking key; the camera orbits 56° so the turns stack and cast shadow on one another.",
+   "honesty": "Spec work. No client, no brief. The coil, the surface and the light are invented; every frame is drawn in code. The sound is synthesised; no stock, no third-party assets.",
+   "order": 2,
+   "tools": [
+    "Python",
+    "NumPy",
+    "Pillow",
+    "FFmpeg"
+   ],
+   "sound": true
   }
  ],
- "count": 1,
+ "count": 2,
  "sound": true
 }

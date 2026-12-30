@@ -5,7 +5,7 @@
    Nothing else on the site needs touching.
    ───────────────────────────────────────────────────────────── */
 window.WORKS = {
-  updated: "25 December 2026",
+  updated: "30 December 2026",
   reel: {
     src: "assets/media/reel.mp4",
     poster: "assets/media/reel-poster.jpg",
@@ -302,5 +302,18 @@ window.WORKS = {
       tools: ["Python", "NumPy", "Pillow", "FFmpeg"]
     },
 
+    {
+      id: "coil", title: "COIL", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/coil.mp4",
+      added: "2026-12-30",
+      src: "assets/media/coil.mp4", poster: "assets/media/coil-poster.jpg",
+      cardPoster: "assets/media/coil-card.png", cardRatio: "1080:584", ratio: "4:5",
+      meta: "Motion · material study · 0:24 · vertical · sound",
+      blurb: "Three-strand laid jute rope coiled on a dark surface, lit by a slow raking key; the camera orbits 56° so the turns stack and cast shadow on one another.",
+      note: "The rope is drawn, not photographed: three helical strands wound along a coiled path, the fibre speckle and the surface computed, the key light raking so each turn lays a shadow on the one below. The camera orbits 56 degrees over the 24 seconds. The sound is synthesised from the same coil curve.",
+      honesty: "Spec work. No client, no brief. The coil, the surface and the light are invented; every frame is drawn in code. The sound is synthesised; no stock, no third-party assets.",
+      tools: ["Python", "NumPy", "Pillow", "FFmpeg"]
+    },
   ]
 };
