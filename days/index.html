@@ -37,8 +37,8 @@ h1 em{font-style:italic}
 .lede{color:var(--muted);max-width:60ch;margin:0;font-size:clamp(15px,1.5vw,18px)}
 .count{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
   margin:clamp(18px,3vw,30px) 0 clamp(24px,4vw,44px);padding-top:16px;border-top:1px solid var(--line-soft)}
-.wall{display:grid;gap:clamp(12px,1.6vw,22px);grid-template-columns:repeat(auto-fill,minmax(190px,1fr));align-items:stretch}
-.day{display:flex;flex-direction:column;height:100%;background:var(--bg-2);border:1px solid var(--line-soft);
+.wall{display:grid;gap:clamp(12px,1.6vw,22px);grid-template-columns:repeat(auto-fill,minmax(190px,1fr));align-items:start}
+.day{display:flex;flex-direction:column;background:var(--bg-2);border:1px solid var(--line-soft);
   padding:10px 10px 12px;transition:border-color .25s ease,transform .45s var(--ease)}
 a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
 .day.gap{background:#08080a}
@@ -60,7 +60,7 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
 .day-m{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:0}
 .day-t,.day-m{margin-top:0}
 .day-m{margin-bottom:0}
-.day > .day-m{margin-top:auto;padding-top:6px}
+.day > .day-m{margin-top:6px;padding-top:6px}
 .day-more{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,179,71,.8);margin:6px 0 0}
 .day-main{display:flex;flex-direction:column;flex:1;min-width:0;color:inherit}
 .day-alt{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin:5px 0 0}

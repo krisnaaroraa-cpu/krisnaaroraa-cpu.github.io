@@ -10,7 +10,7 @@ and writes days/index.json, which is the only thing the site reads. A date with
 no file is a gap and is reported as a gap: nothing is ever filled in.
 """
 import argparse, json, os, subprocess, sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 SITE = os.path.dirname(os.path.abspath(__file__))
 DAYS = os.path.join(SITE, "days")
@@ -111,8 +111,14 @@ def build(days):
         # a day with no piece is simply not in the log: no placeholder, no
         # gap marker. (Main, 23 Dec 11:20.)
         cur += timedelta(days=1)
+    # `last` is the last day that has ARRIVED, not the last day in the plan: three day
+    # files are dated forward and go live on their own day, and a file that says the log
+    # runs to 2 Jan tells a reader the site has already got there. (31 Dec)
+    today = (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).date()
+    last_live = min(last, today)
+    published = [e for e in entries if e["date"] <= last_live.isoformat()]
     counts = {}
-    for e in entries:
+    for e in published:
         if not e["hasPiece"]:
             continue
         pieces = (by_date.get(e["date"]) or {}).get("pieces") or []
@@ -124,13 +130,18 @@ def build(days):
             counts[e["category"]] = counts.get(e["category"], 0) + 1
     return {
         "start": start.isoformat(),
-        "last": last.isoformat(),
+        # the day the log has reached: the newest day that has arrived, never a day ahead
+        "last": last_live.isoformat(),
+        # every day in the plan, forward-dated ones included: the page shows the ones
+        # that have arrived and keeps the rest off the wall until their own day
         "days": entries,
-        "posted": sum(e.get("count", 1) for e in entries if e["hasPiece"]),
-        "span": len(entries),
-        "gaps": (last - start).days + 1 - len(entries),
+        # posted / span / gaps / counts describe what is on the site today, so they are
+        # counted over the days that have arrived, not over the plan
+        "posted": sum(e.get("count", 1) for e in published if e["hasPiece"]),
+        "span": len(published),
+        "gaps": (last_live - start).days + 1 - len(published),
         "counts": counts,
-        # The newest day IN THE LOG, which can be ahead of today: three days are dated
+        # The newest day IN THE PLAN, which can be ahead of today: three days are dated
         # forward because they go live on their own day, and this file lists them the
         # moment they exist. It is named for what it is, a content date, not for when
         # the file was built - a key called `generated` holding 2027-01-02 read as a

@@ -462,3 +462,45 @@ archive page must draw a per-piece link. It was broken twice before it was trust
 by dropping COIL from the day's pieces (failed: "says 2 pieces but names 1"), once by
 renaming the link wording in the page (failed: "draws no per-piece link"). Gate on this
 tree: 15/15 units, gate code `48912bbc515396ec`, tree `49864c996d115484`.
+
+## 31 Dec 2026 - the log says the day it has reached, and the wall stops stretching cards
+
+Two things a reader could catch without opening a piece.
+
+- **`last` was a future date.** `days/index.json` said `last: 2027-01-02` while the site
+  had reached 31 Dec, because `last` was the newest day in the plan and three day files
+  are dated forward. The page's gap loop was guarded by today, so nothing rendered wrong,
+  but the file claimed the log had run two days it had not. `last` is now the newest day
+  that has arrived, never a day ahead. `posted`, `span`, `gaps` and `counts` were counted
+  the same way - over the plan - so `posted` said 16 pieces when 14 had arrived; they are
+  now counted over the days that have arrived. `latest_day` still names the newest day in
+  the plan, which is what that key is for.
+- **The wall stretched every card to the tallest one in its row.** The meta line was
+  pushed to the bottom with `margin-top:auto`, so a card whose thumb is 1080x584 sat in a
+  row with a 9:16 card and carried a hand's width of empty space above its meta - obvious
+  on 25 Dec. The wall now sizes each card to its own content (`align-items:start`, no
+  `height:100%`) and the meta sits 12 px under the title on every card.
+
+`vessel-web.mp4` returns 404 on origin and nothing in the tree names it: no page, no
+`works.js` entry, no day file. Nothing points at it, so there was nothing to remove.
+
+The claim check grew three assertions on the index stamps: `last` may not be ahead of
+today, `posted`/`span` must match the days that have arrived, and `counts` must add up to
+`posted`. Each was broken before it was trusted - `last: 2027-01-02` failed with "the log
+cannot have reached a day that has not happened", `posted: 16` failed with "the days that
+have arrived hold 14 pieces".
+
+### The front piece was a thumbnail on phones, and it took the day rollover to show it
+
+The gate refused `stack` on the new tree: at 320, 360, 375, 390 and 420 the front band
+was 97-179 px tall. The cause was the mount, not the piece. VESSEL is the first piece to
+land on mount t2 with a 9:16 file, and at 520 px and below the media box had a height,
+`width:auto`, `aspect-ratio:9/16` and `margin-inline:auto` inside a grid - with no
+intrinsic width to fall back on it collapsed to **57x102 at 390** and the day's piece
+became a thumbnail. The width is now stated with the height, at the file's own shape:
+195x346 at 390, 148x262 at 320, 207x367 at 414. The piece stays `object-fit:contain`,
+so nothing is cropped.
+
+This one was live before it was caught: the gate's stack pass had been green on 30 Dec
+because PRESS sat on mount t1. A check that only ever saw one mount did not cover the
+other two.

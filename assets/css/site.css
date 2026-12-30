@@ -1145,8 +1145,14 @@ body.is-gated main>[data-gate]{display:none}
    keeps object-fit contain and the mount keeps its proportions. This rule sits
    last on purpose and matches the portrait rule's specificity, so it wins by order. */
 @media (max-width:520px){
+  /* the width has to be stated with the height. A 9:16 box given a height, width:auto
+     and margin-inline:auto in a grid has no intrinsic width to fall back on, so it
+     collapsed to 57x102 at 390 and the day's piece became a thumbnail on the phone
+     (31 Dec: VESSEL, mount t2). The width is the height at the file's own shape. */
   .front.portrait.t2 .front-media,
-  .front.portrait.t3 .front-media{height:min(41svh,440px)}
+  .front.portrait.t3 .front-media{height:min(41svh,440px);width:calc(min(41svh,440px) * 0.8)}
+  .front.portrait.t2 .front-media.tall,
+  .front.portrait.t3 .front-media.tall{height:min(41svh,440px);width:calc(min(41svh,440px) * 9 / 16)}
 }
 
 /* ── a portrait piece screens on a portrait stage ────────────────────────────

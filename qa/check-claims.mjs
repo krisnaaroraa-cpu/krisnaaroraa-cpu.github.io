@@ -503,6 +503,22 @@ const COLOUR_EXCEPTIONS = {
     if (!idx.latest_day) fail('days/index.json: no latest_day (the newest day in the log, which may be ahead of today)');
     else if (newest && idx.latest_day !== newest) fail(`days/index.json: latest_day ${idx.latest_day} is not the newest day in the log (${newest})`);
     else note(`latest_day: ${idx.latest_day} (newest day in the log; today is ${todayIST})`);
+    // `last` is the day the log has reached, so it cannot be a day that has not
+    // happened: a file saying the log runs to 2 Jan tells a reader the site got there.
+    // posted / span / gaps / counts describe the site as it stands, so they are counted
+    // over the days that have arrived and no others. (31 Dec)
+    const shown = (idx.days || []).filter(e => !e.date || e.date <= todayIST);
+    if (!idx.last) fail('days/index.json: no last (the day the log has reached)');
+    else if (idx.last > todayIST) fail(`days/index.json: last ${idx.last} is ahead of today (${todayIST}) - the log cannot have reached a day that has not happened`);
+    else if (shown.length && idx.last < shown.map(e => e.date).sort().slice(-1)[0]) fail(`days/index.json: last ${idx.last} is behind the newest day it lists (${shown.map(e => e.date).sort().slice(-1)[0]})`);
+    else {
+      const posted = shown.reduce((n, e) => n + (e.count || (e.hasPiece ? 1 : 0)), 0);
+      if (idx.posted !== posted) fail(`days/index.json: posted ${idx.posted} but the days that have arrived hold ${posted} pieces`);
+      if (idx.span !== shown.length) fail(`days/index.json: span ${idx.span} but ${shown.length} days have arrived`);
+      const sum = Object.values(idx.counts || {}).reduce((a, b) => a + b, 0);
+      if (sum !== posted) fail(`days/index.json: counts add up to ${sum}, not to the ${posted} pieces that have arrived`);
+      if (sum === posted && idx.posted === posted) note(`index stamps: last ${idx.last}, posted ${posted}, span ${shown.length}, gaps ${idx.gaps}, counts add up to ${sum} (today ${todayIST})`);
+    }
   }
   const future = stamps.filter(s => s.value > todayIST);
   if (future.length) fail('a build-sounding stamp is in the future: ' + future.map(s => `${s.where} ${s.key}=${s.value}`).join(', ') + ` (today is ${todayIST}) - name a content date for what it is instead`);
