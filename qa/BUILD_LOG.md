@@ -432,3 +432,33 @@ Still open, and not part of this publish: the archive page draws one card per da
 links it to that day's first piece, so the second piece of a day cannot be opened from
 the archive - true of 21, 25 and 27 Dec as well as today. The portfolio's log gives each
 one its own control; the archive needs the same.
+
+## 30 Dec 2026 (later) - every piece on a day is reachable, and the day's card is the piece's own frame
+
+COIL went live on origin and was played on the real URL before this delta was written. Two
+faults showed up on the live page, and both were in the site rather than in the piece.
+
+- **A same-day take had no frame.** In a lightbox, "Next takes" lists the other pieces of
+  that day before the days before it. Those entries were built as `{piece, title}` with no
+  poster, so the strip drew a bare word while every other take drew a frame - visible on
+  COIL (PRESS), BOARDED (CARRIER) and BHOR (STUDY 02, STACK). The fix is the field the
+  renderer already reads: `poster: q.poster`.
+- **The archive could only open a day's first piece.** `days/index.html` made the whole
+  card one link to the first piece and printed "2 pieces: PRESS · COIL" as plain text, so
+  the second piece of 21, 25, 27 and 30 Dec had no way in from the log. A day with more
+  than one piece is now a plain card with a link on the first piece and, under the meta
+  line, one "Also that day: <title>" link per other piece - the same words the portfolio
+  log uses. The links resolve through the catalogue's own ids, so a piece with no catalogue
+  entry on that date fails the claim check instead of silently rendering nothing.
+
+**coil-card.png is gone.** It was a 1080x584 crop of the piece, 574 KB, and the card now
+uses the piece's own poster at 4:5 like every other piece without card art. The file is
+removed, its `cardPoster`/`cardRatio` entries are gone from `works.js`, the day file and
+the index, and `provenance.json` no longer lists it as a measured file.
+
+The claim check grew one rule: for every day that holds more than one piece, the day must
+name each piece, the catalogue must have an entry dated that day under that title, and the
+archive page must draw a per-piece link. It was broken twice before it was trusted - once
+by dropping COIL from the day's pieces (failed: "says 2 pieces but names 1"), once by
+renaming the link wording in the page (failed: "draws no per-piece link"). Gate on this
+tree: 15/15 units, gate code `48912bbc515396ec`, tree `49864c996d115484`.

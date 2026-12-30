@@ -540,6 +540,25 @@ const COLOUR_EXCEPTIONS = {
     if (!statesTotal) fail('days/index.html: the count line does not state a total that equals with-a-piece + empty');
     else note(`archive count: ${withPiece + missing} days = ${withPiece} with a piece + ${missing} empty, ${pieces} pieces (the page computes the same sum)`);
     if (pieces !== shown.reduce((n, e) => n + (e.count || (e.hasPiece ? 1 : 0)), 0)) fail('archive count: the piece total disagrees with the day entries');
+
+    // A day that holds more than one piece has to be able to hand a visitor each of
+    // them. The wall draws one card per day, so a second piece is only reachable if
+    // the day names it, the catalogue has an entry for it on that date, and the card
+    // links it. Any of the three missing and the piece is on the site but not in the
+    // log. (30 Dec)
+    for (const e of shown) {
+      if (!e.hasPiece || !(e.count > 1)) continue;
+      const titles = e.titles || [];
+      const list = e.pieces || [];
+      if (list.length !== e.count) fail(`archive: ${e.date} says ${e.count} pieces but names ${list.length}`);
+      for (const t of titles) {
+        const hit = (works.pieces || []).some(p => p.added === e.date && p.title === t);
+        if (!hit) fail(`archive: ${e.date} names the piece "${t}" but the catalogue has no entry dated that day, so the card cannot link it`);
+      }
+    }
+    if (shown.some(e => e.hasPiece && e.count > 1) && !/Also that day:/.test(page)) {
+      fail('days/index.html: a day with more than one piece draws no per-piece link, so the later pieces are unreachable from the log');
+    }
   }
 }
 

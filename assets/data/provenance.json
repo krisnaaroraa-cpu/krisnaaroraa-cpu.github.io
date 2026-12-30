@@ -316,8 +316,7 @@
       "media_basis": "authored",
       "measured_files": [
         "assets/media/coil.mp4",
-        "assets/media/coil-poster.jpg",
-        "assets/media/coil-card.png"
+        "assets/media/coil-poster.jpg"
       ],
       "honesty": "Spec work. No client, no brief. The coil, the surface and the light are invented; every frame is drawn in code. The sound is synthesised; no stock, no third-party assets.",
       "honesty_basis": "Spec work with no client and no brief, stated by the maker: the coil, the surface and the light are invented, every frame is drawn in code, and the sound is synthesised. What the file shows: one 24.000 s H.264 stream at 1080x1350, 576 frames at 24 fps, with an AAC track and no other media; the poster is a still taken from 8.0 s of that same file."

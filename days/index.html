@@ -62,6 +62,10 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
 .day-m{margin-bottom:0}
 .day > .day-m{margin-top:auto;padding-top:6px}
 .day-more{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,179,71,.8);margin:6px 0 0}
+.day-main{display:flex;flex-direction:column;flex:1;min-width:0;color:inherit}
+.day-alt{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin:5px 0 0}
+.day-alt a{color:rgba(255,179,71,.9);border-bottom:1px solid rgba(255,179,71,.3);padding-bottom:1px}
+.day-alt a:hover{color:var(--amber);border-bottom-color:var(--amber)}
 .foot{margin-top:clamp(40px,7vw,90px);padding-top:20px;border-top:1px solid var(--line);color:var(--faint);
   font-size:13px;max-width:70ch}
 .foot a{border-bottom:1px solid rgba(244,240,232,.28)}
@@ -93,7 +97,7 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
 (function () {
   var wall = document.getElementById("wall");
   var countEl = document.getElementById("count");
-  var anchors = {};   // date -> first works.js id on that day, for a link back to the piece
+  var anchors = {};   // date -> every works.js piece on that day, in order, so each piece can be linked
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -111,11 +115,32 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
 
   function card(e) {
     var isGap = !e.hasPiece;
-    var href = e.href || (anchors[e.date] ? "/index.html#piece-" + anchors[e.date] : null);
-    var el = document.createElement(href && !isGap ? "a" : "div");
+    var onDay = (anchors[e.date] || []).slice();
+    // the catalogue is in its own order, which is not the day's order: the card has to
+    // point at the piece the day calls first, so sort the day's entries by that order.
+    if (e.pieces && e.pieces.length) {
+      var dayOrder = e.pieces.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); })
+        .map(function (q) { return q.title; });
+      var rank = function (q) { var i = dayOrder.indexOf(q.title); return i < 0 ? 99 : i; };
+      onDay.sort(function (a, b) { return rank(a) - rank(b); });
+    }
+    var href = e.href || (onDay.length ? "/index.html#piece-" + onDay[0].id : null);
+    // A day that holds more than one piece cannot be one link: the card would open
+    // only the first piece and the others would be unreachable from the log. Those
+    // days become a plain card with a link on the first piece and one link per
+    // other piece below it, worded the same way the portfolio log words it. (30 Dec)
+    var multi = !isGap && ((e.pieces && e.pieces.length > 1) || e.count > 1);
+    var el = document.createElement(href && !isGap && !multi ? "a" : "div");
     el.className = "day" + (isGap ? " gap" : "");
     el.setAttribute("data-date", e.date);
-    if (href && !isGap) el.href = href;
+    if (href && !isGap && !multi) el.href = href;
+    // what the thumb and the title hang from: the card itself, or the first piece's link
+    var host = el;
+    if (multi && href) {
+      host = document.createElement("a");
+      host.className = "day-main";
+      host.href = href;
+    }
 
     var n = document.createElement("p");
     n.className = "day-n";
@@ -158,23 +183,42 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
         th.appendChild(v);
       }
     }
-    el.appendChild(th);
+    host.appendChild(th);
 
     var t = document.createElement("p");
     t.className = "day-t";
     t.textContent = isGap ? "No piece" : (e.title || "Untitled");
-    el.appendChild(t);
+    host.appendChild(t);
+    if (host !== el) el.appendChild(host);
 
     var m = document.createElement("p");
     m.className = "day-m";
     m.textContent = isGap ? "a gap in the run" : (e.meta || (e.category || ""));
     el.appendChild(m);
 
-    if (!isGap && e.count > 1 && e.titles && e.titles.length > 1) {
+    if (multi) {
+      var count = e.count || (e.pieces ? e.pieces.length : 1);
       var more = document.createElement("p");
       more.className = "day-more";
-      more.textContent = e.count + " pieces: " + e.titles.join(" · ");
+      more.textContent = count + " pieces";
       el.appendChild(more);
+      // every piece after the first gets its own way in, in the same words the
+      // portfolio log uses for a second piece on a day. (30 Dec)
+      var listed = (e.pieces && e.pieces.length ? e.pieces.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }) : [])
+        .map(function (q) { return q.title; });
+      var firstTitle = onDay.length ? onDay[0].title : e.title;
+      listed.forEach(function (title, i) {
+        if (!title || i === 0 || title === firstTitle) return;
+        var hit = onDay.filter(function (q) { return q.title === title; })[0];
+        if (!hit) return;
+        var alt = document.createElement("p");
+        alt.className = "day-alt";
+        var a = document.createElement("a");
+        a.href = "/index.html#piece-" + hit.id;
+        a.textContent = "Also that day: " + title;
+        alt.appendChild(a);
+        el.appendChild(alt);
+      });
     }
     return el;
   }
@@ -242,7 +286,10 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
         .catch(function () { return { pieces: [] }; })
         .then(function (w) {
           (w.pieces || []).forEach(function (p) {
-            if (p.added && !anchors[p.added]) anchors[p.added] = p.id;
+            if (!p.added) return;
+            if (!anchors[p.added]) anchors[p.added] = [];
+            var seen = anchors[p.added].some(function (q) { return q.id === p.id; });
+            if (!seen) anchors[p.added].push({ id: p.id, title: p.title });
           });
           paint(idx);
         });

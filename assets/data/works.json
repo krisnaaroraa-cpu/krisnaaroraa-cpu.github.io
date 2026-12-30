@@ -569,7 +569,7 @@
       "media": "/assets/media/coil.mp4",
       "poster": "/assets/media/coil-poster.jpg",
       "ratio": "4:5",
-      "cardRatio": "1080:584",
+      "cardRatio": null,
       "href": null,
       "anchor": "/index.html#piece-coil",
       "openUrl": "/index.html#piece-coil",

@@ -374,7 +374,9 @@
       var at = p._index || 0, sibs = p._siblings;
       for (var k = 1; k < sibs.length && next.length < 3; k++) {
         var q = sibs[(at + k) % sibs.length];
-        if (q && q !== p && q.title !== p.title) next.push({ piece: q, title: q.title });
+        // the sibling needs its poster as well as its title: without it the take
+        // renders as a bare word while every other take in the strip has a frame. (30 Dec)
+        if (q && q !== p && q.title !== p.title) next.push({ piece: q, title: q.title, poster: q.poster });
       }
     }
     var list = chain();
