@@ -298,3 +298,82 @@ works.
 Gate on this tree: 15/15 units in one run, gate code `7d5111e4bafe37bd`, tree
 `2939148efa8fda1e` (layout 29/29/31/29/29/29/34/29/29, stack 49, pieces 7, honesty 17,
 sound 6, claims 34, interact 56).
+
+## 30 Dec 2026 - The Room Remembers is off the site
+
+The piece was a still with a title over it: three frames at 2.8 s, 12.6 s and 22.4 s are
+the same silhouette against the same window, nothing measurable moves until 28.0 s, and
+the title arrives at 32.2 s. Judged against the bar the site is held to, that is not a
+piece, so it was taken down rather than re-encoded or left to age.
+
+What went with it: its entry in `works.js` and `works.json` (the grid), its record in
+`provenance.json` (including the `unlogged_pieces` note that said it belonged to the
+grid and not the day log), its entry in the world scene's `pieces.js`, its id in
+`SCENE_IDS`, and the three files - `the-room-remembers.mp4`, its poster and its card.
+It never had a day file, so no day in the log changes and `days/index.json` still holds
+13 days and 18 pieces.
+
+The catalogue is 25 pieces now. The claim checker re-derived every remaining claim and
+passed on 25; the colour scan reads 52 of 52 referenced videos; the faststart scan reads
+18 videos. `publish.py` regenerated `works.json` from `works.js`, so the two agree.
+
+Gate on this tree: 15/15 units, gate code `7d5111e4bafe37bd`, tree `7b9a7925e9f41484`
+(layout 29/29/31/29/29/29/34/29/29, stack 49, pieces 7, honesty 17, sound 6, claims 32,
+interact 56). The interact unit crashed twice with "Attempted to use detached Frame"
+after 55 checks, both times on the last step of the intro game at 1280, and passed 56/0
+on the third run. It fails closed - a crash is red - but this build's 15/15 is across
+three interact runs, not one.
+
+## 30 Dec 2026 - three pieces withdrawn, two days named, and a line that adds up
+
+NEEL, WEIGHT and FOLD / THIRTY came off the site on the same rule that removed The
+Room Remembers. Measured on the focus region the pieces declare, NEEL sits at 39-61%
+near-static with up to 8.3 s of nothing moving, WEIGHT at 68-76% with a 14.4 s quiet
+stretch, FOLD at 67-72% with 12.8 s. A piece that holds still for twelve seconds is a
+still with a title on it, whatever the intent.
+
+NEEL and FOLD were the only pieces on their days, so 22 Dec and 26 Dec leave the log
+entirely: 11 days, 15 pieces, 2 gaps. WEIGHT came out of 21 Dec and the day stays
+(SPILL, Digital Arrest). The catalogue is 22 pieces - the 15 day pieces, six web
+builds that were never day pieces, and one still from before the log began.
+
+**The two empty days are named, not hidden.** The archive page now prints, under its
+count line, "Two days are empty: 22 Dec and 26 Dec. Those pieces didn't meet the bar
+and were withdrawn." An empty day is a decision; saying so is stronger than leaving a
+hole in a wall that a visitor might read as a broken page. Two bugs came out of writing
+it: the gap scan started from the manifest's start date, which put 20 Dec - the day
+before the run - in the list, and the date keys came from `toISOString()`, which turns
+midnight IST into the previous UTC day. Both are fixed.
+
+**The count line now has to add up.** It printed a total, a piece count and a breakdown
+that did not sum: "8 days ... 8 with a piece ... 2 empty" is ten days by its own
+numbers. The total is now with-a-piece + empty, and `check-claims.mjs` refuses the build
+when the page's arithmetic disagrees with the index. Broken on purpose (total = with a
+piece) it fails with one problem; restored, it reports "10 days = 8 with a piece + 2
+empty, 12 pieces".
+
+**`publish.py` builds before it checks.** It ran the checks first, and the checks read
+`days/index.json` - so withdrawing a piece left the old index naming media that no longer
+exists and the publish refused to build the index that would have fixed it. It now loads
+the day files, builds and writes the index, then runs every check.
+
+**`works.json` no longer carries a date from the future.** Its `generated` stamp took the
+newest `added` in the catalogue, and three pieces are dated ahead (31 Dec, 1 Jan, 2 Jan)
+because they go live on their own day. The public file said `2027-01-02`. It now stamps
+the newest piece actually published, clamped to today in IST: `2026-12-30`.
+
+**The uploader pages are gone.** `/uploader/`, `privacy.html` and `terms.html` were a
+personal tool's pages, live on this domain, unlinked from the portfolio. Nothing in the
+site referred to them except each other.
+
+**The interact unit no longer dies on a navigation.** Its crash was "Attempted to use
+detached Frame" while it polled the intro game's state every 25 ms: the page navigated
+mid-poll and the harness ended as exit 2 with 0 problems, which reads as a broken build.
+The poll now goes through a guard that records "the page navigated during the intro" as
+a named problem, and the harness's catch records a navigation as a failure (exit 1)
+rather than a crash (exit 2). Proved by forcing a reload into the page: before, exit 2;
+after, exit 1 with the problem named.
+
+Gate on this tree: 15/15 units in one run, gate code `48912bbc515396ec`, tree
+`439137f67efcf2cb` (layout 29/29/31/29/29/29/34/29/29, stack 49, pieces 7, honesty 17,
+sound 6, claims 35, interact 56).

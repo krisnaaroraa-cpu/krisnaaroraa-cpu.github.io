@@ -143,6 +143,26 @@ def main():
     # Any failure here stops the publish: a wrong number does not go out.
     # The tools live in qa/ beside this file, so a clone runs the same checks.
     here = os.path.dirname(os.path.abspath(__file__))
+
+    # Build the index BEFORE the checks. The checks read days/index.json, so when a
+    # piece is withdrawn the old index still names media that no longer exists and the
+    # run refuses to build the very index that would fix it. (30 Dec: three pieces were
+    # withdrawn and publish.py could not get past its own claim check.)
+    days, errors = load_days()
+    if errors:
+        print("REFUSING: the day files are not clean")
+        for e in errors:
+            print("  -", e)
+        sys.exit(1)
+    idx = build(days)
+    if idx is not None:
+        os.makedirs(DAYS, exist_ok=True)
+        with open(os.path.join(DAYS, "index.json"), "w", encoding="utf-8") as f:
+            json.dump(idx, f, indent=1)
+        print(f"{idx['posted']} pieces across {idx['span']} days, {idx['gaps']} gaps, from {idx['start']} to {idx['last']}")
+        print("counts:", json.dumps(idx["counts"]))
+        print("wrote days/index.json")
+
     for step in ("genworks.mjs", "gen-lab-size.mjs", "check-data.mjs", "check-claims.mjs", "check-demo-banner.mjs", "check-faststart.mjs"):
         r = subprocess.run(["node", os.path.join(here, "qa", step)], capture_output=True, text=True,
                            env={**os.environ, "SITE_ROOT": here})
@@ -153,24 +173,8 @@ def main():
             sys.exit(1)
         print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "qa/" + step + " ok")
 
-    days, errors = load_days()
-    if errors:
-        print("REFUSING: the day files are not clean")
-        for e in errors:
-            print("  -", e)
-        sys.exit(1)
-    idx = build(days)
-    if idx is None:
-        print("no day files yet; nothing to build")
-        return
-    print(f"{idx['posted']} pieces across {idx['span']} days, {idx['gaps']} gaps, from {idx['start']} to {idx['last']}")
-    print("counts:", json.dumps(idx["counts"]))
     if a.check:
-        return
-    os.makedirs(DAYS, exist_ok=True)
-    with open(os.path.join(DAYS, "index.json"), "w", encoding="utf-8") as f:
-        json.dump(idx, f, indent=1)
-    print("wrote days/index.json")
+        print("checked, index rebuilt")
     if a.deploy:
         print("REFUSING to deploy: surge is retired (Main, 23 Dec 09:22) and github.io is published by the repo agent.")
         print("Send the changed files to Main as a delta with hashes instead.")

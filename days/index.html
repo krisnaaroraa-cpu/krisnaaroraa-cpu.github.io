@@ -82,6 +82,7 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
   <h1>Every day,<br><em>in order.</em></h1>
   <p class="lede">One piece a day. This is the whole record, oldest first: every day that has a piece on it, and the days that do not, so the run can be counted rather than claimed.</p>
   <p class="count" id="count"></p>
+  <p class="count" id="gapnote"></p>
 
   <div class="wall" id="wall" aria-label="Every day of the log, oldest first"></div>
 
@@ -188,8 +189,49 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
     var withPiece = days.filter(function (e) { return e.hasPiece; }).length;
     var pieces = days.reduce(function (s, e) { return s + (e.count || (e.hasPiece ? 1 : 0)); }, 0);
     var gaps = days.length - withPiece;
-    countEl.textContent = days.length + " days · " + pieces + " pieces · " +
-      (gaps ? withPiece + " days with a piece · " + gaps + " without" : "no gaps");
+
+    // Days that are missing from the run entirely - a date between the first and the
+    // last with no piece on it - are named rather than left as a hole in the wall.
+    // An empty day is a decision, not an accident, and saying so is stronger than
+    // letting a visitor wonder whether the page is broken. (30 Dec)
+    var note = document.getElementById("gapnote");
+    if (note) {
+      var have = {};
+      days.forEach(function (e) { have[e.date] = 1; });
+      var missing = [];
+      // from the first day that HAS a piece to the last, not from the manifest's
+      // start: the run begins at the first piece, and a date before it is not a gap
+      // in the run. (The manifest starts a day early, which put 20 Dec in the list.)
+      var first = days.filter(function (e) { return e.hasPiece; })[0];
+      if (first && idx.last) {
+        var d = new Date(first.date + "T00:00:00+05:30");
+        var end = new Date(idx.last + "T00:00:00+05:30");
+        while (d <= end) {
+          // the key has to be the IST date: a Date built at midnight +05:30 is the
+          // previous day in UTC, so toISOString() named 20 Dec for the 21st and put a
+          // day before the run in the list.
+          var k = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Calcutta", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+          if (!have[k] && k <= todayIST) missing.push(k);
+          d = new Date(d.getTime() + 86400000);
+        }
+      }
+      // the total first, then the breakdown that adds up to it: with-a-piece + empty.
+      // The earlier line printed the days WITH a piece where the total belonged, so
+      // "8 days ... 8 with a piece ... 2 empty" disagreed with itself. (30 Dec)
+      var total = withPiece + missing.length;
+      countEl.textContent = total + " days · " + pieces + " pieces · " +
+        (missing.length ? withPiece + " with a piece · " + missing.length + " empty" : "no gaps");
+      if (!missing.length) { note.textContent = ""; }
+      else {
+        var label = function (k) {
+          return new Date(k + "T00:00:00+05:30").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+        };
+        var names = missing.map(label);
+        var list = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+        var word = missing.length === 1 ? "One day is" : (missing.length === 2 ? "Two days are" : missing.length + " days are");
+        note.textContent = word + " empty: " + list + ". Those pieces didn't meet the bar and were withdrawn.";
+      }
+    }
   }
 
   fetch("index.json", { cache: "no-store" })

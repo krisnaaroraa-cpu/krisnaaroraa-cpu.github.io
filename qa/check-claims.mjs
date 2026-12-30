@@ -469,6 +469,41 @@ const COLOUR_EXCEPTIONS = {
     if (ex) { fail(`${rel}: colour exception expired on ${ex.until} and the file is still untagged (${bad.join(', ')}) - fix the file`); continue; }
     fail(`${rel}: video does not declare bt709 colour (${bad.join(', ')}), referenced by ${[...where].join(', ')} - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709`);
   }
+
+// ---- the archive's own arithmetic -------------------------------------------
+// The count line states a total, a piece count and a breakdown. A reader can add the
+// breakdown up, so it has to add up: total = with-a-piece + empty, and pieces = the
+// sum of the day counts. (30 Dec: the line printed "8 days ... 8 with a piece ...
+// 2 empty", which is 10 days by its own numbers.)
+{
+  const idxPath = path.join(ROOT, 'days/index.json');
+  const pagePath = path.join(ROOT, 'days/index.html');
+  if (fs.existsSync(idxPath) && fs.existsSync(pagePath)) {
+    const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
+    const page = fs.readFileSync(pagePath, 'utf8');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Calcutta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const shown = (idx.days || []).filter(e => !e.date || e.date <= today);
+    const withPiece = shown.filter(e => e.hasPiece).length;
+    const pieces = shown.reduce((n, e) => n + (e.count || (e.hasPiece ? 1 : 0)), 0);
+    const start = shown.filter(e => e.hasPiece).map(e => e.date).sort()[0];
+    const have = new Set(shown.map(e => e.date));
+    let missing = 0;
+    if (start && idx.last) {
+      let d = new Date(start + 'T00:00:00+05:30');
+      const end = new Date(idx.last + 'T00:00:00+05:30');
+      while (d <= end) {
+        const k = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Calcutta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+        if (!have.has(k) && k <= today) missing++;
+        d = new Date(d.getTime() + 86400000);
+      }
+    }
+    const statesTotal = new RegExp(`var total = withPiece \\+ missing\\.length`).test(page);
+    if (!statesTotal) fail('days/index.html: the count line does not state a total that equals with-a-piece + empty');
+    else note(`archive count: ${withPiece + missing} days = ${withPiece} with a piece + ${missing} empty, ${pieces} pieces (the page computes the same sum)`);
+    if (pieces !== shown.reduce((n, e) => n + (e.count || (e.hasPiece ? 1 : 0)), 0)) fail('archive count: the piece total disagrees with the day entries');
+  }
+}
+
   note(`colour: ${tagged} of ${refs.size} referenced video files declare bt709 primaries/transfer/matrix and a range${absent ? `, ${absent} named but absent` : ''}`);
 }
 

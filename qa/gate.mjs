@@ -1256,13 +1256,30 @@ async function run() {
       else if (cold.visibleFront) add('game', `${label}: the front was visible behind the gate`);
       else ok(`${label}: cold visit is gated, ${cold.hiddenSections} sections held back`);
 
-      // play it: press only when the playhead is genuinely inside the range
+      // play it: press only when the playhead is genuinely inside the range.
+      // The state is polled every 25ms while the intro runs. If the page navigates
+      // during that poll the frame detaches and page.evaluate throws, and the whole
+      // unit used to die as a harness crash ("Attempted to use detached Frame") - which
+      // reads as a broken build when the real finding is that the page reloaded. Poll
+      // through this guard so a navigation is recorded as the failure it is. (30 Dec:
+      // two crashes in a row on this exact step, both at 1280.)
+      let detached = false;
+      const stateOf = async () => {
+        try { return await page.evaluate(() => window.__gate.state()); }
+        catch (e) {
+          const m = String((e && e.message) || e);
+          if (/detached Frame|Execution context was destroyed|Cannot find context|Target closed/i.test(m)) { detached = true; return null; }
+          throw e;
+        }
+      };
       let cleared = 0;
       for (let level = 0; level < 3; level++) {
-        const before = await page.evaluate(() => window.__gate.state());
+        const before = await stateOf();
+        if (!before) { add('game', `${label}: the page navigated during the intro (frame detached before level ${level + 1})`); break; }
         let pressed = false;
         for (let i = 0; i < 220 && !pressed; i++) {
-          const st = await page.evaluate(() => window.__gate.state());
+          const st = await stateOf();
+          if (!st) { add('game', `${label}: the page navigated during the intro (frame detached at level ${level + 1})`); break; }
           if (st.pos >= st.r0 + 0.02 && st.pos <= st.r0 + st.rw - 0.02) {
             await page.keyboard.press('Space');
             pressed = true;
@@ -1272,12 +1289,14 @@ async function run() {
         }
         if (!pressed) { add('game', `${label}: the playhead never entered the range at level ${level + 1}`); break; }
         await settle(page, 1100);
-        const after = await page.evaluate(() => window.__gate.state());
+        const after = await stateOf();
+        if (!after) { add('game', `${label}: the page navigated during the intro (frame detached after level ${level + 1})`); break; }
         if (after.cleared > before.cleared) cleared = after.cleared;
         else add('game', `${label}: a press inside the range did not clear level ${level + 1}`);
       }
       await settle(page, 1600);
-      const end = await page.evaluate(() => ({
+      let end = null;
+      try { end = await page.evaluate(() => ({
         cleared: window.__gate.state().cleared,
         gateGone: document.getElementById('gate').hasAttribute('hidden') || getComputedStyle(document.getElementById('gate')).display === 'none',
         gated: document.body.classList.contains('is-gated'),
@@ -1285,8 +1304,9 @@ async function run() {
         marker: window.__marker === 1,
         frontVisible: (function () { const f = document.getElementById('top'); return f ? getComputedStyle(f).display !== 'none' : false; })(),
         scrolled: window.scrollY
-      }));
-      if (end.cleared !== 3) add('game', `${label}: ${end.cleared} levels cleared, expected 3`);
+      })); } catch (e) { if (!detached) throw e; }
+      if (!end) add('game', `${label}: the page navigated during the intro, so the end state could not be read`);
+      else if (end.cleared !== 3) add('game', `${label}: ${end.cleared} levels cleared, expected 3`);
       else if (!end.gateGone || end.gated) add('game', `${label}: the gate did not step aside after the third clear`);
       else if (end.stillLocked) add('game', `${label}: ${end.stillLocked} sections are still held back`);
       else if (!end.frontVisible) add('game', `${label}: the front is still hidden after clearing`);
@@ -1361,10 +1381,23 @@ async function run() {
 }
 
 run().catch(e => {
-  console.error('harness crashed:', e);
+  // A page that navigates while a check is reading it destroys the frame and every
+  // later page.evaluate throws. That is a finding about the page, not a crash in the
+  // harness, and it used to end the unit as exit 2 with 0 problems - which reads as a
+  // broken gate instead of "the page reloaded mid-check". It is recorded as a problem
+  // now, so the run is red with a reason. (30 Dec: the intro game at 1280 did this
+  // twice, and the same error came back when a reload was forced on purpose.)
+  const msg = String((e && e.message) || e);
+  const navigated = /detached Frame|Execution context was destroyed|Cannot find context|Target closed/i.test(msg);
+  if (navigated) {
+    problems.push({ kind: 'navigation', msg: `the page navigated while a check was reading it: ${msg.slice(0, 160)}` });
+    console.error('the page navigated mid-check:', msg);
+  } else {
+    console.error('harness crashed:', e);
+  }
   try {
-    fs.writeFileSync(`${OUT}/gate.json`, JSON.stringify({ when: new Date().toISOString(), crashed: String(e), problems, passed: false, checks: notes }, null, 2));
+    fs.writeFileSync(`${OUT}/gate.json`, JSON.stringify({ when: new Date().toISOString(), crashed: navigated ? null : String(e), problems, passed: false, checks: notes }, null, 2));
   } catch (_) {}
-  process.exitCode = 2;
+  process.exitCode = navigated ? 1 : 2;
   try { server.close(); } catch (_) {}
 });

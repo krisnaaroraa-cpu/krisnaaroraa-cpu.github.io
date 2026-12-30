@@ -36,7 +36,12 @@ const pieces = src.map(p => {
 });
 // deterministic: the stamp is the newest piece date, so the file only changes
 // when the work changes, never because a day passed.
-const today = pieces.map(p => p.added).filter(Boolean).sort().pop();
+// The stamp is the newest piece that has actually been published, not the newest entry
+// in the catalogue: three pieces are dated in the future and go live on their own day,
+// so taking the maximum over every entry stamped this file 2027-01-02 - a public file
+// from the future, which reads as a tell. (30 Dec)
+const IST_TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Calcutta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const today = pieces.map(p => p.added).filter(d => d && d <= IST_TODAY).sort().pop() || IST_TODAY;
 const out = { site: '/', generated: today, count: pieces.length, pieces };
 fs.writeFileSync(ROOT + '/assets/data/works.json', JSON.stringify(out, null, 2) + '\n');
 console.log('works.json written from works.js: ' + pieces.length + ' pieces');

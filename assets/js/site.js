@@ -16,7 +16,7 @@
   // it goes live on its own day at 00:00 IST with no push and no promotion step.
   var SHOWN = PIECES.filter(function (p) { return !p.held && (!p.added || p.added <= istToday()); });
   var CAT = { edit: "Edit", motion: "Motion", "3d": "3D", web: "Web", logo: "Logo animation" };
-  var SCENE_IDS = ["stack", "the-room-remembers", "spill-thirty", "digital-arrest"];
+  var SCENE_IDS = ["stack", "spill-thirty", "digital-arrest"];
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var touch = window.matchMedia("(hover:none)").matches;
 

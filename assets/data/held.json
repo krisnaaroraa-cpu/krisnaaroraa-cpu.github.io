@@ -1,82 +1,70 @@
 {
- "held": [
-  {
-   "id": "spec-bhor",
-   "title": "BHOR",
-   "bucket": "hide",
-   "url": "/assets/media/spec-bhor.mp4"
-  },
-  {
-   "id": "spec-study02",
-   "title": "STUDY 02",
-   "bucket": "hide",
-   "url": "/assets/media/spec-study02.mp4"
-  },
-  {
-   "id": "slate-thirty",
-   "title": "SLATE",
-   "bucket": "hide",
-   "url": "/assets/media/slate30-web.mp4"
-  },
-  {
-   "id": "fold-thirty",
-   "title": "FOLD / THIRTY",
-   "bucket": "hide",
-   "url": "/assets/media/fold30-web.mp4"
-  },
-  {
-   "id": "spill-thirty",
-   "title": "SPILL",
-   "bucket": "hide",
-   "url": "/assets/media/spill-thirty.mp4"
-  },
-  {
-   "id": "weight-thirty",
-   "title": "WEIGHT",
-   "bucket": "hide",
-   "url": "/assets/media/weight-thirty.mp4"
-  },
-  {
-   "id": "room-build",
-   "title": "Room Build",
-   "bucket": "hide",
-   "url": "/assets/media/room-build.jpg"
-  },
-  {
-   "id": "web-lohavira",
-   "title": "Lohavira",
-   "bucket": "hide",
-   "url": "/web/lohavira/"
-  },
-  {
-   "id": "web-bhunno",
-   "title": "Bhunno",
-   "bucket": "hide",
-   "url": "/web/bhunno/"
-  },
-  {
-   "id": "web-aalind",
-   "title": "Aalind Studio",
-   "bucket": "hide",
-   "url": "/web/aalind-studio/"
-  },
-  {
-   "id": "web-chhaon",
-   "title": "Chhaon",
-   "bucket": "hide",
-   "url": "/web/chhaon/"
-  },
-  {
-   "id": "web-shwetdant",
-   "title": "Shwetdant",
-   "bucket": "hide",
-   "url": "/web/shwetdant/"
-  },
-  {
-   "id": "web-shikshavira",
-   "title": "Shikshavira",
-   "bucket": "hide",
-   "url": "/web/shikshavira/"
-  }
- ]
+  "held": [
+    {
+      "id": "spec-bhor",
+      "title": "BHOR",
+      "bucket": "hide",
+      "url": "/assets/media/spec-bhor.mp4"
+    },
+    {
+      "id": "spec-study02",
+      "title": "STUDY 02",
+      "bucket": "hide",
+      "url": "/assets/media/spec-study02.mp4"
+    },
+    {
+      "id": "slate-thirty",
+      "title": "SLATE",
+      "bucket": "hide",
+      "url": "/assets/media/slate30-web.mp4"
+    },
+    {
+      "id": "spill-thirty",
+      "title": "SPILL",
+      "bucket": "hide",
+      "url": "/assets/media/spill-thirty.mp4"
+    },
+    {
+      "id": "room-build",
+      "title": "Room Build",
+      "bucket": "hide",
+      "url": "/assets/media/room-build.jpg"
+    },
+    {
+      "id": "web-lohavira",
+      "title": "Lohavira",
+      "bucket": "hide",
+      "url": "/web/lohavira/"
+    },
+    {
+      "id": "web-bhunno",
+      "title": "Bhunno",
+      "bucket": "hide",
+      "url": "/web/bhunno/"
+    },
+    {
+      "id": "web-aalind",
+      "title": "Aalind Studio",
+      "bucket": "hide",
+      "url": "/web/aalind-studio/"
+    },
+    {
+      "id": "web-chhaon",
+      "title": "Chhaon",
+      "bucket": "hide",
+      "url": "/web/chhaon/"
+    },
+    {
+      "id": "web-shwetdant",
+      "title": "Shwetdant",
+      "bucket": "hide",
+      "url": "/web/shwetdant/"
+    },
+    {
+      "id": "web-shikshavira",
+      "title": "Shikshavira",
+      "bucket": "hide",
+      "url": "/web/shikshavira/"
+    }
+  ]
 }

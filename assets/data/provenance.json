@@ -10,23 +10,6 @@
       "media_note": "1080x1350, 15.000 s, 360 frames at 24 fps, h264 + AAC 48 kHz stereo, with audio. Poster is frame 355 of the master; the 1080x584 thumb is a crop of that same frame. The carved name uses Archivo Black (SIL Open Font License 1.1), the same face as SLATE - the only third-party asset. No footage, no stock, no AI image generation.",
       "honesty_basis": "Every clause is checkable against the builder's account and the file: the render is Blender/Cycles from a Python-built scene, the piece was made for this portfolio rather than a client, and the audio is synthesised sample by sample in Python (filtered noise for impacts and shear grind, sine and triangle tones for the low hits, a generated room tone) with no samples, loops, library or music. The file carries an AAC stereo stream, so 'synthesised rather than recorded' is a claim about origin, not presence."
     },
-    "the-room-remembers": {
-      "tools": [
-        "Blender"
-      ],
-      "tools_basis": "Built for this showreel in the studio's own pipeline: a Python-constructed scene rendered headless in Blender with Cycles to PNG frames, then encoded with FFmpeg, 19-22 Dec 2026. No .blend file was saved, so the scene survives as its build scripts.",
-      "media_basis": "authored in the studio's own pipeline",
-      "media_note": "Single 1920x1080 video stream, no audio, 840 frames at 24 fps, 35.000 s, 2.40 Mbps - re-encoded 29 Dec 2026 from the same master (the earlier upload was 1.57 Mbps). Shipped ungraded on the owner's instruction, 22 Dec 2026. The card is a still from frame 23.0 s of this file and it is graded for the grid only, so that it sits with the other cards there; the video itself carries no grade and is much darker than the card. Measured on the 960x540 card: mean L 44.9, nothing at 250 or above, no pixel at 255.",
-      "honesty_basis": "The line describes the file that was shipped: one continuous 35.000 s clip, no audio, rendered in Blender (Cycles) from a scripted scene and published exactly as delivered, with no grade of any kind. 'One take' matches the file's single continuous shot. Corrected 29 Dec 2026: an earlier version of this record said the project and the render came from the author's Drive. They did not."
-    },
-    "fold-thirty": {
-      "tools": [],
-      "tools_basis": "No tool is printed on the card, so no tool claim is made. The honesty line says only that it was modelled and rendered in 3D, which the file supports.",
-      "media_basis": "authored by the owner",
-      "media_note": "1080x1350, 30.000 s, with audio.",
-      "honesty_basis": "The line is limited to what the file shows and the note records: a 3D render made for this portfolio, not client work. The note in works.js says modelled and rendered in 3D; the card prints no tool because none was recorded.",
-      "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -20.9 LUFS integrated, -1.4 dBTP true peak, loudness range 8.6 LU. Now: -18.0 LUFS, -1.3 dBTP, range 8.7 LU (a gain of +2.90 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
-    },
     "spill-thirty": {
       "tools": [
         "Python",
@@ -37,17 +20,6 @@
       "media_note": "1080x1350, 30.000 s, with audio. No stock footage, no third-party music.",
       "honesty_basis": "Frames were drawn in code and encoded with ffmpeg, and the sound was synthesised, per the owner's account of the toolchain and the build scripts used for the piece. The file carries audio, so 'every sound synthesised' is a claim about origin, not about presence.",
       "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -8.9 LUFS integrated, -1.0 dBTP true peak, loudness range 18.7 LU. Now: -18.0 LUFS, -10.1 dBTP, range 18.7 LU (a gain of -9.10 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
-    },
-    "weight-thirty": {
-      "tools": [
-        "Python",
-        "FFmpeg"
-      ],
-      "tools_basis": "Same toolchain as SPILL: Python frames, ffmpeg encode, synthesised sound - stated by the owner.",
-      "media_basis": "authored by the owner",
-      "media_note": "1080x1350, 30.000 s, with audio. No stock footage, no third-party music.",
-      "honesty_basis": "Same toolchain as SPILL: Python-drawn frames, ffmpeg encode, synthesised sound, per the owner's account. The file carries audio.",
-      "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -20.4 LUFS integrated, -1.0 dBTP true peak, loudness range 18.6 LU. Now: -18.1 LUFS, -2.7 dBTP, range 18.7 LU (a gain of +0.00 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
     },
     "digital-arrest": {
       "tools": [
@@ -167,25 +139,6 @@
       "media_note": "1080x1920, 30.000 s, with audio. One shot, no cuts. No stock footage, no third-party music.",
       "honesty_basis": "The note records that the footage is the owner's own SPILL piece shown muted inside the frame, with the copy, timing and score made for this piece; filed as a study because no client sits behind it. The file carries audio, so 'sound' is a claim about origin, not presence.",
       "loudness": "Loudness, re-measured and brought to the site standard on 29 Dec 2026. As it stood: -21.8 LUFS integrated, -3.8 dBTP true peak, loudness range 7.9 LU. Now: -18.0 LUFS, -1.5 dBTP, range 7.9 LU (a gain of +3.80 dB with the true peak held under -1.0 dBTP by a limiter). The video stream is byte-identical to what was published before: only the audio was re-encoded, so every picture measurement stands. The loudness range is unchanged, because a gain change moves the whole programme and not its range. "
-    },
-    "spec-neel": {
-      "tools": [
-        "Python",
-        "Pillow",
-        "FFmpeg"
-      ],
-      "tools_basis": "Every frame is computed in Python with Pillow and NumPy: paper tooth and fibre are generated noise fields, the ink is a density field with a wet rim, its tendrils and satellite are the same field's lobes, and the type is set from Instrument Serif. Frames are encoded with FFmpeg; the soundtrack is synthesised in Python and mixed with FFmpeg. Nothing is photographed, stock, licensed or AI-video generated.",
-      "media_basis": "measured",
-      "measured_files": [
-        "assets/media/spec-neel.mp4",
-        "assets/media/spec-neel-bumper.mp4",
-        "assets/media/spec-neel-poster.jpg",
-        "assets/media/spec-neel-card.jpg"
-      ],
-      "honesty": "Spec work. Neel is an invented brand; this set was made for this piece.",
-      "honesty_basis": "Neel is a name invented for this piece: it appears nowhere on the site as a client, a studio or a brand with a history, and the piece is filed under spec work on the card and in the honesty line. The set was made in this workspace on 26 Dec 2026 from the code and files listed here, so the 'generated in code' claim is a statement about how these exact files were produced, not a claim about technique in general.",
-      "claims": [],
-      "added": "2026-12-26"
     },
     "carrier": {
       "tools": [
@@ -355,7 +308,6 @@
   },
   "unlogged_pieces": {
     "_what": "Pieces that appear in the lightbox but deliberately not in a day file. A piece that is in no day file and not listed here is an oversight, and is not published.",
-    "the-room-remembers": "Showreel piece: it belongs to the works grid, not the day log (owner's instruction, 22 Dec 2026).",
     "room-build": "Predates the day log: added 18 Dec, the log starts 21 Dec. A working-view still from a Blender room study."
   },
   "fiction": {
