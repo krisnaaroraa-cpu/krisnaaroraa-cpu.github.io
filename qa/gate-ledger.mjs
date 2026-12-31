@@ -36,6 +36,8 @@ const UNITS = [
   // base manifest is supplied, and says so plainly when it is not. (31 Dec)
   { name: 'handover', phase: 'handover', env: {} },
   { name: 'pieces', phase: 'pieces', env: {} },
+  // the two hand-written lab pages: shell, footer, drop zone, console, overflow (31 Dec)
+  { name: 'labpages', phase: 'labpages', env: {} },
   { name: 'honesty', phase: 'honesty', env: {} },
   { name: 'sound', phase: 'sound', env: {} },
   // the claim checker is a gate unit, not only a publish step: it is the only thing
@@ -47,7 +49,7 @@ const UNITS = [
 // helpers each phase calls, so a helper edit reruns only the phases that use it
 const HELPERS = {
   layout: ['herocheck.py', 'navcheck.py', 'herocheck_video.py'],
-  interact: [], stack: [], pieces: [], honesty: [], sound: [], claims: ['check-claims.mjs'],
+  interact: [], stack: [], pieces: [], labpages: [], honesty: [], sound: [], claims: ['check-claims.mjs'],
   handover: ['handover-check.mjs']
 };
 const sha = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16); } catch (_) { return 'missing'; } };

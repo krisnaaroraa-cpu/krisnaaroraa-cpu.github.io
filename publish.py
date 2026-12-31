@@ -208,8 +208,43 @@ def paint_projects():
 
     a = paint(os.path.join(here, "index.html"), "<!-- lab:start -->", "<!-- lab:end -->", band[:3])
     b = paint(os.path.join(here, "lab", "index.html"), "<!-- labpage:start -->", "<!-- labpage:end -->", page)
+
+    # the /lab/ subtitle counts the list instead of remembering a number, and the method page
+    # says which pieces are held from the same file. (31 Dec)
+    words = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine"}
+    nb = sum(1 for x in items if x.get("runs") != "download")
+    nd = len(items) - nb
+    sub = "%s run%s in the browser; %s download%s." % (
+        words.get(nb, str(nb)), "" if nb == 1 else "", words.get(nd, str(nd)).lower() if nd else "none", "s" if nd == 1 else "")
+    held = [h for h in (data.get("held") or [])]
+    if held:
+        heldline = ("one piece in this list is still held and not on the site" if len(held) == 1
+                    else "%d pieces in this list are still held and not on the site" % len(held))
+    else:
+        heldline = "nothing in this list is held: every piece measured here is on the site"
+
+    def paint_one(path, start, end, text_body):
+        if not os.path.exists(path):
+            return False
+        text = open(path, encoding="utf-8").read()
+        m = re.search(r"(%s)(.*?)(%s)" % (re.escape(start), re.escape(end)), text, re.S)
+        if not m:
+            return False
+        out = text[:m.start(2)] + text_body + text[m.end(2):]
+        if out != text:
+            open(path, "w", encoding="utf-8").write(out)
+        return True
+
+    paint_one(os.path.join(here, "lab", "index.html"), "<!-- labsub:start -->", "<!-- labsub:end -->", sub)
+    paint_one(os.path.join(here, "lab", "how-i-judge", "index.html"), "<!-- heldline:start -->", "<!-- heldline:end -->", heldline)
+    for h in [x.get("title") for x in items] + ["UNLAY"]:
+        if not h:
+            continue
+        paint_one(os.path.join(here, "lab", "how-i-judge", "index.html"),
+                  "<!-- heldcell:%s:start -->" % h, "<!-- heldcell:%s:end -->" % h,
+                  "mine, held" if h in held else "")
     if a or b:
-        print("lab: %d entries, band shows %d newest, page shows all; newest %s (%s)" % (len(items), min(3, len(items)), items[0].get("title"), items[0].get("added")))
+        print("lab: %d entries, band shows %d newest, page shows all; newest %s (%s); subtitle: %s" % (len(items), min(3, len(items)), items[0].get("title"), items[0].get("added"), sub))
 
 def paint_fallback(idx):
     """Write the newest published day into the front block's static HTML.

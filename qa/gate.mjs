@@ -906,6 +906,49 @@ async function run() {
     await pp.close();
 }
 
+  // ── a lab page is a page on this site: it wears the shell and it loads clean ──
+  // The two tool pages are hand-written single files. A missing favicon (a 404 in the console)
+  // and a six-column table that pushed 390px sideways both got into a draft before this
+  // existed, so the gate opens them and looks. (31 Dec)
+  if (want('labpages')) for (const vp of (process.env.GATE_LAB_WIDTHS || '390x844,1280x800').split(',')) {
+    const [lw, lh] = vp.split('x').map(Number);
+    console.log(`[labpages @${vp}]`);
+    const lp = await browser.newPage();
+    await lp.setViewport({ width: lw, height: lh });
+    const errs = [];
+    lp.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 120)); });
+    lp.on('pageerror', (e) => errs.push('pageerror: ' + String(e).slice(0, 120)));
+    for (const [url, dropId] of [['/lab/motion-gate-checker/', 'drop'], ['/lab/how-i-judge/', null]]) {
+      errs.length = 0;
+      await lp.goto(BASE + url, { waitUntil: 'networkidle0' });
+      await sleep(700);
+      const r = await lp.evaluate((d) => {
+        const el = d ? document.getElementById(d) : null;
+        const box = el ? el.getBoundingClientRect() : null;
+        return {
+          nav: !!document.querySelector('.nav'),
+          foot: !!document.querySelector('.foot'),
+          footLinks: document.querySelectorAll('.foot-links a').length,
+          drop: d ? !!(box && box.width > 40 && box.height > 40) : null,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          // a paragraph must not become a flex container: that is what pushed every <code>
+          // in the checker's footer onto its own line. Inline code stays inline. (31 Dec)
+          flexParas: [...document.querySelectorAll('p')].filter(e => getComputedStyle(e).display === 'flex').length,
+          codeBlock: [...document.querySelectorAll('p code')].filter(e => getComputedStyle(e).display !== 'inline').length,
+        };
+      }, dropId);
+      if (!r.nav) add('labpages', `${url} @${vp}: no site nav`);
+      if (!r.foot || r.footLinks < 5) add('labpages', `${url} @${vp}: footer missing or short (${r.footLinks} links)`);
+      if (dropId && !r.drop) add('labpages', `${url} @${vp}: drop zone not visible`);
+      if (r.overflow > 0) add('labpages', `${url} @${vp}: ${r.overflow}px of horizontal overflow`);
+      if (r.flexParas) add('labpages', `${url} @${vp}: ${r.flexParas} paragraph(s) laid out as flex - inline code breaks mid-sentence`);
+      if (r.codeBlock) add('labpages', `${url} @${vp}: ${r.codeBlock} inline code element(s) are not inline`);
+      if (errs.length) add('labpages', `${url} @${vp}: console not clean - ${errs.slice(0, 2).join(' | ')}`);
+      else ok(`${url} @${vp}: shell, ${r.footLinks} footer links${dropId ? ', drop zone visible' : ''}, console clean, no overflow`);
+    }
+    await lp.close();
+  }
+
   // ── every piece a day names must be openable from the log ──────────────
   // A day that holds more than one piece used to name the others in plain text: the
   // names were there, the route was not, so the piece could not be watched at all.

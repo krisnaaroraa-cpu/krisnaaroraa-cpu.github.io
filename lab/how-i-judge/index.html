@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How I judge my own work</title>
+<style>
+:root{
+  --ink:var(--bg); --panel:var(--bg-2); --line:rgba(244,240,232,.12);
+  --warm:var(--ink); --dim:var(--muted); --gold:var(--amber);
+  --pass:#7fae7a; --fail:#c4675a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--warm);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:64px 24px 110px}
+.k{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+h1{font-size:clamp(32px,5.4vw,58px);line-height:1;margin:16px 0 18px;letter-spacing:-.025em}
+h1 em{font-style:normal;color:var(--gold)}
+.lede{max-width:64ch;color:#c2b5a5;font-size:16px;line-height:1.65;margin:0 0 46px}
+h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);
+  margin:56px 0 18px;font-weight:500}
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.g{background:var(--panel);padding:22px 22px 26px}
+.g .num{font-size:11px;color:var(--gold);letter-spacing:.2em}
+.g h3{font-size:16px;margin:10px 0 8px;font-weight:600;letter-spacing:-.01em}
+.g p{margin:0;color:#a99c8c;font-size:13px;line-height:1.6}
+.g .ex{margin-top:14px;font-size:12px;color:#8d8071;line-height:1.55;border-top:1px solid var(--line);padding-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);padding:0 10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid #1b1713;vertical-align:baseline}
+td.num{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+td.n{color:var(--warm)}
+td.note{color:var(--dim);font-size:12px}
+tr.under td{color:#8a7f72}
+tr.under td.n{color:#b3a493}
+.legend{margin-top:14px;color:var(--dim);font-size:12px;line-height:1.7}
+.legend b{color:#b3a493;font-weight:500}
+.case{border-left:2px solid var(--line);padding:0 0 0 18px;margin:0 0 26px}
+.case h4{margin:0 0 6px;font-size:14px;font-weight:600}
+.case p{margin:0;color:#a99c8c;font-size:13.5px;line-height:1.65;max-width:70ch}
+.case .v{color:var(--gold);font-family:ui-monospace,monospace;font-size:12.5px}
+.foot{margin-top:60px;color:var(--dim);font-size:12px;line-height:1.8;max-width:70ch}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#c9bcab}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0 6px}
+.tablewrap table{min-width:640px}
+
+/* the site's .foot is a flex row for the footer; a paragraph that happens to carry the same
+   class became a flex container and every <code> in it jumped to its own line. Paragraphs get
+   their own rule, and inline code stays inline. (31 Dec) */
+p.foot{display:block;font-family:var(--sans);font-size:13.5px;line-height:1.8;letter-spacing:0;
+  text-transform:none;color:var(--muted);max-width:76ch}
+p code,.wrap code{display:inline;font-family:var(--mono);font-size:.92em;letter-spacing:0;
+  text-transform:none;color:var(--ink);background:none;padding:0;border:0}
+</style>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/site.css">
+<style>
+/* the site shell: this page is part of the portfolio, so it wears the portfolio's clothes.
+   Only the tool's own layout below stays its own. (31 Dec) */
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);padding-top:76px}
+.wrap{max-width:1080px;margin:0 auto;padding:40px var(--pad) 90px}
+.k{font-family:var(--mono)}
+h1{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+h1 em{color:var(--amber);font-style:italic}
+h2{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;margin:46px 0 12px}
+.lede{color:var(--muted)}
+.foot{margin-top:56px}
+</style>
+</head>
+<body>
+<a id="top"></a>
+<nav class="nav" id="nav" aria-label="Sections">
+  <a class="brand" href="/#hero">RAAGHAV&nbsp;ARORA</a>
+  <div class="nav-links">
+    <a href="/#hero">Reel</a>
+    <a href="/#selected" class="sm-hide">Selected</a>
+    <a href="/#index" class="sm-hide">Index</a>
+    <a href="/days/">Days</a>
+    <a href="/#lab" class="sm-hide">Lab</a>
+    <a href="/#contact">Contact</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <p class="k">Method</p>
+  <h1>I do not ship<br>by <em>feel.</em></h1>
+  <p class="lede">Every moving piece on this site has been decoded frame by frame and measured before
+  it went up. One number is taken from every pair of frames: the average amount the picture changed,
+  on a 0 to 1 scale. Everything below comes from that series and nothing else. It is how I catch the
+  thing the eye forgives at 3am, and it is the reason <!-- heldline:start -->one piece in this list is still held and not on the site<!-- heldline:end -->.</p>
+
+  <h2>Three gates</h2>
+  <div class="gates">
+    <div class="g">
+      <p class="num">01</p>
+      <h3>Something happens</h3>
+      <p>Somewhere in the piece the pace changes or stops, then opens again. One moment worth
+      remembering. A piece that runs at one pace for its whole length fails, however good the frames look.</p>
+      <p class="ex">COIL failed this: 0 events, quiet for all 24 seconds. That failure is what made
+      the rule.</p>
+    </div>
+    <div class="g">
+      <p class="num">02</p>
+      <h3>The opening is not the mean</h3>
+      <p>The first second has to run at 1.40 times the piece's average or more, or at 0.60 times or
+      less. 1.00 means the first frame is the same as every frame after it, so there is no reason to stop scrolling.</p>
+      <p class="ex">COIL: 1.00x. VESSEL after the rebuild: 1.49x. FIRST SNOW: 0.40x, a slow
+      open that earns the beat at 2.9 seconds.</p>
+    </div>
+    <div class="g">
+      <p class="num">03</p>
+      <h3>The pace is not flat</h3>
+      <p>The busiest tenth of the frames divided by the average has to sit clearly above 1.02. A
+      flat piece is a loop, not a piece.</p>
+      <p class="ex">COIL: 1.02. UNLAY: 1.71. STACK: 1.24. The number is the shape of the piece in
+      one figure.</p>
+    </div>
+  </div>
+
+  <h2>Every piece, measured</h2>
+  <div class="tablewrap"><table>
+    <thead>
+      <tr><th>piece</th><th>length</th><th>mean change</th><th>first second</th><th>held frames</th><th></th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="n">BOARDED</td>
+        <td>12 s</td>
+        <td class="num">0.01933</td>
+        <td class="num">3.93x</td>
+        <td class="num">17.3%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">UNLAY</td>
+        <td>24 s</td>
+        <td class="num">0.01870</td>
+        <td class="num">1.57x</td>
+        <td class="num">0.2%</td>
+        <td class="note"><!-- heldcell:UNLAY:start -->mine, held<!-- heldcell:UNLAY:end --></td>
+      </tr>
+      <tr>
+        <td class="n">COIL</td>
+        <td>24 s</td>
+        <td class="num">0.01706</td>
+        <td class="num">1.00x</td>
+        <td class="num">0.0%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">FIRST SNOW</td>
+        <td>6 s</td>
+        <td class="num">0.01598</td>
+        <td class="num">0.40x</td>
+        <td class="num">4.9%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">CARRIER</td>
+        <td>24 s</td>
+        <td class="num">0.01334</td>
+        <td class="num">1.18x</td>
+        <td class="num">20.6%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">SPILL</td>
+        <td>30 s</td>
+        <td class="num">0.01329</td>
+        <td class="num">2.33x</td>
+        <td class="num">—</td>
+        <td class="note">live, the ceiling</td>
+      </tr>
+      <tr>
+        <td class="n">STACK</td>
+        <td>15 s</td>
+        <td class="num">0.01252</td>
+        <td class="num">2.08x</td>
+        <td class="num">21.4%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">TOPIARY</td>
+        <td>24 s</td>
+        <td class="num">0.00765</td>
+        <td class="num">2.47x</td>
+        <td class="num">1.1%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">WIRE</td>
+        <td>24 s</td>
+        <td class="num">0.00702</td>
+        <td class="num">1.55x</td>
+        <td class="num">1.4%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">VESSEL</td>
+        <td>24 s</td>
+        <td class="num">0.00464</td>
+        <td class="num">1.49x</td>
+        <td class="num">0.0%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">CHLADNI</td>
+        <td>24 s</td>
+        <td class="num">0.00438</td>
+        <td class="num">1.46x</td>
+        <td class="num">28.4%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">ORRERY</td>
+        <td>12.5 s</td>
+        <td class="num">0.00434</td>
+        <td class="num">1.32x</td>
+        <td class="num">0.0%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">Digital Arrest</td>
+        <td>70 s</td>
+        <td class="num">0.00278</td>
+        <td class="num">2.32x</td>
+        <td class="num">—</td>
+        <td class="note">live</td>
+      </tr>
+      <tr>
+        <td class="n">WEIGHT</td>
+        <td>30 s</td>
+        <td class="num">0.00234</td>
+        <td class="num">8.93x</td>
+        <td class="num">—</td>
+        <td class="note">live</td>
+      </tr>
+      <tr class="under">
+        <td class="n">STUDY 02</td>
+        <td>30 s</td>
+        <td class="num">0.00153</td>
+        <td class="num">0.00x</td>
+        <td class="num">79.6%</td>
+        <td class="note">live, a card explainer</td>
+      </tr>
+      <tr class="under">
+        <td class="n">SLATE</td>
+        <td>30 s</td>
+        <td class="num">0.00143</td>
+        <td class="num">15.44x</td>
+        <td class="num">89.6%</td>
+        <td class="note">live</td>
+      </tr>
+      <tr class="under">
+        <td class="n">FOLD</td>
+        <td>30 s</td>
+        <td class="num">0.00130</td>
+        <td class="num">2.56x</td>
+        <td class="num">—</td>
+        <td class="note">live</td>
+      </tr>
+      <tr class="under">
+        <td class="n">The Room Remembers</td>
+        <td>35 s</td>
+        <td class="num">0.00124</td>
+        <td class="num">0.84x</td>
+        <td class="num">—</td>
+        <td class="note">live</td>
+      </tr>
+      <tr class="under">
+        <td class="n">BHOR</td>
+        <td>30 s</td>
+        <td class="num">0.00056</td>
+        <td class="num">0.00x</td>
+        <td class="num">—</td>
+        <td class="note">live</td>
+      </tr>
+      <tr class="under">
+        <td class="n">NEEL</td>
+        <td>30 s</td>
+        <td class="num">0.00032</td>
+        <td class="num">0.66x</td>
+        <td class="num">—</td>
+        <td class="note">live</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p class="legend">Mean change is the average frame-to-frame difference over the whole piece, 0 to 1.
+  <b>First second</b> is that piece's opening divided by its own average. <b>Held frames</b> is the share
+  of frame pairs that changed less than 0.0015, so a piece at 79.6% is a slideshow.
+  Anything under <b>0.0023</b> mean change sits under the floor and is greyed out. SPILL at 0.01329 and
+  STACK at 0.01252 are the ceiling, reached two different ways: SPILL by effects, STACK by a single
+  object carrying the whole piece.</p>
+
+  <h2>What the numbers caught that the eye did not</h2>
+
+  <div class="case">
+    <h4>COIL was a loop, not a piece</h4>
+    <p>It looked good on a phone and it was flat: <span class="v">1.00x</span> opening,
+    <span class="v">1.02</span> p90 over mean, zero events, quiet for the full 24 seconds. Nothing in
+    it changed pace, so nothing in it was worth waiting for. It shipped, and then the three gates above
+    were written because of it.</p>
+  </div>
+
+  <div class="case">
+    <h4>The file I measured was not the file that was live</h4>
+    <p>VESSEL was measured at 3,984,277 bytes. The live file was 4,078,596 bytes, a different encode,
+    and every number moved by 13 to 15 percent. Since then the rule is to measure the delivered bytes:
+    size and sha256 first, numbers after.</p>
+  </div>
+
+  <div class="case">
+    <h4>86 percent of a "still" hold was noise</h4>
+    <p>UNLAY holds three strands apart for three seconds. The measurement said the hold was still
+    moving at <span class="v">0.01589</span> per frame. It was the film grain re-rolling every frame:
+    <span class="v">0.01361</span> of that number was the grain alone. Locking the grain dropped the
+    hold to <span class="v">0.00274</span> and the piece's average from 0.0217 to 0.0187. The hold was
+    real. The noise on top of it was not.</p>
+  </div>
+
+  <div class="case">
+    <h4>A piece changed under me between two readings</h4>
+    <p>FIRST SNOW measured silent at 10:29. A sound bed was added at 10:35 and the file was a different
+    file by 11:19, with the picture untouched. Same video numbers to four decimals, new audio at
+    -17.99 LUFS. A measurement is only true of the bytes it was taken from.</p>
+  </div>
+
+  <p class="foot">Measured with four small tools of mine: <code>barscan</code> for the motion series,
+  events and drift, <code>newpic</code> for new pictures and held frames, <code>barspec</code> for cuts,
+  effect classes and shot reuse, <code>focusgate</code> for whether the subject is actually in the
+  frame. There is a browser version of the first one on this site: drop a clip into the Motion Gate
+  Checker and it prints the same series and the same three verdicts, without uploading anything.</p>
+</div>
+<footer class="foot">
+  <span>&copy; <span id="year">2026</span> Raaghav Arora</span>
+  <span class="foot-mid">KANPUR, INDIA &middot; AVAILABLE FOR WORK</span>
+  <nav class="foot-links" aria-label="Elsewhere">
+    <a href="https://www.youtube.com/@raaghav_arora" target="_blank" rel="noopener">YOUTUBE &nearr;</a>
+    <a href="https://www.behance.net/gallery/260232467/Showreel-2026-Raaghav-Arora" target="_blank" rel="noopener">BEHANCE &nearr;</a>
+    <a href="https://vimeo.com/1256834556" target="_blank" rel="noopener">VIMEO &nearr;</a>
+    <a href="https://github.com/krisnaaroraa-cpu" target="_blank" rel="noopener">GITHUB &nearr;</a>
+    <a href="https://dev.to/raaghavarora" target="_blank" rel="noopener">DEV.TO &nearr;</a>
+  </nav>
+  <a href="#top">BACK TO THE TOP &uarr;</a>
+</footer>
+</body>
+</html>
