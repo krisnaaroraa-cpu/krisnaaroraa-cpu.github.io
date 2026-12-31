@@ -652,3 +652,37 @@ saw it.
 - **Every patch carries `MANIFEST.sha256`.** Patch 0007 left it out, so the tree a lane received
   after `git am` failed `sha256sum -c` until the manifest was rebuilt there. The manifest is part
   of the delta, not a side effect of it. (31 Dec)
+
+## 31 Dec 2026 - the way out, the reel that only played elsewhere, and a day number that was already right
+
+Three things were reported as live defects. Two were real in a different shape than reported, and
+one had already been fixed by the hero delta. What the audit found, measured:
+
+- **There was already a way out, but only at the bottom of the contact band.** `#contact` carries
+  YouTube, Vimeo and Behance, and there is an email and a LinkedIn button above them. GitHub was
+  linked only as two repositories, never as a person. The footer now carries a row - YouTube,
+  Behance, Vimeo, GitHub - so every page ends with somewhere to go, and the four links are the
+  same ones the contact band uses, not new destinations.
+- **The reel is 45 seconds everywhere, and the site never played it.** `assets/media/reel.mp4` is
+  45.000 s, 1080x1920, and scene detection at 0.35 finds fourteen distinct cuts (one transition
+  detected twice, 66 ms apart), which is fifteen shots - the same count the hero prints. The
+  YouTube upload's own title is "Fifteen shots in forty-five seconds", Behance and Vimeo host the
+  same cut, and nothing on the site has ever claimed 18 seconds: `0:18`, "18 s" and "18 DEC" do
+  not appear in the live HTML, and `works.js` says `REEL 2026 · 0:45`. The real fault was that
+  the file was unreachable: the hero's play button loaded a YouTube iframe and the site's own copy
+  was dead weight. The button now plays `assets/media/reel.mp4` in the frame, so the sentence and
+  the player agree on the page itself, no third party is contacted, and "Watch on YouTube" stays
+  as the way out.
+- **There is one DAY 01, and it is 21 Dec.** The old front block carried a hard-coded fallback -
+  `kadak-poster.jpg`, "DAY 01 · 18 DEC 2026", "Kadak" - and that string was the second day one.
+  The hero delta replaced it with the generated fallback, which now prints the newest published
+  day (DAY 11 · 31 DEC 2026, Vessel). The log's own day one is 21 Dec, SPILL, two pieces, and
+  Kadak is day 3 (23 Dec). Checked on the live page: the only "DAY 01" left is the log's.
+- **dev.to is in the row too.** `https://dev.to/raaghavarora` carries his site's link and a real
+  post on building word-by-word captions with ffmpeg, limitations included - the one surface where
+  the work reads as someone who writes code, not only as an editor. Verified live before it went
+  in (200, profile names him, three links back to this site).
+- **The frame had to stay portrait.** The first cut of the local reel landed in a 16:9 frame and
+  letterboxed: the `#reel .cinema-frame.playing` rule that set 9:16 belonged to the band the hero
+  replaced. The hero's portrait frame is now pinned at 9:16 with the video at `object-fit:cover`,
+  so the picture fills the frame the poster filled.

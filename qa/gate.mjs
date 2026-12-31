@@ -763,12 +763,19 @@ async function run() {
       const st = await page.evaluate(() => {
         const f = document.getElementById('reelFrame');
         const ifr = f && f.querySelector('iframe');
-        return { iframe: !!ifr, src: ifr ? ifr.src : '', hidden: document.getElementById('reelPlay').classList.contains('hide') };
+        const vid = f && f.querySelector('video');
+        // the reel now plays from this site's own file; the YouTube iframe was the old
+        // player, so either one is accepted as long as it is the reel. (31 Dec)
+        return { iframe: !!ifr, src: ifr ? ifr.src : '', video: !!vid, vsrc: vid ? (vid.getAttribute('src') || '') : '',
+                 vready: vid ? vid.readyState : -1, vdur: vid ? (isFinite(vid.duration) ? +vid.duration.toFixed(2) : -1) : -1,
+                 hidden: document.getElementById('reelPlay').classList.contains('hide') };
       });
-      if (!st.iframe) add('reel', `${label}: pressing play did not load the player`);
-      else if (!/youtube-nocookie\.com\/embed\/qX3pRIxg5BQ/.test(st.src)) add('reel', `${label}: player is not the showreel (${st.src.slice(0, 60)})`);
+      if (!st.iframe && !st.video) add('reel', `${label}: pressing play did not load the player`);
+      else if (st.iframe && !/youtube-nocookie\.com\/embed\/qX3pRIxg5BQ/.test(st.src)) add('reel', `${label}: player is not the showreel (${st.src.slice(0, 60)})`);
+      else if (st.video && !/assets\/media\/reel\.mp4/.test(st.vsrc)) add('reel', `${label}: the local player is not the reel (${st.vsrc.slice(0, 60)})`);
+      else if (st.video && st.vdur > 0 && Math.abs(st.vdur - 45) > 0.5) add('reel', `${label}: the reel plays ${st.vdur}s, the page says forty-five`);
       else if (!st.hidden) add('reel', `${label}: play button still showing over the player`);
-      else ok(`${label}: showreel player loads on press, nothing loads before it`);
+      else ok(`${label}: reel plays on press (${st.video ? 'own file, ' + st.vdur + 's' : 'youtube'}), nothing loads before it`);
     }
 
     // sound control both ways

@@ -535,18 +535,27 @@
   }
 
   /* ── the front: today's piece ─────────────────────────────── */
-  // the showreel is on YouTube; nothing third-party loads until someone asks for it
+  // the reel plays from this site's own file: the same 0:45 cut that sits on YouTube,
+  // Behance and Vimeo, so the hero's "forty-five seconds" is true on the page itself and
+  // no third party is contacted at all. The YouTube link stays as the way out. (31 Dec)
   var reelFrame = byId("reelFrame"), reelPoster = byId("reelPoster"), reelPlayBtn = byId("reelPlay");
   if (reelFrame && reelPlayBtn && !byId("reelVideo")) {
     var playReel = function () {
-      var ifr = document.createElement("iframe");
-      ifr.src = "https://www.youtube-nocookie.com/embed/qX3pRIxg5BQ?autoplay=1&rel=0&modestbranding=1&playsinline=1";
-      ifr.title = "Showreel — Raaghav Arora";
-      ifr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
-      ifr.setAttribute("allowfullscreen", "");
-      reelFrame.appendChild(ifr);
-      reelPlayBtn.classList.add("hide"); if (reelFrame) reelFrame.classList.add("playing");
+      var v = document.createElement("video");
+      v.id = "reelVideo";
+      v.src = "assets/media/reel.mp4";
+      v.poster = (reelPoster && reelPoster.getAttribute("src")) || "assets/media/reel-poster.jpg";
+      v.controls = true;
+      v.playsInline = true;
+      v.setAttribute("playsinline", "");
+      v.setAttribute("preload", "metadata");
+      v.setAttribute("aria-label", "Showreel — fifteen shots, forty-five seconds");
+      reelFrame.appendChild(v);
+      reelPlayBtn.classList.add("hide");
+      reelFrame.classList.add("playing");
       if (reelPoster) reelPoster.style.visibility = "hidden";
+      var pr = v.play();
+      if (pr && pr.catch) pr.catch(function () {});
     };
     reelPlayBtn.addEventListener("click", playReel);
   }
