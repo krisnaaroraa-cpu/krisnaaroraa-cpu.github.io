@@ -349,7 +349,55 @@
    "href": null,
    "ratio": "9:16",
    "meta": "Glass and water \u00b7 refraction study \u00b7 0:24 \u00b7 vertical \u00b7 sound",
-   "count": 1
+   "count": 2,
+   "titles": [
+    "VESSEL",
+    "First Snow"
+   ],
+   "pieces": [
+    {
+     "order": 1,
+     "title": "VESSEL",
+     "category": "motion",
+     "kind": "video",
+     "src": "assets/media/vessel.mp4",
+     "poster": "assets/media/vessel-poster.jpg",
+     "cardPoster": "assets/media/vessel-card.jpg",
+     "cardRatio": "1080:584",
+     "ratio": "9:16",
+     "meta": "Glass and water \u00b7 refraction study \u00b7 0:24 \u00b7 vertical \u00b7 sound",
+     "blurb": "A graduated glass cylinder fills from 28% to 86% of its column in 24 seconds. Fourteen of its twenty marks go under the water and turn from pale and thin to bright and thick as they do, the last of them at 23 seconds. Behind it the wall's stripes squeeze, bend and sit lower through the water, stand straight above the surface, and the light pools just under the surface and thins out toward the bottom.",
+     "note": "Everything is drawn and animated in code: the glass, the water and the light in it are simulated, not photographed. The sound is synthesised with no licensed music, and there is no data on screen.",
+     "honesty": "Spec work. No client, no brief. The vessel, the wall behind it and the tap are invented; the picture is drawn and animated in code, and the glass, the water and the light in it are simulated, not photographed. The sound is synthesised, with no music and no licensed audio; no stock footage and no third-party models.",
+     "tools": [
+      "Python",
+      "Pillow",
+      "NumPy",
+      "FFmpeg"
+     ]
+    },
+    {
+     "order": 2,
+     "title": "First Snow",
+     "category": "3d",
+     "kind": "video",
+     "src": "assets/media/first-snow.mp4",
+     "poster": "assets/media/first-snow-poster.jpg",
+     "cardPoster": null,
+     "cardRatio": null,
+     "ratio": "9:16",
+     "meta": "3D \u00b7 Blender 4.2 Cycles, lit and animated on a free rigged asset \u00b7 0:06 \u00b7 vertical \u00b7 no sound",
+     "blurb": "A snowman stands in the cold, shivers once, then the warm light comes up behind it and it cheers. Six seconds, 144 frames, built for a vertical feed: cold at the start, warm light rising behind, and the whole mood turning inside one shot.",
+     "note": "The snowman mesh and its rig are a free CGTrader asset (Christmas Snowman Low Poly Rigged Animated Character by LumenverseGames, used under its royalty-free licence). Everything around it is mine: the scene and the ground, the lighting (a cold blue key from the front, a warm rim rising from behind as the beat turns), the camera, the shiver and cheer animation on that existing rig, and the render pipeline. Rendered in Blender 4.2 with Cycles on CPU at three samples per frame with the OpenImageDenoise denoiser, then a light ffmpeg denoise pass; about twenty seconds a frame, roughly fifty minutes for the full 144. No sculpting, no texture painting and no custom rigging in this piece.",
+     "honesty": "The mesh and the rig are someone else's free asset (CGTrader, LumenverseGames). The scene, the lighting, the camera, the animation on that rig and the render are mine. No sculpting, no texture painting and no custom rigging are claimed here.",
+     "tools": [
+      "Blender 4.2",
+      "Cycles",
+      "OpenImageDenoise",
+      "FFmpeg"
+     ]
+    }
+   ]
   },
   {
    "date": "2027-01-01",
@@ -384,12 +432,12 @@
    "count": 1
   }
  ],
- "posted": 14,
+ "posted": 15,
  "span": 9,
  "gaps": 2,
  "counts": {
   "motion": 12,
-  "3d": 2
+  "3d": 3
  },
  "latest_day": "2027-01-02"
 }

@@ -320,6 +320,30 @@
       ],
       "honesty": "Spec work. No client, no brief. The coil, the surface and the light are invented; every frame is drawn in code. The sound is synthesised; no stock, no third-party assets.",
       "honesty_basis": "Spec work with no client and no brief, stated by the maker: the coil, the surface and the light are invented, every frame is drawn in code, and the sound is synthesised. What the file shows: one 24.000 s H.264 stream at 1080x1350, 576 frames at 24 fps, with an AAC track and no other media; the poster is a still taken from 8.0 s of that same file."
+    },
+    "first-snow": {
+      "tools": [
+        "Blender 4.2",
+        "Cycles",
+        "OpenImageDenoise",
+        "FFmpeg"
+      ],
+      "tools_basis": "Rendered in Blender 4.2 with Cycles on CPU at three samples per frame with the OpenImageDenoise denoiser, then a light ffmpeg denoise pass, encoded with FFmpeg. The untouched PNG frames carry Blender's own metadata (cycles.ViewLayer.samples = 3, per-frame RenderTime); the pipeline itself is stated by the builder.",
+      "media_basis": "authored",
+      "measured_files": [
+        "assets/media/first-snow.mp4",
+        "assets/media/first-snow-poster.jpg"
+      ],
+      "scene": {
+        "blend": "first_snow.blend",
+        "viewport": "assets/media/first-snow-scene-workbench.png",
+        "script": "scene_dn2.py",
+        "imports": "model/SK_Snowman.fbx",
+        "basis": "The render was produced by scene_dn2.py running inside Blender, not from a saved .blend: the scene, the ground, the camera, the lights and the animation were built in code, the snowman was imported from model/SK_Snowman.fbx, and 144 frames were rendered. first_snow.blend was rebuilt on 31 Dec from that same script, so it is the scene as the script builds it - it is not the file the 30 Dec render was launched from. The image here is Blender's Workbench solid-shading view of that scene, not a window screenshot: headless Blender has no window."
+      },
+      "honesty": "The mesh and the rig are someone else's free asset (CGTrader, LumenverseGames). The scene, the lighting, the camera, the animation on that rig and the render are mine. No sculpting, no texture painting and no custom rigging are claimed here.",
+      "honesty_basis": "The snowman mesh and its rig are a free CGTrader asset (Christmas Snowman Low Poly Rigged Animated Character by LumenverseGames, royalty-free licence), credited in the video description and in the note. The scene, ground, lighting, camera, the shiver and cheer animation on that existing rig and the render are the builder's. What the files show: one 6.000 s H.264 stream at 1080x1920, 144 frames at 24 fps, with no audio stream and no other media; the poster is the first frame of that same file; first_snow.blend was rebuilt from scene_dn2.py on 31 Dec, after the render, and is dated as such. Nothing here claims the mesh, the rig, sculpting, texture painting or custom rigging.",
+      "added": "2026-12-31"
     }
   },
   "unlogged_pieces": {

@@ -550,3 +550,53 @@ Two holes in the gate itself, both found by a failure that got past it.
   "handover not checked: set GATE_PATCH and GATE_BASE_MANIFEST" - rather than passing
   quietly, because a unit that did not run must not look like one that did. Broken and
   watched: pointed at the 0003 patch and the manifest it was built on, the unit fails.
+
+## 31 Dec 2026 - the two OAuth pages come back, unlinked and noindex
+
+`privacy.html` and `terms.html` were removed with the uploader tool on 30 Dec. They are not
+portfolio pages: they are the Google API disclosure pages a personal YouTube upload app's
+OAuth consent screen points at, and a consent screen with a dead privacy-policy URL fails
+verification. Both are back, byte-for-byte as they were, with one addition - `<meta
+name="robots" content="noindex,nofollow">` - so they can never surface in place of the
+portfolio in a search result or a link preview. Nothing in the portfolio links to them, and
+no `uploader/` directory returns: the app itself stays retired.
+
+The README described the old state - it listed `uploader/` as present and told a reader not
+to delete pages that had already been deleted. It now says what is in the tree: two policy
+pages, unlinked, noindex, kept for the consent screen, and no uploader directory.
+
+Why this matters beyond tidiness: a crawler reading the root as "Personal YouTube Uploader"
+is the failure mode this host has already produced once (qa/VERIFICATION.md, 23 Dec - a
+stale fetch cache in front of a crawler, not the site). An indexable disclosure page with
+that title sitting on the same host is exactly what a link preview could pick up instead of
+the portfolio.
+
+## 31 Dec 2026 - First Snow, the second piece on day 11
+
+A six-second 3D piece, 1080x1920 at 24 fps, 144 frames, no sound. It joins VESSEL on
+31 Dec, so the day carries two pieces and the archive card names both.
+
+The provenance is the point of this entry, and it says what is true rather than what is
+tidy:
+
+- **The mesh and the rig are not his.** They are a free CGTrader asset - Christmas Snowman
+  Low Poly Rigged Animated Character by LumenverseGames - used under its royalty-free
+  licence, credited in the video description and in the piece's note. The scene, the
+  ground, the lighting, the camera, the shiver and cheer animation on that existing rig,
+  and the render are his. No sculpting, no texture painting and no custom rigging are
+  claimed anywhere on the site.
+- **No `.blend` existed when the frames were rendered.** `scene_dn2.py` ran inside
+  Blender, imported `model/SK_Snowman.fbx`, built the ground, camera, lights and animation
+  in code, and rendered the 144 frames. `first_snow.blend` was rebuilt on 31 Dec from that
+  same script, after the render; the record says so, so anyone who opens the file and
+  finds it dated 31 Dec reads the same story the site tells.
+- The scene record carries `first_snow.blend`, `scene_dn2.py`, `model/SK_Snowman.fbx` and
+  a **Blender Workbench solid-shading view** - labelled as that, not as a viewport
+  screenshot, because headless Blender has no window to screenshot.
+
+Two file facts worth recording: the delivered file declared no colour tags, so it was
+re-tagged by stream copy (`-color_primaries bt709 -color_trc bt709 -colorspace bt709
+-color_range tv -movflags +faststart`); the video stream's md5 is
+`e0a247a3126329e06d9b5f32f1a19a90` before and after, the file grew by 19 bytes, and the
+144 frames and 6.000 s are unchanged. It carries no audio stream at all, which is what the
+card's "no sound" means.

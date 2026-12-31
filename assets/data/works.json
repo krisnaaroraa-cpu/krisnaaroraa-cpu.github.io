@@ -1,7 +1,7 @@
 {
   "site": "/",
   "generated": "2026-12-31",
-  "count": 23,
+  "count": 24,
   "pieces": [
     {
       "id": "carrier",
@@ -503,6 +503,32 @@
         "Python",
         "Pillow",
         "NumPy",
+        "FFmpeg"
+      ]
+    },
+    {
+      "id": "first-snow",
+      "title": "First Snow",
+      "category": "3d",
+      "kind": "video",
+      "type": "video",
+      "added": "2026-12-31",
+      "url": "/assets/media/first-snow.mp4",
+      "media": "/assets/media/first-snow.mp4",
+      "poster": "/assets/media/first-snow-poster.jpg",
+      "ratio": "9:16",
+      "cardRatio": null,
+      "href": null,
+      "anchor": "/index.html#piece-first-snow",
+      "openUrl": "/index.html#piece-first-snow",
+      "meta": "3D · Blender 4.2 Cycles, lit and animated on a free rigged asset · 0:06 · vertical · no sound",
+      "blurb": "A snowman stands in the cold, shivers once, then the warm light comes up behind it and it cheers. Six seconds, 144 frames, built for a vertical feed: cold at the start, warm light rising behind, and the whole mood turning inside one shot.",
+      "note": "The snowman mesh and its rig are a free CGTrader asset (Christmas Snowman Low Poly Rigged Animated Character by LumenverseGames, used under its royalty-free licence). Everything around it is mine: the scene and the ground, the lighting (a cold blue key from the front, a warm rim rising from behind as the beat turns), the camera, the shiver and cheer animation on that existing rig, and the render pipeline. Rendered in Blender 4.2 with Cycles on CPU at three samples per frame with the OpenImageDenoise denoiser, then a light ffmpeg denoise pass; about twenty seconds a frame, roughly fifty minutes for the full 144. No sculpting, no texture painting and no custom rigging in this piece.",
+      "honesty": "The mesh and the rig are someone else's free asset (CGTrader, LumenverseGames). The scene, the lighting, the camera, the animation on that rig and the render are mine. No sculpting, no texture painting and no custom rigging are claimed here.",
+      "tools": [
+        "Blender 4.2",
+        "Cycles",
+        "OpenImageDenoise",
         "FFmpeg"
       ]
     },

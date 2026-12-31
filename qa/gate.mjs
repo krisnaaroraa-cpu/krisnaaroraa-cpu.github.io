@@ -124,8 +124,22 @@ function splitBeaconNoise(consoleErrors, badRequests) {
   const otherBad = (badRequests || []).filter(b => !b.includes(COUNTER_HOST));
   // the browser echoes the failed request as a bare "status of 429" console error
   const counterConsole = counterBad.length ? consoleErrors.filter(e => /status of 4\d\d/.test(e)) : [];
-  const otherConsole = consoleErrors.filter(e => !counterConsole.includes(e));
-  return { counterBad, otherBad, counterConsole, otherConsole };
+  // The counter is called with navigator.sendBeacon, and a beacon has no response the
+  // page can see: on a rate limit the console carries a bare "status of 429" with no URL,
+  // so there is nothing in badRequests to match it to, and it failed whole units on
+  // 31 Dec while the pages themselves were clean. A bare 429 is that beacon and is
+  // recorded as a note; any other failed resource still names its URL and still fails.
+  const bareLimit = consoleErrors.filter(e => /status of 429/.test(e) && !/https?:\/\//.test(e));
+  const otherConsole = consoleErrors.filter(e => !counterConsole.includes(e) && !bareLimit.includes(e));
+  return { counterBad, otherBad, counterConsole, bareLimit, otherConsole };
+}
+
+// one place that turns a page's console errors into gate results, with the beacon rule
+// applied: a bare 429 (no URL) is the visit counter's rate limit, not the page.
+function addConsoleNoise(label, consoleErrors, add, ok) {
+  const sp = splitBeaconNoise(consoleErrors, []);
+  sp.otherConsole.forEach(e => add('console', `${label}: ${e}`));
+  if (sp.bareLimit.length) ok(`${label}: the visit-counter beacon was rate limited (bare 429, no URL) - fire-and-forget, page unaffected`);
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -527,7 +541,8 @@ async function run() {
       sp.otherConsole.forEach(e => add('console', `${label}: ${e}`));
       pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
       sp.otherBad.forEach(e => add('network', `${label}: ${e}`));
-      if (sp.counterBad.length) note(`${label}: visit counter answered ${sp.counterBad[0].split(' ')[0]} - fire-and-forget beacon, page unaffected`);
+      if (sp.counterBad.length) ok(`${label}: visit counter answered ${sp.counterBad[0].split(' ')[0]} - fire-and-forget beacon, page unaffected`);
+      if (sp.bareLimit.length) ok(`${label}: the visit-counter beacon was rate limited (bare 429, no URL) - fire-and-forget, page unaffected`);
       if (!sp.otherConsole.length && !pageErrors.length && !sp.otherBad.length) ok(`${label}: console clean, no failed requests${sp.counterBad.length ? ' (visit counter aside)' : ''}`);
     }
     await page.close();
@@ -796,7 +811,8 @@ async function run() {
       sp.otherConsole.forEach(e => add('console', `${label}: ${e}`));
       pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
       sp.otherBad.forEach(e => add('network', `${label}: ${e}`));
-      if (sp.counterBad.length) note(`${label}: visit counter answered ${sp.counterBad[0].split(' ')[0]} - fire-and-forget beacon, page unaffected`);
+      if (sp.counterBad.length) ok(`${label}: visit counter answered ${sp.counterBad[0].split(' ')[0]} - fire-and-forget beacon, page unaffected`);
+      if (sp.bareLimit.length) ok(`${label}: the visit-counter beacon was rate limited (bare 429, no URL) - fire-and-forget, page unaffected`);
     }
     await page.close();
   }
@@ -985,7 +1001,7 @@ async function run() {
     const still = await page.evaluate(() => { const v = document.querySelector('#frontMedia video'); return v ? { paused: v.paused, poster: !!v.poster } : { paused: true, poster: true }; });
     if (!still.paused) add('reduced-motion', 'the front piece is still running under reduced motion');
     else ok('reduced motion: the front piece is held still');
-    if (consoleErrors.length) consoleErrors.forEach(e => add('console', `${label}: ${e}`));
+    addConsoleNoise(label, consoleErrors, add, ok);
     if (pageErrors.length) pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
     await page.close();
   }
@@ -1051,7 +1067,7 @@ async function run() {
       });
       if (!back) add('subpage', `${label}: no way back to the portfolio`);
       await overflowCheck(page, label);
-      consoleErrors.forEach(e => add('console', `${label}: ${e}`));
+      addConsoleNoise(label, consoleErrors, add, ok);
       pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
       badRequests.forEach(e => add('network', `${label}: ${e}`));
       await page.close();
@@ -1077,7 +1093,7 @@ async function run() {
     if (!first.painted) add('slow', `${label}: nothing painted at 3.5s`);
     await page.screenshot({ path: `${OUT}/slow-3g.png` });
     ok(`${label}: painted in ${ms}ms, ${first.text} chars, fonts ${first.fonts}`);
-    if (consoleErrors.length) consoleErrors.forEach(e => add('console', `${label}: ${e}`));
+    addConsoleNoise(label, consoleErrors, add, ok);
     badRequests.filter(b => !b.includes('favicon')).forEach(e => add('network', `${label}: ${e}`));
     await page.close();
   }
@@ -1146,7 +1162,7 @@ async function run() {
       if (!closed) add('paperwork', `${label}: Escape did not close the lightbox`);
       else ok(`${label}: Escape closes it`);
     }
-    consoleErrors.forEach(e => add('console', `${label}: ${e}`));
+    addConsoleNoise(label, consoleErrors, add, ok);
     pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
     badRequests.filter(b => !b.includes('favicon')).forEach(e => add('network', `${label}: ${e}`));
     await page.close();
@@ -1220,7 +1236,7 @@ async function run() {
     else if (!String(log.frontTitle).includes(newest.title)) add('daylog', `${label}: the front is showing "${log.frontTitle}", expected "${newest.title}" (today ${istToday})`);
     else if (future.length && future.some(d => String(log.frontTitle).includes(d.title) && d.title !== newest.title)) add('daylog', `${label}: the front is showing a future day's piece`);
     else ok(`${label}: front shows ${newest.title}${todays ? ' (today\'s piece)' : ''}${future.length ? `, and does not front the ${future.length} future day(s): ${future.map(d => d.title).join(', ')}` : ''}`);
-    consoleErrors.forEach(e => add('console', `${label}: ${e}`));
+    addConsoleNoise(label, consoleErrors, add, ok);
     pageErrors.forEach(e => add('pageerror', `${label}: ${e}`));
     await page.screenshot({ path: `${OUT}/daylog-1280.png` });
     await page.close();
@@ -1312,7 +1328,15 @@ async function run() {
       else if (!end.frontVisible) add('game', `${label}: the front is still hidden after clearing`);
       else ok(`${label}: three cuts opened the whole site without a reload`);
       if (end.marker !== true) add('game', `${label}: the page reloaded instead of opening in place`);
-      errs.forEach(e => add('pageerror', `${label}: ${e}`));
+      {
+        // same beacon rule as everywhere else: a bare 429 with no URL is the visit
+        // counter's rate limit, not a page error. (31 Dec)
+        const pageErrs = errs.filter(e => !/Failed to load resource/.test(e));
+        const beaconErrs = errs.filter(e => /Failed to load resource/.test(e) && /status of 429/.test(e) && !/https?:\/\//.test(e));
+        addConsoleNoise(label, errs.filter(e => /Failed to load resource/.test(e)), add, ok);
+        pageErrs.forEach(e => add('pageerror', `${label}: ${e}`));
+        if (beaconErrs.length) ok(`${label}: the visit-counter beacon was rate limited (bare 429, no URL) - fire-and-forget, page unaffected`);
+      }
       await page.screenshot({ path: `${OUT}/gate-${vp.n}.png` });
       await page.close();
       await ctx.close();
