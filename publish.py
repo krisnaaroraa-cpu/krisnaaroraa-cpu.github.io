@@ -9,7 +9,7 @@ One file per day lives in days/YYYY-MM-DD.json. This reads them, checks them,
 and writes days/index.json, which is the only thing the site reads. A date with
 no file is a gap and is reported as a gap: nothing is ever filled in.
 """
-import argparse, json, os, subprocess, sys
+import argparse, html, json, os, re, subprocess, sys
 from datetime import date, datetime, timedelta, timezone
 
 SITE = os.path.dirname(os.path.abspath(__file__))
@@ -150,6 +150,67 @@ def build(days):
     }
 
 
+
+def paint_projects():
+    """One list, two surfaces.
+
+    The homepage LAB band and the /lab/ page were written by hand in two places, so they
+    drifted: the band listed two tools while the page listed three, and neither showed the
+    newest one. Both are now painted from assets/data/projects.json between markers, newest
+    first, and qa/check-projects.mjs refuses a dead link or a surface that disagrees.
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "assets", "data", "projects.json")
+    if not os.path.exists(src):
+        return
+    data = json.load(open(src, encoding="utf-8"))
+    items = sorted(data.get("lab") or [], key=lambda p: (p.get("added") or ""), reverse=True)
+    if not items:
+        return
+    esc = lambda t: html.escape(str(t or ""), quote=True)
+    band = []
+    page = []
+    for p in items:
+        when = p.get("added") or ""
+        try:
+            when = datetime.strptime(when, "%Y-%m-%d").strftime("%d %b %Y")
+        except Exception:
+            pass
+        band.append(
+            '    <a class="labcard" href="%s">\n'
+            '      <p class="lab-k">%s \u00b7 %s</p>\n'
+            '      <h3 class="lab-t">%s</h3>\n'
+            '      <p class="lab-d">%s</p>\n'
+            '      <span class="lab-go">OPEN \u2197</span>\n'
+            '    </a>' % (esc(p["href"]), esc(p.get("kind")), esc(when), esc(p.get("title")), esc(p.get("short") or p.get("desc")))
+        )
+        page.append(
+            '  <a class="card" href="%s">\n'
+            '    <span class="kind">%s</span>\n'
+            '    <h2>%s</h2>\n'
+            '    <p>%s</p>\n'
+            '    <span class="meta">%s</span>\n'
+            '  </a>' % (esc(p["href"]), esc(p.get("kind")), esc(p.get("title")), esc(p.get("desc")), esc(p.get("meta")))
+        )
+
+    def paint(path, start, end, blocks):
+        if not os.path.exists(path):
+            return False
+        text = open(path, encoding="utf-8").read()
+        m = re.search(r"(%s)(.*?)(%s)" % (re.escape(start), re.escape(end)), text, re.S)
+        if not m:
+            return False
+        body = "\n" + "\n".join(blocks) + "\n    "
+        out = text[:m.start(2)] + body + text[m.end(2):]
+        if out != text:
+            open(path, "w", encoding="utf-8").write(out)
+        return True
+
+    a = paint(os.path.join(here, "index.html"), "<!-- lab:start -->", "<!-- lab:end -->", band[:3])
+    b = paint(os.path.join(here, "lab", "index.html"), "<!-- labpage:start -->", "<!-- labpage:end -->", page)
+    if a or b:
+        print("lab: %d entries, band shows %d newest, page shows all; newest %s (%s)" % (len(items), min(3, len(items)), items[0].get("title"), items[0].get("added")))
+
 def paint_fallback(idx):
     """Write the newest published day into the front block's static HTML.
 
@@ -213,8 +274,9 @@ def main():
         print("counts:", json.dumps(idx["counts"]))
         print("wrote days/index.json")
         paint_fallback(idx)
+    paint_projects()
 
-    for step in ("genworks.mjs", "gen-lab-size.mjs", "check-data.mjs", "check-claims.mjs", "check-demo-banner.mjs", "check-faststart.mjs"):
+    for step in ("genworks.mjs", "gen-lab-size.mjs", "check-data.mjs", "check-projects.mjs", "check-claims.mjs", "check-demo-banner.mjs", "check-faststart.mjs"):
         r = subprocess.run(["node", os.path.join(here, "qa", step)], capture_output=True, text=True,
                            env={**os.environ, "SITE_ROOT": here})
         if r.returncode != 0:

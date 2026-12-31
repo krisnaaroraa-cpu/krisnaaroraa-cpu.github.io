@@ -1,0 +1,56 @@
+{
+ "updated": "2026-12-31",
+ "note": "One list for the lab: the homepage LAB band and /lab/ are both painted from this file by publish.py, newest first. Add an entry here and it appears on both; qa/check-projects.mjs fails the build if a link is dead or the two surfaces disagree.",
+ "lab": [
+  {
+   "id": "kaali-ghat",
+   "kind": "Game",
+   "title": "Kaali Ghat",
+   "href": "/racing/",
+   "added": "2026-12-28",
+   "short": "A hill circuit above the valley: 2.34 km, fourteen corners, three laps, four cars, keyboard or touch. Written in JavaScript with Three.js and rendered in the browser.",
+   "desc": "A hill circuit above the valley: 2.34 km, fourteen corners, three laps, four cars, keyboard or touch. Written in JavaScript with Three.js and rendered in the browser.",
+   "meta": "Runs in the browser · no download"
+  },
+  {
+   "id": "world",
+   "kind": "World",
+   "title": "MERIDIAN — open world",
+   "href": "/world/",
+   "added": "2026-12-23",
+   "short": "An open world you can walk: streets, traffic, crowds, weather and a city that keeps going without you. Written in JavaScript with Three.js; every building, car and texture is drawn in code or made from free-licence material.",
+   "desc": "An open world you can walk: streets, traffic, crowds and weather, rendered in the browser. Written in JavaScript with Three.js.",
+   "meta": "Runs in the browser · best on a desktop"
+  },
+  {
+   "id": "timecode",
+   "kind": "Tool",
+   "title": "Timecode & Frame Calculator",
+   "href": "/lab/timecode/",
+   "added": "2026-12-23",
+   "short": "Frames to timecode and back at 23.976, 24, 25, 29.97 drop and non-drop, 30, 50, 59.94 and 60. Duration between two timecodes, and how many frames a duration is. Built because counting frames by hand at 23.976 is how a cut ends up one frame out.",
+   "desc": "Convert between timecode, frames and seconds at any frame rate, with a running total for edit maths.",
+   "meta": "Runs in the browser · no download"
+  },
+  {
+   "id": "pocket-circuit",
+   "kind": "Game",
+   "title": "Pocket Circuit",
+   "href": "/lab/pocket-circuit/",
+   "added": "2026-12-23",
+   "short": "A playable arcade racer: three laps, four cars, keyboard or touch. Made with Google Labs Pillowfort and exported from Godot 4.5 as a single-threaded web build.",
+   "desc": "A playable arcade racer: three laps, four cars, keyboard or touch. Made with Google Labs Pillowfort and exported from Godot 4.5 as a single-threaded web build.",
+   "meta": "11.3 MB download · best on wifi"
+  },
+  {
+   "id": "teleprompter",
+   "kind": "Tool",
+   "title": "Teleprompter",
+   "href": "/teleprompter/",
+   "added": "2026-12-21",
+   "short": "Paste a script, set the speed, read it off your phone at arm's length. Auto-scroll with start, pause and reset, and a box to swap the script. Built because I cannot read a script and look down the lens at the same time.",
+   "desc": "Paste a script, set the speed, read it off your phone at arm's length. Auto-scroll with start, pause and reset.",
+   "meta": "Runs in the browser · no download"
+  }
+ ]
+}

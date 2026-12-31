@@ -690,3 +690,24 @@ one had already been fixed by the hero delta. What the audit found, measured:
   `@media (min-width:900px)`, so at 390 the frame fell to `.cinema-frame.playing { aspect-ratio:
   16/9 }` and the reel played as a strip with black pillars - measured 350x197 with the video at
   `object-fit: contain`. The rule is now top level: frame 9:16 at every width, video `cover`.
+
+## 31 Dec 2026 - the lab is one list, and it cannot fall behind
+
+The homepage LAB band listed two tools while `/lab/` listed three, the teleprompter was on one
+surface and not the other, and neither showed the newest thing in the lab. Both were written by
+hand in two files, so they drifted exactly as far as nobody was looking.
+
+- **One manifest.** `assets/data/projects.json` is the list: id, kind, title, href, `added` date,
+  a short line for the band, a longer one for the page, and a meta line. `publish.py` paints both
+  surfaces from it between markers (`<!-- lab:start/end -->` on the homepage,
+  `<!-- labpage:start/end -->` on `/lab/`), newest first by date - not by memory.
+- **The band shows the newest three, the page shows everything.** A new entry appears on both on
+  the next build; nothing is remembered by hand.
+- **`qa/check-projects.mjs` runs inside `publish.py`.** It fails the build if an entry does not
+  resolve to a file in the tree, if the two surfaces disagree, if the band is not the newest three,
+  or if an id repeats. Proved by breaking it: a bogus `/lab/ghost/` entry stopped the build with
+  four complaints, and removing it passed again.
+- **One thing was built and never listed: `/world/` (MERIDIAN, an open world you can walk), first
+  committed 23 Dec and linked from nowhere.** It is in the manifest now and shows on both surfaces.
+  `/cafe-reel/` is also live and unlinked, but it is a Hindi sales page offering a Rs 300 reel, not
+  a piece of work, so it stays out of the lab until Main says otherwise.
