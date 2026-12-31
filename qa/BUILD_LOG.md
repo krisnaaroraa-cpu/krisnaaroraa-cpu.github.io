@@ -686,3 +686,7 @@ one had already been fixed by the hero delta. What the audit found, measured:
   letterboxed: the `#reel .cinema-frame.playing` rule that set 9:16 belonged to the band the hero
   replaced. The hero's portrait frame is now pinned at 9:16 with the video at `object-fit:cover`,
   so the picture fills the frame the poster filled.
+- **The portrait rule was inside the desktop block.** The first cut put the hero's 9:16 pin inside
+  `@media (min-width:900px)`, so at 390 the frame fell to `.cinema-frame.playing { aspect-ratio:
+  16/9 }` and the reel played as a strip with black pillars - measured 350x197 with the video at
+  `object-fit: contain`. The rule is now top level: frame 9:16 at every width, video `cover`.

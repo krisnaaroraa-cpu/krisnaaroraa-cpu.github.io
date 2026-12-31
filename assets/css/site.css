@@ -984,10 +984,6 @@ body.is-lb-open .transport{opacity:0;pointer-events:none;transform:translateY(10
   #reel > .band-note{grid-column:1;grid-row:2;margin-top:26px}
   #reel .cinema-frame{max-width:100%;margin:0}
   #reel .cinema-frame.playing{aspect-ratio:9/16}
-/* the hero plays the site's own 9:16 reel now, so the frame stays portrait and the
-   video fills it; without this the frame fell back to 16/9 and letterboxed the picture. (31 Dec) */
-.reel-hero .cinema-frame.portrait,.reel-hero .cinema-frame.portrait.playing{aspect-ratio:9/16}
-.reel-hero .cinema-frame.portrait video{width:100%;height:100%;object-fit:cover;object-position:center}
 }
 
 /* the front piece rests on its poster; pressing plays it in place, as the reel does */
@@ -1010,6 +1006,13 @@ body.is-lb-open .transport{opacity:0;pointer-events:none;transform:translateY(10
 @media (max-width:520px){
   .cinema-frame.portrait{max-width:min(100%,380px)}
 }
+
+/* the hero plays the site's own 9:16 reel, at every width: the frame stays portrait and the
+   video fills it. This has to live outside the >=900px block - inside it, 390px fell back to
+   `.cinema-frame.playing { aspect-ratio: 16/9 }` and letterboxed the reel into a strip. (31 Dec) */
+.reel-hero .cinema-frame.portrait,
+.reel-hero .cinema-frame.portrait.playing{aspect-ratio:9/16}
+.reel-hero .cinema-frame.portrait video{width:100%;height:100%;object-fit:cover;object-position:center}
 
 /* the header is fixed, so anything scrolled to must start below it:
    an anchor jump or a scrollIntoView should never land a card under the nav */
