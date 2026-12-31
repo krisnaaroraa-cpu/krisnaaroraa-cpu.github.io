@@ -711,3 +711,28 @@ hand in two files, so they drifted exactly as far as nobody was looking.
   committed 23 Dec and linked from nowhere.** It is in the manifest now and shows on both surfaces.
   `/cafe-reel/` is also live and unlinked, but it is a Hindi sales page offering a Rs 300 reel, not
   a piece of work, so it stays out of the lab until Main says otherwise.
+
+## 1 Jan 2027 - the lab index had the same favicon hole
+
+`/lab/` never declared a favicon, so every visit to it asked for `/favicon.ico` and got a 404 - the
+same fault the two new tool pages had, and the one the gate did not catch because `labpages` only
+opened those two pages.
+
+- `/lab/` now declares `assets/favicon.svg`, like the rest of the site.
+- `labpages` opens `/lab/` as well, so all three lab surfaces are checked at 390 and 1280 for a
+  clean console and no horizontal overflow. The full-shell assertions (site nav, five footer links)
+  stay on the two pages that are built in the site's clothes; `/lab/` carries its own small header
+  and is not held to them. 11 checks.
+- **Chladni went up at 720x1280 with quiet peaks; it now carries the 1080x1920 master.** The first
+  file was half the family's linear resolution and peaked at -8.6 dBTP against VESSEL's -2.4 and
+  First Snow's -4.98. The replacement is a re-render, not an upscale: 1080x1920, 30 fps, 720 frames,
+  24.000 s, AAC 192k, all three bt709 tags, faststart, -18.1 LUFS / -4.8 dBTP. Only the media file
+  changed - the day file, caption, credits and schema are untouched.
+- **The index was a day stale and the gate said so.** `days/index.json` still carried
+  `last: 2026-12-31` while listing 1 Jan, and `claims` failed on exactly that. Rebuilding the index
+  set `last` to the day that has arrived, moved `posted` to 16 across 10 days, and repainted the
+  front fallback to "DAY 12 · 01 JAN 2027 / Chladni".
+- **COIL already passes the colour-tag gate.** Checked before changing anything: COIL carries
+  color_space, color_transfer and color_primaries all at bt709, so the "unknown transfer" report was
+  about a different encode. UNLAY is held and not on the site, so no live piece fails gate 2; when it
+  ships it must carry all three tags. Nothing was re-encoded for this.

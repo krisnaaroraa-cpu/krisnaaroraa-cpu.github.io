@@ -918,7 +918,12 @@ async function run() {
     const errs = [];
     lp.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 120)); });
     lp.on('pageerror', (e) => errs.push('pageerror: ' + String(e).slice(0, 120)));
-    for (const [url, dropId] of [['/lab/motion-gate-checker/', 'drop'], ['/lab/how-i-judge/', null]]) {
+    // /lab/ itself is a page on this site too: it shipped a favicon 404 that the two tool
+    // pages had already been fixed for. Every lab surface is opened here. (1 Jan)
+    // third flag: does this page have to wear the full site shell? The two new pages do;
+    // /lab/ is the older index of the lab and carries its own small header, so only its
+    // console and its layout are asserted here. (1 Jan)
+    for (const [url, dropId, shell] of [['/lab/', null, false], ['/lab/motion-gate-checker/', 'drop', true], ['/lab/how-i-judge/', null, true]]) {
       errs.length = 0;
       await lp.goto(BASE + url, { waitUntil: 'networkidle0' });
       await sleep(700);
@@ -937,8 +942,8 @@ async function run() {
           codeBlock: [...document.querySelectorAll('p code')].filter(e => getComputedStyle(e).display !== 'inline').length,
         };
       }, dropId);
-      if (!r.nav) add('labpages', `${url} @${vp}: no site nav`);
-      if (!r.foot || r.footLinks < 5) add('labpages', `${url} @${vp}: footer missing or short (${r.footLinks} links)`);
+      if (shell && !r.nav) add('labpages', `${url} @${vp}: no site nav`);
+      if (shell && (!r.foot || r.footLinks < 5)) add('labpages', `${url} @${vp}: footer missing or short (${r.footLinks} links)`);
       if (dropId && !r.drop) add('labpages', `${url} @${vp}: drop zone not visible`);
       if (r.overflow > 0) add('labpages', `${url} @${vp}: ${r.overflow}px of horizontal overflow`);
       if (r.flexParas) add('labpages', `${url} @${vp}: ${r.flexParas} paragraph(s) laid out as flex - inline code breaks mid-sentence`);
