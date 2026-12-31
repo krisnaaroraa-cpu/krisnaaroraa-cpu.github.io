@@ -149,6 +149,40 @@ def build(days):
         "latest_day": last.isoformat(),
     }
 
+
+def paint_fallback(idx):
+    """Write the newest published day into the front block's static HTML.
+
+    The front is painted by site.js after it fetches the log, but the HTML that arrives
+    first carries a fallback - and that fallback was hard-coded to the first day ever
+    published. A visitor on a slow connection saw an eighteen-day-old piece and a title
+    that is not on the site any more before the fetch landed. The fallback is now the
+    newest day that has arrived, written here at build time, so it is never older than
+    the log itself. (31 Dec)
+    """
+    path = os.path.join(SITE, "index.html")
+    if not os.path.exists(path):
+        return
+    html = open(path, encoding="utf-8").read()
+    shown = [e for e in (idx.get("days") or []) if e.get("hasPiece") and e.get("date") and e["date"] <= idx["last"]]
+    if not shown:
+        return
+    newest = shown[-1]
+    # a 9:16 piece sits in a 9:16 stage, so its fallback has to be the poster, not the
+    # 1080x584 card crop: the card would letterbox inside the tall box before JS lands.
+    poster = (newest.get("poster") if newest.get("ratio") == "9:16" else None) or newest.get("cardPoster") or newest.get("poster")
+    if not poster:
+        return
+    import re
+    day_label = "DAY %02d \u00b7 %s" % (newest["day"], datetime.strptime(newest["date"], "%Y-%m-%d").strftime("%d %b %Y").upper())
+    out = re.sub(r'(<img src="assets/media/)[^"]+(" alt="" data-front-fallback>)', r'\g<1>' + poster.split("/")[-1] + r'\g<2>', html, count=1)
+    out = re.sub(r'(<p class="front-day" id="frontDay">)[^<]*(</p>)', r'\g<1>' + day_label + r'\g<2>', out, count=1)
+    out = re.sub(r'(<h2 class="front-title" id="frontTitle">)[^<]*(</h2>)',
+                 lambda m: m.group(1) + newest.get("title", "") + m.group(2), out, count=1)
+    if out != html:
+        open(path, "w", encoding="utf-8").write(out)
+        print(f"front fallback: {newest['title']} ({newest['date']}), poster {poster.split('/')[-1]}")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--deploy", action="store_true")
@@ -178,6 +212,7 @@ def main():
         print(f"{idx['posted']} pieces across {idx['span']} days, {idx['gaps']} gaps, from {idx['start']} to {idx['last']}")
         print("counts:", json.dumps(idx["counts"]))
         print("wrote days/index.json")
+        paint_fallback(idx)
 
     for step in ("genworks.mjs", "gen-lab-size.mjs", "check-data.mjs", "check-claims.mjs", "check-demo-banner.mjs", "check-faststart.mjs"):
         r = subprocess.run(["node", os.path.join(here, "qa", step)], capture_output=True, text=True,

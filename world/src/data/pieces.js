@@ -26,7 +26,7 @@ export const PIECES = [
   "date": "2026-12-21",
   "meta": "Motion · embossed type, light and sound · 0:30 · vertical · sound",
   "blurb": "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
-  "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
+  "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and animation by him.",
   "tools": [
    "Python",
    "FFmpeg"

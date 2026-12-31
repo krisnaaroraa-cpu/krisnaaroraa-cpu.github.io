@@ -579,7 +579,9 @@ async function run() {
     // back to top
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await settle(page, 400);
-    const backTop = await page.$('.foot a[href="#top"], a[href="#top"]');
+    // the hero is the page top now, so the footer link points at #hero; #top stays in
+    // the selector for pages that still use it. (31 Dec)
+    const backTop = await page.$('.foot a[href="#hero"], .foot a[href="#top"], a[href="#hero"], a[href="#top"]');
     if (backTop) { await backTop.click(); await settle(page, 600); const y = await page.evaluate(() => window.scrollY); if (y > 60) add('nav', `${label}: back-to-top left at ${y}`); else ok(`${label}: back to top works`); }
     else add('nav', `${label}: no back-to-top link`);
 
@@ -753,7 +755,7 @@ async function run() {
     else if (!preReel.poster) add('reel', `${label}: no poster on the reel frame`);
     else if (preReel.iframes !== 0 || preReel.yt !== 0) add('reel', `${label}: something third-party loads before the play button is pressed (${preReel.iframes} iframes, ${preReel.yt} requests)`);
     else {
-      await page.evaluate(() => document.getElementById('reel').scrollIntoView({ block: 'center' }));
+      await page.evaluate(() => document.getElementById('hero').scrollIntoView({ block: 'center' }));
       await settle(page, 800);
       const aimed = await clickReal(page, '#reelPlay');
       if (!aimed.ok) add('reel', `${label}: could not reach the play button (${aimed.why})`);
@@ -829,6 +831,23 @@ async function run() {
     await pp.evaluateOnNewDocument(() => { try { localStorage.setItem('raaghav.gate.v1', 'cleared'); } catch (e) {} });
     await pp.goto(BASE + '/index.html' + (process.env.GATE_STACK_TREAT ? '?treat=' + process.env.GATE_STACK_TREAT : ''), { waitUntil: 'domcontentloaded' });
     await sleep(1600);
+    // the day's piece is no longer the first screen - the showreel is - so this pass
+    // scrolls it to the top before measuring. The rule it enforces (nothing in the
+    // block hides under the transport bar, nothing is pushed past the fold) is about
+    // the block when a reader is looking at it, not about which screen it lands on. (31 Dec)
+    // the intro gate locks scrolling while it is open, so it has to be dismissed before
+    // the block can be brought to the top - otherwise the page cannot move and the
+    // measurement happens wherever the browser happens to be. (31 Dec)
+    await pp.evaluate(() => { const s = document.getElementById('gateSkip'); if (s) s.click(); });
+    await sleep(500);
+    // scrollIntoView respects scroll-margin and can stop short of the top; the block has
+    // to be measured at the top of the viewport, so set the scroll position directly and
+    // then confirm it landed. (31 Dec)
+    for (let k = 0; k < 3; k++) {
+      await pp.evaluate(() => { const t = document.getElementById('top'); if (t) window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY); });
+      await sleep(350);
+    }
+    await sleep(400);
     const r = await pp.evaluate(() => {
       const vis = e => { const c = getComputedStyle(e), b = e.getBoundingClientRect(); return c.display !== 'none' && c.visibility !== 'hidden' && b.width > 0 && b.height > 0; };
       const rect = e => { const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom), l: Math.round(b.left), r: Math.round(b.right) }; };

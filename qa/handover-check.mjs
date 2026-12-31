@@ -40,7 +40,9 @@ const stat = execFileSync('git', ['apply', '--numstat', '--summary', patchFile],
 const inPatch = new Set();
 const deletions = new Set();
 for (const line of stat.split('\n')) {
-  let m = /^\d+\t\d+\t(.+)$/.exec(line);
+  // a binary file's numstat line is "-\t-\tpath", not two counts: missing that made the
+  // check call every media file absent from its own patch. (31 Dec)
+  let m = /^(?:\d+|-)\t(?:\d+|-)\t(.+)$/.exec(line);
   if (m) { inPatch.add(m[1]); continue; }
   m = /^ delete mode \d+ (.+)$/.exec(line);
   if (m) { deletions.add(m[1]); inPatch.add(m[1]); }

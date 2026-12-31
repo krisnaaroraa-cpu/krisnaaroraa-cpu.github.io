@@ -79,7 +79,7 @@
       ],
       "tools_basis": "Written here; the page is a single HTML file with inline CSS and JavaScript.",
       "media_basis": "authored by the owner",
-      "media_note": "Invented brand. The before/after image is one photograph graded twice, and the page says so."
+      "media_note": "Invented brand. The before/after image is one photograph with two different corrections applied, and the page says so."
     },
     "web-shwetdant": {
       "tools": [
@@ -199,7 +199,7 @@
         "NumPy",
         "FFmpeg"
       ],
-      "tools_basis": "The type, glow, light passes, flare, grain, grade and sound design are drawn and synthesised procedurally in Python with Pillow and NumPy and encoded with FFmpeg; Anton and JetBrains Mono are the two typefaces set in code. Nothing is photographed or filmed. Stated by the builder; the file shows a Pillow render and an FFmpeg encode, which is what can be measured.",
+      "tools_basis": "The type, glow, light passes, flare, grain and sound design are drawn and synthesised procedurally in Python with Pillow and NumPy and encoded with FFmpeg; Anton and JetBrains Mono are the two typefaces set in code. Nothing is photographed or filmed. Stated by the builder; the file shows a Pillow render and an FFmpeg encode, which is what can be measured.",
       "media_basis": "authored",
       "measured_files": [
         "assets/media/kadak-reveal.mp4",

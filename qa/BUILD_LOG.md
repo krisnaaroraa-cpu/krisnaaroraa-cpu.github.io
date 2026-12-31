@@ -600,3 +600,45 @@ re-tagged by stream copy (`-color_primaries bt709 -color_trc bt709 -colorspace b
 `e0a247a3126329e06d9b5f32f1a19a90` before and after, the file grew by 19 bytes, and the
 144 frames and 6.000 s are unchanged. It carries no audio stream at all, which is what the
 card's "no sound" means.
+
+## 31 Dec 2026 - the first screen is the showreel, and the front's fallback stops lying
+
+The hero was the day's piece with a hard-coded fallback: `kadak-poster.jpg`, "DAY 01 ·
+18 DEC 2026", the title "Kadak". The newest work is a fine thing to open with, but the
+site's argument is the reel, and the fallback was eighteen days old by the time anyone
+saw it.
+
+- **New hero.** `<section class="reel-hero" id="hero">` sits before `#top`: the reel poster
+  (1080x1920), a play button on the work itself, the slate, the line, "Watch on YouTube",
+  and the credits. The poster paints first and **no third party is contacted until the
+  button is pressed** - the iframe is created on click, exactly as the old reel band did.
+  The old `#reel` band is gone; its content is the hero, and the nav's REEL link points at
+  `#hero`. The day's piece keeps its own block, ids and lightbox below.
+- **The embed is the forty-five-second reel.** Checked rather than assumed: the YouTube
+  page for `qX3pRIxg5BQ` reads "Fifteen shots in forty-five seconds", duration 0:45,
+  published 20 Dec; the local `reel.mp4` is 45.000 s at 1080x1920. There is no 27-second
+  cut anywhere in the tree (`hero-cut.mp4` 5.97 s and `hero-vertical.mp4` 6.09 s are short
+  loops, not the reel).
+- **No grading claim.** The hero first said "the cut, the motion graphics, the grade and
+  the sound are mine". The word is gone - here and everywhere else it appeared as a claim:
+  the reel's card line in `site.js`, the SPILL note ("Score and grade by him" became
+  "Score and animation by him"), the KADAK note, its `tools_basis`, the Chhaon demo's
+  before/after label, and the copy in `world/src/data/pieces.js`. What is left is code
+  comments in the two demos that describe their own post-processing, which claim nothing
+  about his skill.
+- **The fallback is generated, not written by hand.** `publish.py` now paints the front
+  block's static HTML from the newest day that has arrived: poster, day label, title. It
+  prefers the poster over the card crop when the piece is 9:16, because a 1080x584 card
+  letterboxes inside the tall stage before the fetch lands.
+- **Write `MANIFEST.sha256` before running the gate, not after.** The gate ledger keys
+  its results on a hash of the tree, and that hash includes `MANIFEST.sha256`, so writing
+  the manifest starts a new tree: a pass that was green a minute earlier no longer counts
+  and the 18 units have to run again. Order for every delta: change the files, rebuild
+  the manifest, check `sha256sum -c`, build the patch, run the gate, then hand the patch
+  over. (Found on 31 Dec when the hero delta's layout and stack passes stopped counting
+  the moment the manifest was rewritten.)
+- **The hero is the page top, so `#top` is no longer the top.** With the front section below the
+  hero, the footer's BACK TO THE TOP link and the nav brand still pointed at `#top` and landed
+  on the front block, leaving the hero above the viewport (measured: scrollY 788 after the click).
+  Both now point at `#hero`. The gate's interact unit caught this, and it also had to stop
+  scrolling `#reel`, which this delta removed.

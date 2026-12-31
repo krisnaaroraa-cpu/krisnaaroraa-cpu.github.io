@@ -54,9 +54,9 @@
 <div class="cursor" id="cursor" aria-hidden="true"><span class="cur-dot"></span><span class="cur-ring"></span><span class="cur-label" id="curLabel"></span></div>
 
 <nav class="nav" id="nav" aria-label="Sections">
-  <a class="brand" href="#top">RAAGHAV&nbsp;ARORA</a>
+  <a class="brand" href="#hero">RAAGHAV&nbsp;ARORA</a>
   <div class="nav-links">
-    <a href="#reel">Reel</a>
+    <a href="#hero">Reel</a>
     <a href="#selected" class="sm-hide">Selected</a>
     <a href="#index" class="sm-hide">Index</a>
     <a href="/days/">Days</a>
@@ -70,17 +70,43 @@
 <!-- ─────────────────────────  TODAY  ───────────────────────── -->
 <!-- The front is the log, not a poster: it shows today's piece, yesterday
      beside it, and says so plainly when today has nothing yet. -->
+<!-- ─────────────────────────  HERO: THE SHOWREEL  ─────────────────────────
+     The first screen is the showreel, not the day's piece: a visitor who gives this
+     page ten seconds should see the work the whole site is an argument for. The poster
+     paints first and no third party is contacted until the play button is pressed; the
+     embed is the forty-five-second reel, not an older cut. (31 Dec) -->
+<section class="reel-hero" id="hero" data-gate="1" aria-labelledby="heroTitle">
+  <div class="hero-frame">
+    <div class="cinema-frame portrait" id="reelFrame">
+      <picture>
+        <source media="(max-width:640px)" srcset="assets/media/reel-poster-card.jpg?v=1">
+        <img class="reel-poster" id="reelPoster" src="assets/media/reel-poster.jpg?v=1" alt="Showreel 2026 — motion, 3D, edit" width="1080" height="1920">
+      </picture>
+      <button class="playbtn" id="reelPlay" type="button" aria-label="Play the showreel on YouTube"><span class="pb-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>PLAY THE SHOWREEL</span></button>
+    </div>
+  </div>
+  <div class="hero-copy">
+    <p class="slate">00 · Reel</p>
+    <h1 class="hero-title" id="heroTitle">Fifteen shots,<br><em>forty-five seconds.</em></h1>
+    <p class="hero-line">Raaghav Arora — video editor and 3D artist. The footage is free-licence stock; the cut, the motion graphics and the sound are mine.</p>
+    <div class="hero-actions">
+      <a class="hero-yt" href="https://youtu.be/qX3pRIxg5BQ" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
+    </div>
+    <p class="hero-credits"><span><b>EDIT</b> Raaghav Arora</span><span><b>MOTION</b> Raaghav Arora</span><span><b>FOOTAGE</b> Free-licence stock</span><span><b>RUNTIME</b> 0:45</span></p>
+  </div>
+</section>
+
 <section class="front" id="top" data-gate="1">
   <div class="front-media tall" id="frontMedia" aria-hidden="true">
     <!-- painted before any fetch: the day's poster, replaced when the log answers -->
-    <img src="assets/media/kadak-poster.jpg" alt="">
+    <img src="assets/media/vessel-poster.jpg" alt="" data-front-fallback>
   </div>
   <div class="front-scrim" aria-hidden="true"></div>
 
   <div class="front-inner">
     <h1 class="front-name visually-hidden">Raaghav Arora, video editor and 3D artist</h1>
-    <p class="front-day" id="frontDay">DAY 01 · 18 DEC 2026</p>
-    <h2 class="front-title" id="frontTitle">Kadak</h2>
+    <p class="front-day" id="frontDay">DAY 11 · 31 DEC 2026</p>
+    <h2 class="front-title" id="frontTitle">Vessel</h2>
     <p class="front-line" id="frontLine">Video editor and 3D artist. Cuts that hold, worlds that look real.</p>
     <div class="front-actions">
       <button class="front-open" id="frontOpen" type="button">OPEN THE TAKE</button>
@@ -97,35 +123,6 @@
   <p class="front-week-label">The last seven days</p>
   <div class="front-week" id="frontWeek" aria-label="The last seven days"></div>
 </div>
-
-<!-- ─────────────────────────  REEL  ───────────────────────── -->
-<section class="band" id="reel" data-gate="1">
-  <header class="band-head">
-    <p class="slate">01 · REEL</p>
-    <h2 class="band-title">Fifteen shots,<br><em>forty-five seconds.</em></h2>
-    <p class="band-note">The showreel, on YouTube. The footage is free-licence stock; the cut, the motion graphics, the grade and the sound are his. Plays with sound.</p>
-  </header>
-
-  <figure class="cinema" data-parallax="0.06">
-    <div class="cinema-frame portrait" id="reelFrame">
-      <picture>
-        <source media="(max-width:640px)" srcset="assets/media/reel-poster-card.jpg?v=1">
-        <img class="reel-poster" id="reelPoster" src="assets/media/reel-poster.jpg?v=1" alt="Showreel 2026 — motion, 3D, edit" width="1080" height="1920">
-      </picture>
-      <button class="playbtn" id="reelPlay" type="button" aria-label="Play the showreel on YouTube"><span class="pb-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>PLAY THE SHOWREEL</span></button>
-    </div>
-    <p class="reel-name"><span class="rn-kicker">Showreel 2026 &middot; Motion, 3D, Edit</span><span class="rn-name">Raaghav Arora</span></p>
-    <figcaption class="credits">
-      <span><b>EDIT</b> Raaghav Arora</span>
-      <span><b>MOTION</b> Raaghav Arora</span>
-      <span><b>FOOTAGE</b> Free-licence stock</span>
-      <span><b>YEAR</b> 2026</span>
-      <span><b>RUNTIME</b> 0:45</span>
-      <span><b>WATCH</b> <a href="https://youtu.be/qX3pRIxg5BQ" target="_blank" rel="noopener">YouTube &#8599;</a></span>
-    </figcaption>
-  </figure>
-  <p class="band-note" style="margin-top:14px">Or watch the title sequence on its own: <a href="assets/media/reel.mp4" target="_blank" rel="noopener">dark-room intro, 0:45 &#8599;</a></p>
-</section>
 
 <!-- ─────────────────────────  SELECTED  ───────────────────────── -->
 <section class="band" id="selected" data-gate="2">
@@ -279,7 +276,7 @@
 <footer class="foot">
   <span>© <span id="year">2026</span> Raaghav Arora</span>
   <span class="foot-mid">KANPUR, INDIA · AVAILABLE FOR WORK</span>
-  <a href="#top">BACK TO THE TOP ↑</a>
+  <a href="#hero">BACK TO THE TOP ↑</a>
 </footer>
 
 </main>

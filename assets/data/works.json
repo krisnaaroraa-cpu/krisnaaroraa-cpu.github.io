@@ -197,7 +197,7 @@
       "openUrl": "/index.html#piece-spill-thirty",
       "meta": "Motion · embossed type, light and sound · 0:30 · vertical · sound",
       "blurb": "SPILL cut into a ridged wall, lit by a band of light that travels across it. The word sags, runs down the wall and stops being a word, and the same ridges then resolve into RAAGHAV ARORA.",
-      "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and grade by him.",
+      "note": "One continuous shot, no cuts. Every frame drawn in code, every sound synthesised: no stock footage, no third-party music, no logos. Score and animation by him.",
       "honesty": "Every frame drawn in code. Every sound synthesised.",
       "tools": [
         "Python",
@@ -419,7 +419,7 @@
       "openUrl": "/index.html#piece-kadak",
       "meta": "Logo animation · spec brand · 0:05 · 4:5 · sound",
       "blurb": "Five letters land out of the dark one at a time, each with its own hit, then a gold rule draws in and COLD BREW sets under the mark.",
-      "note": "Kadak cold brew is a spec brand, the same invented one as the bottle piece. No footage at all: the type, glow, light passes, flare, grain, grade and sound design are drawn and synthesised procedurally. Nothing photographed, nothing stock.",
+      "note": "Kadak cold brew is a spec brand, the same invented one as the bottle piece. No footage at all: the type, glow, light passes, flare, grain and sound design are drawn and synthesised procedurally. Nothing photographed, nothing stock.",
       "honesty": "Spec work. Kadak is an invented brand and the cold brew does not exist. Every frame and every sound is generated in code: no footage, no stock, no client material.",
       "tools": [
         "Anton",

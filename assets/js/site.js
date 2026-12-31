@@ -107,7 +107,7 @@
       var side = el("div", "scene-side");
       var role = p.category === "3d" ? "Model, light, render"
                : p.category === "motion" ? "Design, animate, sound"
-               : "Edit, grade, sound";
+               : "Edit, motion, sound";
       var rows = [
         ["ROLE", role],
         ["TOOLS", (p.tools || []).join(" · ")],
@@ -538,7 +538,7 @@
   // the showreel is on YouTube; nothing third-party loads until someone asks for it
   var reelFrame = byId("reelFrame"), reelPoster = byId("reelPoster"), reelPlayBtn = byId("reelPlay");
   if (reelFrame && reelPlayBtn && !byId("reelVideo")) {
-    reelPlayBtn.addEventListener("click", function () {
+    var playReel = function () {
       var ifr = document.createElement("iframe");
       ifr.src = "https://www.youtube-nocookie.com/embed/qX3pRIxg5BQ?autoplay=1&rel=0&modestbranding=1&playsinline=1";
       ifr.title = "Showreel — Raaghav Arora";
@@ -547,7 +547,8 @@
       reelFrame.appendChild(ifr);
       reelPlayBtn.classList.add("hide"); if (reelFrame) reelFrame.classList.add("playing");
       if (reelPoster) reelPoster.style.visibility = "hidden";
-    });
+    };
+    reelPlayBtn.addEventListener("click", playReel);
   }
 
   var reelVideo = byId("reelVideo");
