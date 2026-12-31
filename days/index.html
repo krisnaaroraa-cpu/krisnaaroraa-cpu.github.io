@@ -66,6 +66,7 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
 .day-alt{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin:5px 0 0}
 .day-alt a{color:rgba(255,179,71,.9);border-bottom:1px solid rgba(255,179,71,.3);padding-bottom:1px}
 .day-alt a:hover{color:var(--amber);border-bottom-color:var(--amber)}
+.day-alt-m{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:3px 0 0}
 .foot{margin-top:clamp(40px,7vw,90px);padding-top:20px;border-top:1px solid var(--line);color:var(--faint);
   font-size:13px;max-width:70ch}
 .foot a{border-bottom:1px solid rgba(244,240,232,.28)}
@@ -204,10 +205,10 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
       el.appendChild(more);
       // every piece after the first gets its own way in, in the same words the
       // portfolio log uses for a second piece on a day. (30 Dec)
-      var listed = (e.pieces && e.pieces.length ? e.pieces.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }) : [])
-        .map(function (q) { return q.title; });
+      var listed = (e.pieces && e.pieces.length ? e.pieces.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }) : []);
       var firstTitle = onDay.length ? onDay[0].title : e.title;
-      listed.forEach(function (title, i) {
+      listed.forEach(function (piece, i) {
+        var title = piece && piece.title;
         if (!title || i === 0 || title === firstTitle) return;
         var hit = onDay.filter(function (q) { return q.title === title; })[0];
         if (!hit) return;
@@ -218,6 +219,14 @@ a.day:hover{border-color:rgba(255,179,71,.5);transform:translateY(-2px)}
         a.textContent = "Also that day: " + title;
         alt.appendChild(a);
         el.appendChild(alt);
+        // the day's line belongs to its lead piece; a second piece has its own runtime and
+        // its own sound, so it gets its own line under the link. (31 Dec)
+        if (piece.meta) {
+          var m2 = document.createElement("p");
+          m2.className = "day-alt-m";
+          m2.textContent = piece.meta;
+          el.appendChild(m2);
+        }
       });
     }
     return el;

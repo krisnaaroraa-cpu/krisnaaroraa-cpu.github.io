@@ -50,9 +50,9 @@
    "cardPoster": null,
    "cardRatio": null,
    "ratio": "9:16",
-   "meta": "3D · Blender 4.2 Cycles, lit and animated on a free rigged asset · 0:06 · vertical · no sound",
+   "meta": "3D · Blender 4.2 Cycles, lit and animated on a free rigged asset · 0:06 · vertical · sound",
    "blurb": "A snowman stands in the cold, shivers once, then the warm light comes up behind it and it cheers. Six seconds, 144 frames, built for a vertical feed: cold at the start, warm light rising behind, and the whole mood turning inside one shot.",
-   "note": "The snowman mesh and its rig are a free CGTrader asset (Christmas Snowman Low Poly Rigged Animated Character by LumenverseGames, used under its royalty-free licence). Everything around it is mine: the scene and the ground, the lighting (a cold blue key from the front, a warm rim rising from behind as the beat turns), the camera, the shiver and cheer animation on that existing rig, and the render pipeline. Rendered in Blender 4.2 with Cycles on CPU at three samples per frame with the OpenImageDenoise denoiser, then a light ffmpeg denoise pass; about twenty seconds a frame, roughly fifty minutes for the full 144. No sculpting, no texture painting and no custom rigging in this piece.",
+   "note": "The snowman mesh and its rig are a free CGTrader asset (Christmas Snowman Low Poly Rigged Animated Character by LumenverseGames, used under its royalty-free licence). Everything around it is mine: the scene and the ground, the lighting (a cold blue key from the front, a warm rim rising from behind as the beat turns), the camera, the shiver and cheer animation on that existing rig, and the render pipeline. Rendered in Blender 4.2 with Cycles on CPU at three samples per frame with the OpenImageDenoise denoiser, then a light ffmpeg denoise pass; about twenty seconds a frame, roughly fifty minutes for the full 144. No sculpting, no texture painting and no custom rigging in this piece. The sound bed is synthesised in code too: a snow hiss, a low swell under the light change and a cloth rustle as the arms open. No library audio and no music.",
    "honesty": "The mesh and the rig are someone else's free asset (CGTrader, LumenverseGames). The scene, the lighting, the camera, the animation on that rig and the render are mine. No sculpting, no texture painting and no custom rigging are claimed here.",
    "order": 2,
    "tools": [
@@ -61,7 +61,7 @@
     "OpenImageDenoise",
     "FFmpeg"
    ],
-   "sound": false
+   "sound": true
   }
  ],
  "count": 2,

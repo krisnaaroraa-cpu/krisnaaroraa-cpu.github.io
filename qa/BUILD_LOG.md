@@ -642,3 +642,13 @@ saw it.
   on the front block, leaving the hero above the viewport (measured: scrollY 788 after the click).
   Both now point at `#hero`. The gate's interact unit caught this, and it also had to stop
   scrolling `#reel`, which this delta removed.
+- **First Snow got its sound bed, and the log line that hid it.** The piece went up as a silent
+  six-second clip while the rest of the catalogue sits at -18 LUFS. The replacement keeps the
+  picture bit-for-bit (video bitstream md5 `e0a247a3…` identical, decoded frames identical) and
+  adds AAC-LC 48 kHz stereo at -17.99 LUFS, faststart, 6.000 s; poster untouched. The day's own
+  `meta` belonged to VESSEL, so the second piece now carries its own `meta` in `days/index.json`,
+  and `days/index.html` prints that piece's line under its "Also that day" link instead of
+  borrowing the day's. (31 Dec)
+- **Every patch carries `MANIFEST.sha256`.** Patch 0007 left it out, so the tree a lane received
+  after `git am` failed `sha256sum -c` until the manifest was rebuilt there. The manifest is part
+  of the delta, not a side effect of it. (31 Dec)
