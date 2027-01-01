@@ -159,7 +159,7 @@ export class Props {
         im.receiveShadow = true;
         im.instanceMatrix.setUsage(THREE.StaticDrawUsage);
         im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(sp.count * 3), 3);
-        inst.push({ mesh: im, base: m.position.clone(), proto: m, isTrunk: m.material.color.getHex() === 0x4b3a2a });
+        inst.push({ mesh: im, base: m.position.clone(), proto: m, isTrunk: (m.material.color.getHex() === 0x4b3a2a || m.material.color.getHex() === 0x4a3a2c) });
       }
       let placed = 0, tries = 0;
       // The opening shot swings the camera off the car's centreline, and at 1.5 s a single conifer
@@ -226,7 +226,7 @@ export class Props {
   // car, so a tree further out stands on the hillside with nothing under it. One instanced radial-gradient
   // quad per trunk, laid on the ground, is the cheap depth cue. It is named so a capture can assert that it is
   // actually in the scene at the right height before anyone argues about whether it is strong enough.
-  _blobShadows(entries, name = 'contactShadows') {
+  _blobShadows(entries, name = 'contactShadows', opacity = 1.0) {
     if (!entries.length) return;
     const c = document.createElement('canvas');
     c.width = c.height = 64;
@@ -240,7 +240,7 @@ export class Props {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.MeshBasicMaterial({
-      map: tex, transparent: true, depthWrite: false, opacity: 1.0,
+      map: tex, transparent: true, depthWrite: false, opacity,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, entries.length);
@@ -273,6 +273,7 @@ export class Props {
   // boundary rather than a scatter that stops where the loop ran out of tries.
   _farForest() {
     const track = this.track;
+    const farShadows = [];
     const rnd = mulberry32(31337);
     const b = track.bbox;
     const TREELINE = 118;
@@ -310,7 +311,7 @@ export class Props {
     const geoRound = new THREE.IcosahedronGeometry(1, 0);
     geoRound.translate(0, 0.86, 0);          // a broadleaf crown sits ON a short trunk, not on the ground
     const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const count = 5200;
+    const count = 7800;
     const kinds = [geoConifer, geoRound, geoSpire].map((g) => {
       const m = new THREE.InstancedMesh(g, mat, count);
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
@@ -320,48 +321,180 @@ export class Props {
     });
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
-    const lo = new THREE.Color(0x2c3a26), hi = new THREE.Color(0x4e5f3c);
+    // Far trees at 0x2c3a26 rendered as near-black specks on the slope: with the noon fog down there is no
+    // haze left to lift them, and a cone's shaded side at that value reads as dirt on the lens rather than a
+    // tree. The floor is lifted; the range keeps the stand's tonal spread.
+    const lo = new THREE.Color(0x3e4f33), hi = new THREE.Color(0x5c6f46);
+    const clumps = [];
     let placed = 0, tries = 0;
+    // CLUMPS, not a sprinkle. Main, 30 Dec: "clump far trees 3-8 with size variation". Placing trees one at a
+    // time inside a stand mask still gives Poisson spacing inside the stand, and at 300 m the eye reads that as
+    // an even dot field with a soft edge, not as forest. So the unit of placement is a clump: a centre is gated
+    // exactly as a tree used to be, then 3-8 trees are dropped in a disc around it at a shared size with a
+    // small spread. The clump outline becomes the silhouette the eye reads, and the gaps between clumps are
+    // real gaps rather than thinner dots.
     while (placed < count && tries < count * 40) {
       tries++;
-      const x = lerp(b.minX - 900, b.maxX + 900, rnd());
-      const z = lerp(b.minZ - 900, b.maxZ + 900, rnd());
-      const n = track.nearestCoarse(x, z);
+      const cx = lerp(b.minX - 900, b.maxX + 900, rnd());
+      const cz = lerp(b.minZ - 900, b.maxZ + 900, rnd());
+      const n = track.nearestCoarse(cx, cz);
       if (n.distance < 130) continue;
-      const h = track.sampledGround(x, z);
-      const TL = treelineAt(x, z);
-      if (h > TL) continue;
-      const p = 1 - smoothstep(TL - 34, TL, h);
-      // Stands, not singles. An even scatter of 2600 cones reads as trees stuck on a hillside; a low-frequency
-      // mask puts most of them in a minority of the area, so the mountain carries bands of forest with open
-      // ground between them, which is what a treeline looks like from 300 m.
-      const stand = fbm(x * 0.0028 + 21.7, z * 0.0028 - 13.4, 3);
+      const ch = track.sampledGround(cx, cz);
+      const TL = treelineAt(cx, cz);
+      if (ch > TL) continue;
+      const p = 1 - smoothstep(TL - 34, TL, ch);
+      // Stands, not singles: a low-frequency mask puts most clumps in a minority of the area, so the mountain
+      // carries bands of forest with open ground between them.
+      const stand = fbm(cx * 0.0028 + 21.7, cz * 0.0028 - 13.4, 3);
       const inStand = smoothstep(0.42, 0.56, stand);
+      // Clumping packs members on top of each other, so the same budget covers less ground than a sprinkle did:
+      // 0.06/0.94 at 6400 trees left the stands reading thin. The open-ground floor is what makes a stand a stand,
+      // so it stays; the count carries the extra cover.
       if (rnd() > (0.06 + 0.94 * inStand) * p) continue;
-      const tall = 6 + Math.pow(rnd(), 1.6) * 16;
-      // A stand carries one silhouette, not a mix: the shape follows the same mask that decided the tree is
-      // here at all, so the eye reads a clump of one kind of tree rather than scattered individuals.
       const narrow = stand > 0.52;
-      // Which forest this stand is. Conifer and spire are both conifers of different habit (one squat and
-      // dense, one tall and thin); the round one is broadleaf, which is what actually mixes with conifer on a
-      // real hillside at this altitude.
-      const typeMask = fbm(x * 0.0016 + 91.3, z * 0.0016 - 47.2, 2);
+      // Which forest this stand is. Conifer and spire are both conifers of different habit; the round one is
+      // broadleaf, which mixes with conifer on a real hillside at this altitude.
+      const typeMask = fbm(cx * 0.0016 + 91.3, cz * 0.0016 - 47.2, 2);
       const kind = typeMask < 0.44 ? 0 : (typeMask < 0.74 ? 1 : 2);
-      let wide = tall * (narrow ? 0.17 + rnd() * 0.05 : 0.30 + rnd() * 0.09);
-      let high = tall;
-      if (kind === 1) { wide = tall * (0.30 + rnd() * 0.10); high = tall * (0.62 + rnd() * 0.14); }
-      if (kind === 2) { wide = tall * (0.12 + rnd() * 0.035); high = tall * (1.02 + rnd() * 0.16); }
-      dummy.position.set(x, h - 0.4, z);
-      dummy.rotation.set(0, rnd() * TAU, 0);
-      dummy.scale.set(wide, high, wide);
-      dummy.updateMatrix();
-      const k = kinds[kind];
-      k.im.setMatrixAt(k.n, dummy.matrix);
-      col.copy(lo).lerp(hi, rnd());
-      k.im.setColorAt(k.n, col);
-      k.n++;
-      placed++;
+      const clumpTall = 6 + Math.pow(rnd(), 1.6) * 16;
+      // Clump radius tied to the clump's own height: a fixed 3-9 m disc around a 20 m tree buries every
+      // member inside the crown of the next, so five trees read as one blob. A radius that scales with the
+      // stand spreads the members into a group whose outline is still one shape from 300 m.
+      const clumpR = clumpTall * (0.30 + rnd() * 0.55);
+      const members = 3 + Math.floor(rnd() * 6);          // 3..8
+      clumps.push({ x: cx, z: cz, h: ch, tall: clumpTall, kind });
+      // A SATELLITE at about half a clump height, so a stand is a chain of masses rather than one lump every
+      // few tens of metres. Main, 30 Dec: bridges only fire when two clumps are already within reach, and the
+      // spacing inside a stand is what makes the slope a field of islands. The satellite carries canopy mass
+      // and shade only - no trees - so the 7800 tree budget and the tree silhouette read are untouched.
+      // TWO satellites, closer in. One satellite at 0.32-0.56 turned single lumps into pairs and threes, and main's
+      // read after that pass was still "groups with open grass between them". The stand has to be a continuous
+      // chain, so each clump now gets up to two satellites at 0.26-0.60, which packs the same tree budget into a
+      // band. Mass and shade only - no trees.
+      for (let sat = 0; sat < 2; sat++) {
+        if (rnd() > 0.85) continue;
+        const sa = rnd() * TAU, sd = clumpTall * (0.26 + rnd() * 0.34);
+        const sx = cx + Math.cos(sa) * sd, sz = cz + Math.sin(sa) * sd;
+        const sh = track.sampledGround(sx, sz);
+        if (sh <= TL) clumps.push({ x: sx, z: sz, h: sh, tall: clumpTall * (0.78 + rnd() * 0.3), kind });
+      }
+      for (let m = 0; m < members && placed < count; m++) {
+        const ang = rnd() * TAU, rad = clumpR * Math.sqrt(rnd());
+        const x = cx + Math.cos(ang) * rad;
+        const z = cz + Math.sin(ang) * rad;
+        const h = track.sampledGround(x, z);
+        if (h > TL) continue;
+        // Size variation inside a clump is a fraction of the clump's own size, so the clump keeps a readable
+        // scale at distance instead of averaging out to a uniform field.
+        const tall = clumpTall * (0.78 + rnd() * 0.44);
+        let wide = tall * (narrow ? 0.17 + rnd() * 0.05 : 0.30 + rnd() * 0.09);
+        let high = tall;
+        if (kind === 1) { wide = tall * (0.30 + rnd() * 0.10); high = tall * (0.62 + rnd() * 0.14); }
+        if (kind === 2) { wide = tall * (0.12 + rnd() * 0.035); high = tall * (1.02 + rnd() * 0.16); }
+        dummy.position.set(x, h - 0.4, z);
+        dummy.rotation.set(0, rnd() * TAU, 0);
+        dummy.scale.set(wide, high, wide);
+        dummy.updateMatrix();
+        const k = kinds[kind];
+        k.im.setMatrixAt(k.n, dummy.matrix);
+        col.copy(lo).lerp(hi, rnd());
+        k.im.setColorAt(k.n, col);
+        k.n++;
+        farShadows.push([x, h - 0.4, z, wide * 0.62]);
+        placed++;
+      }
     }
+    // CANOPY MASS, not more trees. Main, 30 Dec: at 300-800 m a tree is a few pixels, so what reads there is
+    // the mass of the canopy - big overlapping blobs of two or three sizes with the ground going dark under
+    // them - not individuals. Adding trees cannot buy that: the budget stays where it is and the sprinkle stays
+    // a sprinkle. Each clump gets two or three low-poly blobs sized from its own height, squashed, sunk into
+    // the crowns so the clump's outline becomes one shape, in a darker green than the trees so the mass reads
+    // as depth under the lit tops rather than as a bigger tree.
+    // Detail 1, not 0: a 20-face icosahedron is a faceted lump whose silhouette reads as a boulder at 400 m.
+    // 80 faces keeps the low-poly language but gives the mass a rounded outline, which is what makes it read
+    // as canopy rather than as rock.
+    const geoMass = new THREE.IcosahedronGeometry(1, 1);
+    const massMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const massCount = Math.min(count * 2, clumps.length * 5);
+    const mass = new THREE.InstancedMesh(geoMass, massMat, massCount);
+    mass.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(massCount * 3), 3);
+    mass.castShadow = false;
+    mass.receiveShadow = false;
+    // The first pass at 0x24361d/0x3b5329 read as dark pancakes lying on the slope, not as canopy: too dark
+    // against the lit cones and squashed too flat. The mass sits in the same green family as the trees,
+    // only a step below them, and stands up enough to have a lit top and a shaded side of its own.
+    const massLo = new THREE.Color(0x33482a), massHi = new THREE.Color(0x4a6234);
+    const massShadows = [];
+    let mn = 0;
+    for (const c of clumps) {
+      if (mn >= massCount) break;
+      const blobs = 2 + (rnd() < 0.45 ? 1 : 0);
+      for (let b = 0; b < blobs && mn < massCount; b++) {
+        const a = rnd() * TAU, off = c.tall * (0.10 + rnd() * 0.34);
+        const bx = c.x + Math.cos(a) * off, bz = c.z + Math.sin(a) * off;
+        const bh = track.sampledGround(bx, bz);
+        const rr = c.tall * (0.42 + rnd() * 0.32);
+        dummy.position.set(bx, bh + c.tall * (0.48 + rnd() * 0.28), bz);
+        dummy.rotation.set(0, rnd() * TAU, 0);
+        dummy.scale.set(rr, rr * (0.62 + rnd() * 0.18), rr);
+        dummy.updateMatrix();
+        mass.setMatrixAt(mn, dummy.matrix);
+        col.copy(massLo).lerp(massHi, rnd());
+        mass.setColorAt(mn, col);
+        mn++;
+      }
+      // The ground under a mass is in its own shade. The patch is wide enough to meet its neighbours' patches,
+      // so the shade reads as one band under the stand rather than as separate dots on the grass (main, 30 Dec).
+      // A patch wide enough to meet its neighbours' patches: the shade is meant to be one band under the stand,
+      // not a dot under every clump.
+      massShadows.push([c.x, c.h - 0.4, c.z, c.tall * 1.35]);
+    }
+    // BRIDGES: masses that do not touch are islands, and islands are not forest. For each clump, if another
+    // clump sits within reach, two blobs go on the line between them so the two masses merge into one stand.
+    // This is what turns a field of separate lumps into a canopy with continuous edges.
+    for (let i = 0; i < clumps.length; i++) {
+      const a = clumps[i];
+      let best = -1, bestD = 1e9;
+      for (let j = 0; j < clumps.length; j++) {
+        if (j === i) continue;
+        const d = Math.hypot(clumps[j].x - a.x, clumps[j].z - a.z);
+        const reach = (a.tall + clumps[j].tall) * 0.85;
+        if (d < reach && d < bestD) { bestD = d; best = j; }
+      }
+      if (best < 0) continue;
+      const b = clumps[best];
+      const reachT = Math.min(a.tall, b.tall);
+      for (const t of [0.36, 0.64]) {
+        if (mn >= massCount) break;
+        const bx = a.x + (b.x - a.x) * t, bz = a.z + (b.z - a.z) * t;
+        const bh = track.sampledGround(bx, bz);
+        const rr = reachT * (0.34 + rnd() * 0.22);
+        dummy.position.set(bx, bh + reachT * (0.44 + rnd() * 0.22), bz);
+        dummy.rotation.set(0, rnd() * TAU, 0);
+        dummy.scale.set(rr, rr * (0.60 + rnd() * 0.16), rr);
+        dummy.updateMatrix();
+        mass.setMatrixAt(mn, dummy.matrix);
+        col.copy(massLo).lerp(massHi, rnd());
+        mass.setColorAt(mn, col);
+        mn++;
+        massShadows.push([bx, bh - 0.4, bz, reachT * 1.10]);
+      }
+    }
+    mass.count = mn;
+    mass.instanceMatrix.needsUpdate = true;
+    if (mass.instanceColor) mass.instanceColor.needsUpdate = true;
+    mass.name = 'farCanopyMass';
+    this.group.add(mass);
+    this._blobShadows(massShadows, 'canopyMassShade', 0.22);
+
+    // The far forest had no contact shadow at all: every stand from 130 m out stood on the hillside with
+    // nothing under it, which is exactly the "stickers on a green sheet" read. One instanced quad per tree,
+    // sized from the crown and weaker than the roadside set, because at 300 m a full-strength patch is a black
+    // dot. The patch shrinks with perspective like everything else, so no extra distance term is needed.
+    // 0.40 read as black specks scattered over the slope once the noon fog came down (the fog had been
+    // hiding them): a contact patch belongs under a tree, not on it as a dot. 0.12 keeps the ground anchor
+    // and loses the speckle.
+    this._blobShadows(farShadows, 'contactShadowsFar', 0.12);
     let total = 0;
     for (const [i, k] of kinds.entries()) {
       k.im.count = k.n;
@@ -395,7 +528,10 @@ export class Props {
         im.instanceMatrix.setUsage(THREE.StaticDrawUsage);
         im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
         this.group.add(im);
-        return { mesh: im, base: m.position.clone(), proto: m, isTrunk: m.material.color.getHex() === 0x4b3a2a };
+        // Both trunk hexes are trunks. Only the broadleaf 0x4b3a2a was in this test, so every CONIFER trunk took the
+        // foliage tint and multiplied 0x4a3a2c down to a black post - which is what the near spruces show at camera
+        // height. Main, 30 Dec: the near trunks are still pure black.
+        return { mesh: im, base: m.position.clone(), proto: m, isTrunk: (m.material.color.getHex() === 0x4b3a2a || m.material.color.getHex() === 0x4a3a2c) };
       }) };
     });
     const dummy = new THREE.Object3D();
@@ -441,10 +577,14 @@ export class Props {
         else it.mesh.setColorAt(set.placed, col);
       }
       set.placed++;
-      shadows.push([x, h, z, 2.1 * sc]);
+      // A fixed 2.1 x scale put a 1.1-2.4 m patch under a tree whose crown is 4-8 m wide, so the tree
+      // still read as a sticker with a small smudge at its foot. The patch is now sized from the crown
+      // (sc times the tree's own width stretch), which is what actually decides how much ground a tree
+      // covers.
+      shadows.push([x, h, z, 2.6 * sc * wStretch]);
       placed++;
     }
-    this._blobShadows(shadows);
+    this._blobShadows(shadows, 'contactShadows', 0.95);
     for (const set of sets) {
       for (const it of set.parts) {
         it.mesh.count = set.placed;
@@ -540,6 +680,12 @@ export class Props {
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
     this.group.add(im);
+    // THIS is the scrub's material, and this is where it has to be stored. The assignment used to sit at the
+    // end of _rocks() instead, so `this.scrubMat` was the ROCK material: it has no `userData.uEm`, the guard in
+    // update() failed, and the scrub's ambient-scaled emissive floor never ran - it sat on its construction
+    // literal 0.26 instead of 0.88 at noon (measured live, tools/uemdiag.mjs: scrubMat 8db9e13f used by the two
+    // rock meshes, the visible scrub mesh's own material 7d198d73 with uEm stuck at 0.26).
+    this.scrubMat = mat;
   }
 
   _rocks() {
@@ -597,7 +743,6 @@ export class Props {
       this.group.add(m.im);
     }
     this._blobShadows(shadows, 'contactShadowsRocks');
-    this.scrubMat = mat;
   }
 
   // chevron boards, warning signs, marker posts, utility poles
@@ -1092,7 +1237,7 @@ export class Props {
     // at night (0.12) it makes bushes glow. Scale it by the ambient the scene is actually using.
     if (this.scrubMat && amb !== undefined) {
       if (this.scrubMat.userData && this.scrubMat.userData.uEm) {
-        this.scrubMat.userData.uEm.value = 0.55 * Math.max(0.30, Math.min(1.6, amb / 0.45));
+        this.scrubMat.userData.uEm.value = 0.43 * Math.max(0.30, Math.min(1.6, amb / 0.45));
       }
     }
     for (const a of this.animated) {

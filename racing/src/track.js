@@ -475,9 +475,51 @@ export class Track {
       // similar amplitude. A 480 m modulation of the whole height makes neighbouring summits differ by nearly
       // 2:1, so the skyline breaks instead of arcing - the eye gets something to measure the mountain by.
       const skyline = fbm(x * 0.0021 + 5.3, z * 0.0021 + 11.9, 2);
-      const h = (crest * 132 + massif * 96 + gully * 26 * smoothstep(0.35, 0.9, crest) + 16)
+      // A 220 m term on the crest itself. The three scales above are 1.1 km, 625 m and 166 m, and the 166 m
+      // one only carves the flanks (it is gated on crest), so the TOP EDGE of the ridge - the line the eye
+      // actually reads as the skyline - is still set by wavelengths longer than the visible span, which is
+      // why it draws as an arc. This term moves the crest up and down along its length instead.
+      const notch = ridged(x * 0.0045 + 17.4, z * 0.0045 + 2.6, 3);
+      // RIBS AND FLANKS, 60-110 m. Main, 31 Dec: the face is a smooth dome because every scale above is 166 m or
+      // longer, so nothing on it is small enough to read as rock at 400 m. These two terms work only on the far
+      // field, so the road, the verge and every prop inside 130 m keep the ground they were placed on.
+      const rib = ridged(x * 0.017 + 21.9, z * 0.017 - 8.4, 3);
+      const flank = fbm(x * 0.009 + 13.3, z * 0.009 + 4.1, 2);
+      // SCREE FANS at the foot of the face (main, 31 Dec): the place the mountain meets the bank is where the
+      // hard edge shows most, so the deposit goes there. `baseBand` is high where the crest is low, i.e. at the
+      // bottom of the face; the fan term is a 100 m ridged field, and it both raises the foot and breaks its
+      // line, which is the same defect twice from one term.
+      // TRIANGULAR fans, not vertical stripes (main, 31 Dec). A fan is narrow at the crest and spreads as it runs
+      // down, so the noise frequency itself follows the height: coarse (wide features) at the foot, fine at the
+      // top. A per-fan amplitude field means neighbouring fans are not equally strong, and the ground between
+      // them stays as talus instead of another stripe.
+      const fanFreq = 0.0022 + 0.0190 * smoothstep(35, 140, y);
+      const fanN = ridged(x * fanFreq + 4.7, z * fanFreq - 2.2, 2);
+      const fanAmp = 0.45 + 1.10 * fbm(x * 0.0022 + 8.3, z * 0.0022 - 5.1, 2);
+      // The band is selected by GROUND HEIGHT, not by crest: `tools/pick.mjs` on the 0.30 frame puts the face's
+      // visible foot at y ~70 m and 340-360 m out, and the old low-crest band was picking ground the camera
+      // never sees, which is why three fan passes measured nothing.
+      const baseBand = smoothstep(40, 60, y) * (1 - smoothstep(85, 120, y));
+      const h = (crest * 132 + massif * 96 + gully * 26 * smoothstep(0.35, 0.9, crest)
+        + (fanN - 0.42) * 60 * fanAmp * baseBand
+        + (notch - 0.45) * 26 + 16
+        + (rib - 0.45) * 22 * smoothstep(0.12, 0.55, crest)
+        + (flank - 0.5) * 26)
         * (0.82 + 0.60 * skyline);
       y = lerp(y, y + h * far, far * 0.9);
+    }
+    // MID-FIELD SPURS. The skyline in the 0.965 frame is one smooth arc: every term above starts at 150 m and
+    // the hill the road wraps is closer than that, so the ridge the eye actually reads has no relief at all.
+    // A 180 m ridged term over the ground beyond 60 m breaks that arc into shoulders and notches without
+    // touching the road's own shoulder, which has to stay stable for the skirt and the verge.
+    const mid = smoothstep(60, 220, n.distance);
+    if (mid > 0.001) {
+      // First pass (15 m at 180 m) raised the hill but left the skyline an arc, because the bumps sat behind
+      // the crest. The amplitude is up and a 620 m modulation is added on top, so neighbouring shoulders
+      // differ in height instead of all reaching the same line.
+      const spur = ridged(x * 0.0055 + 3.1, z * 0.0055 - 9.7, 3);
+      const shoulder = fbm(x * 0.0016 + 41.2, z * 0.0016 - 6.8, 2);
+      y += (spur - 0.42) * 12 * mid + (shoulder - 0.5) * 12 * mid;
     }
     return y;
   }
@@ -586,7 +628,9 @@ export class Track {
         const grass = [0.20 + n1 * 0.10, 0.26 + n1 * 0.10, 0.11 + n1 * 0.05];
         const dry = [0.34 + n1 * 0.10, 0.30 + n1 * 0.08, 0.16 + n1 * 0.05];
         const rock = [0.34 + n2 * 0.10, 0.31 + n2 * 0.09, 0.27 + n2 * 0.08];
-        const dirt = [0.30 + n2 * 0.08, 0.25 + n2 * 0.07, 0.19 + n2 * 0.05];
+        // Dirt at the verge: kept, but less saturated and modulated, so it is dust off the road rather than a
+        // painted tan ribbon. Main, 30 Dec: the right-edge tan strip does not merge with the road.
+        const dirt = [0.285 + n2 * 0.06, 0.255 + n2 * 0.05, 0.205 + n2 * 0.04];
         const alt = smoothstep(40, 110, h);
         const steep = smoothstep(0.55, 1.5, slope);
         // a hillside that is one value reads as a placeholder. Two large-scale patch noises
@@ -625,8 +669,15 @@ export class Track {
         base = base.map((v) => v * tone);
         let c = base.map((v, q) => lerp(v, dry[q], alt * 0.8));
         c = c.map((v, q) => lerp(v, rock[q], steep));
-        const near = 1 - smoothstep(1.0, 5.0, roadDist[k]);
-        c = c.map((v, q) => lerp(v, dirt[q], near * 0.85));
+        // The band was 1-5 m at 0.85, i.e. a saturated tan strip with a visible inner and outer edge. Widened
+        // and weakened so it fades into the grass instead of ruling a line along the road.
+        // ABLATION, 30 Dec: with this blend off the wedge's own vertices go from r/g 1.06 b/g 0.44 to r/g 0.68
+        // b/g 0.19 - a proper green - so the near-road dirt is the term that turns the verge olive. Dirt belongs
+        // within a metre or two of the gravel, not across a six-metre window that the camera looks along to the
+        // horizon: the window is narrowed and the weight cut, which keeps the dust at the road edge and takes the
+        // red cast out of the verge.
+        const near = 1 - smoothstep(0.6, 3.0, roadDist[k]);
+        c = c.map((v, q) => lerp(v, dirt[q], near * 0.38));
         // Far field: the mountain read as one flat pale value because the altitude term pushed every far
         // vertex into the dry straw tone and steep never reached the top of its range. Out here colour is a
         // function of slope instead - rock on the steep faces, grass on the benches, a darker tone in the
@@ -647,9 +698,27 @@ export class Track {
           // scree break looks like from the road.
           const band = fbm(x * 0.0042 + 11.3, z * 0.0042 - 5.9, 2);
           fc = fc.map((v) => v * (0.78 + 0.44 * band));
-          const scree = smoothstep(0.60, 0.68, band) * smoothstep(0.16, 0.40, steepF);
+          // Same band in colour: a warm, light scree deposit on the foot of the face, where the camera actually
+          // looks (y 40-120 m). Height alone does not make stone, so the tone carries it.
+          const footT = smoothstep(40, 60, h) * (1 - smoothstep(85, 120, h)) * farT;
+          const fanShape = ridged(x * (0.0022 + 0.0190 * smoothstep(35, 140, h)) + 4.7,
+            z * (0.0022 + 0.0190 * smoothstep(35, 140, h)) - 2.2, 2);
+          const scree = smoothstep(0.60, 0.68, band) * smoothstep(0.16, 0.40, steepF) + footT * 0.85 * smoothstep(0.25, 0.65, fanShape);
           const fScree = [0.300 + n2 * 0.09, 0.278 + n2 * 0.07, 0.245 + n2 * 0.06];
           fc = fc.map((v, q) => lerp(v, fScree[q], scree * 0.72));
+          // SUN ASPECT. Lambert alone gives the far slope a N.L range of about 0.75-1.00 at a 68-degree noon
+          // sun, then 1.35 of hemisphere fill flattens what is left: with the fog finally down, the hillside
+          // measured a single mid-green wash with no lit side and no shaded side. This bakes the aspect the sun
+          // would give if the fill were weaker - faces turned toward the noon sun lift, faces turned away drop -
+          // so a spur has a bright flank and a dark flank and the ridge reads as a shape. Noon azimuth 150,
+          // elevation 68, matching the preset; a baked term cannot follow the other presets, so it is kept
+          // moderate (0.78 to 1.14) and the far field only.
+          const nl = (-gx * 0.1873 + 0.9272 - gz * -0.3244) / Math.hypot(gx, 1, gz);
+          // Window tightened: at a 68-degree noon sun almost every normal lands in 0.85-1.00, so a 0.62-0.94
+          // window saturated and lifted the whole slope instead of splitting it (mean 70.2 -> 76.9, std 33.4 ->
+          // 32.8, i.e. brighter but no less flat). The window now sits where the normals actually differ.
+          const aspect = smoothstep(0.80, 0.99, nl);
+          fc = fc.map((v) => v * (0.80 + 0.34 * aspect));
           c = c.map((v, q) => lerp(v, fc[q], farT));
         }
         // Vertex colours are LINEAR multipliers in three.js. These values were authored as if they
@@ -664,6 +733,21 @@ export class Track {
         // lower contrast. The near ground keeps its colour and gets a little deeper; the far ground loses
         // saturation toward the haze, so near and far separate by chroma as well as by value.
         const depthT = smoothstep(50, 340, this.nearestCoarse(x, z).distance);
+        // DISTANCE-GATED FILL. The far face gets 99.5% of its light from the sun and 0.2 luma from the
+        // hemisphere, so its shaded parts are black and it reads as a silhouette (measured, `tools/lightprobe.mjs`).
+        // A global ambI lift fixed the face and brightened the near ground by 8.3, which is the wrong trade.
+        // This is the same fill gated to the far field: zero inside 180 m, full past 420 m, so the verge and the
+        // near ground keep their value to the level while the face gains light. It is aerial perspective, not a
+        // colour experiment - the near ground's number is the test that it has not leaked.
+        const fillT = smoothstep(180, 420, this.nearestCoarse(x, z).distance);
+        // 0.55 fixed the value and cost the contrast (face std 22.8 -> 14.1): multiplying everything up pushes the
+        // bright half into the tone curve's shoulder, where it compresses. 0.26 lifts the face without flattening it.
+        // A multiplicative lift raises the bright half too, and the tone curve compresses it: face std fell 22.8 ->
+        // 16.8 at 0.26 and 14.1 at 0.55. A dark-only additive fill was tried as the fix and measured a null on this
+        // face (44.9 / 22.8, unchanged): the face's vertices are not dark enough in linear terms for a luma gate to
+        // catch them. 0.26 multiplicative is kept - it lifts the face 9.6 luma with the near ground unmoved - and
+        // the contrast has to come back from geometry, not from the fill.
+        if (fillT > 0.001) c = c.map((v) => v * (1 + 0.26 * fillT));
         {
           const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
           const sat = 1 - 0.42 * depthT;              // far loses colour
@@ -937,8 +1021,18 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.96, metalness: 0.0, vertexColors: true });
     const g = new THREE.Group();
     g.name = 'shoulders';
-    const gravel = new THREE.Color(0x8c8a86);
-    const grass = new THREE.Color(0x3c4a24);
+    // The strip's outer end has to land on the colour the terrain actually is out there, or the seam between
+    // them is a hard band (main, 30 Dec: the left grass-to-road edge is a hard yellow-green band). The old
+    // 0x3c4a24 was darker than the ground it met; the gravel end also starts a touch darker so the asphalt edge
+    // and the gravel are one value family.
+    // Cool grey, not warm: the gravel texture is brown, and a brown tint on a brown map is the tan ribbon main
+    // keeps seeing at the right edge. A cool multiplier pulls the strip's inner half toward the asphalt's own
+    // grey so road and verge are one family, and the warm gravel survives only toward the outer half.
+    const gravel = new THREE.Color(0x5c5f60);
+    // The outer end has to land on the terrain's own value out there, and the terrain beside the road is a dark
+    // green: 0x4b5430 was lighter than the ground it met, which is the light-to-dark step at the strip's outer
+    // edge. The tan now lives in the first metre and the rest of the strip is the verge's own green.
+    const grass = new THREE.Color(0x333f22);
     for (const side of [-1, 1]) {
       const geo = this._strip(cols, (k, j) => {
         const half = t.width[k] * 0.5;
@@ -951,7 +1045,7 @@ vec4 triTex(sampler2D t, vec3 p, vec3 w) {
         const roadY = t.py[k] + t.ry[k] * lat;
         const gy = t.groundHeight(x, z);
         const y = lerp(roadY - 0.02, gy + 0.03, f);
-        return { x, y, z, u: f, v: t.sArr[k] / 3.5, c: gravel.clone().lerp(grass, smoothstep(0.52, 1.0, f)).toArray() };
+        return { x, y, z, u: f, v: t.sArr[k] / 3.5, c: gravel.clone().lerp(grass, smoothstep(0.18, 0.80, f)).toArray() };
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;

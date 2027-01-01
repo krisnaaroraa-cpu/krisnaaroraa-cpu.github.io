@@ -81,7 +81,7 @@ const FinalShader = {
 
       // vignette: pulled in and deepened. A frame that darkens toward its corners reads as framed;
       // an even render reads as a viewport, which is what the build was reading as.
-      col *= 1.0 - smoothstep(0.28, 1.02, r * 1.22) * 0.72 * uVignette;
+      col *= 1.0 - smoothstep(0.28, 1.02, r * 1.22) * 0.58 * uVignette;
 
       // grain
       float g = hash(vUv * vec2(1920.0, 1080.0) + fract(uTime) * 91.7);

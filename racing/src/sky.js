@@ -41,7 +41,14 @@ float fbm(vec2 p){
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
-  vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.55));
+  // TWO STAGES, not one power curve. pow(h, 0.55) holds the horizon colour far too long: in a chase camera the
+  // whole visible sky sits below h = 0.25, so the frame only ever showed the pale horizon value and the sky read
+  // as one flat wash with no blue in it (main, 30 Dec: "aasman ek flat pale gradient hai - koi sun, koi horizon
+  // haze nahi"). The horizon keeps its own narrow band, the mid sky lifts most of the way to the zenith by
+  // h = 0.30, and the top of the frame reaches the zenith colour.
+  vec3 mid = mix(uHorizon, uZenith, 0.62);
+  vec3 col = mix(uHorizon, mid, smoothstep(-0.02, 0.16, h));
+  col = mix(col, uZenith, smoothstep(0.13, 0.62, h));
   col = mix(uGround, col, smoothstep(-0.12, 0.02, h));
 
   // sun
@@ -88,9 +95,9 @@ void main() {
 `;
 
 const PRESETS = {
-  dawn: { name: 'Dawn', elev: 4, azim: 96, zenith: 0x2a3a5c, horizon: 0xf0a878, hemiSky: 0x7c8ea6, sun: 0xffb27a, cloud: 0.42, fog: 0x8a93a8, fogDensity: 0.00110, night: 0.35, sunI: 3.0, ambI: 1.50 },
+  dawn: { name: 'Dawn', elev: 14, azim: 96, zenith: 0x2a3a5c, horizon: 0xf0a878, hemiSky: 0xb9c9d8, hemiGround: 0x8a8478, sun: 0xffb27a, cloud: 0.42, fog: 0x8a93a8, fogDensity: 0.00110, night: 0.35, sunI: 3.0, ambI: 1.50, terrainGlow: 0x1c2732 },
   morning: { name: 'Morning', elev: 34, azim: 105, zenith: 0x2f6fc4, horizon: 0xc6dbea, hemiSky: 0xb4cde4, sun: 0xfff4e0, cloud: 0.30, fog: 0xa8bccb, fogDensity: 0.00105, night: 0.0, sunI: 3.0, ambI: 0.95 },
-  noon: { name: 'Midday', elev: 68, azim: 150, zenith: 0x2a6ecb, horizon: 0xd2e3f0, hemiSky: 0xc2d6ea, sun: 0xfffaf0, cloud: 0.22, fog: 0xb5c6d2, fogDensity: 0.00115, night: 0.0, sunI: 3.2, ambI: 1.35 },
+  noon: { name: 'Midday', elev: 68, azim: 150, zenith: 0x2a6ecb, horizon: 0xd2e3f0, hemiSky: 0xc2d6ea, sun: 0xfffaf0, cloud: 0.22, fog: 0xb5c6d2, fogDensity: 0.00040, night: 0.0, sunI: 3.2, ambI: 1.35 },
   // ambI raised and sunI trimmed for the shadow floor: shadowed tarmac was landing
   // near black (12% of a 1280 frame under luma 6). hemiGround kept neutral so the
   // extra ambient does not tint the road green.
@@ -238,6 +245,55 @@ export class Sky {
     // tinting ambient orange is what turned the tarmac into a dirt track
     this.hemi.color.setHex(p.hemiSky ?? 0x9fb4c8);
     this.hemi.groundColor.setHex(p.hemiGround ?? 0x5a5440);
+    }
+    // TERRAIN GLOW. The terrain's albedo is very low in linear terms, so with the sun near the horizon a slope
+    // that is not in direct sun renders at 1-3 luma - the dawn foreground measured 59.8% of its pixels under luma
+    // 8 while the road itself stayed at 31. Raising the hemisphere lifted the verge only 3.3 -> 7.8, because
+    // ambient times a tiny albedo is still tiny. A dim preset-controlled emissive is the direct instrument: it
+    // adds the little that a shadowed surface should still show, and it is zero at noon so noon cannot regress.
+    {
+      const glowHex = p.terrainGlow ?? 0x000000;
+      const terr = this.scene.getObjectByName('terrain');
+      if (terr && terr.material) {
+        if (!terr.material.emissive) terr.material.emissive = new THREE.Color(0x000000);
+        terr.material.emissive.setHex(glowHex);
+        terr.material.needsUpdate = true;
+      }
+      // The scenery has the same problem as the terrain and needs the same answer: at dawn the trees measured
+      // 3.3 luma against the terrain's 1.4, and a scene where the ground is lit and the trees are black is worse
+      // than both being dark. Same preset value, a step lower, applied to every prop material.
+      const props = this.scene.getObjectByName('props');
+      if (props) {
+        // Only materials that already carry an emissive uniform. Adding emissive to a material type that has
+        // none (MeshBasic, the sky) leaves three.js refreshing a uniform that does not exist, and the renderer
+        // throws on the first frame - which is exactly what the first version of this did.
+        const paint = (m) => {
+          if (!m || !m.isMaterial) return;
+          if (!m.emissive || !m.emissive.isColor) return;
+          // A preset WITHOUT a terrainGlow must RESTORE a material's own emissive, not paint it black. The first
+          // version painted 0x000000 at noon and called that "cannot regress", and it silently deleted every
+          // prop's emissive floor: the roadside broadleaf crowns carried 0x131d0d, so at noon they lost it and
+          // their shaded side went to 0.0-2.5 luma - the black blobs on the left hillside (measured 1 Jan, six
+          // 40x40 blocks, and traced to this line by reading the material's emissive live: 000000 at noon on a
+          // material authored as 0x131d0d).
+          if (m.userData.baseEmissive === undefined) {
+            m.userData.baseEmissive = m.emissive.getHex();
+            m.userData.baseEmissiveIntensity = m.emissiveIntensity;
+          }
+          if (p.terrainGlow === undefined) {
+            m.emissive.setHex(m.userData.baseEmissive);
+            m.emissiveIntensity = m.userData.baseEmissiveIntensity;
+          } else {
+            m.emissive.setHex(glowHex);
+            m.emissiveIntensity = 0.55;
+          }
+        };
+        props.traverse((o) => {
+          if (!o.material) return;
+          if (Array.isArray(o.material)) o.material.forEach(paint);
+          else paint(o.material);
+        });
+      }
     }
   }
 

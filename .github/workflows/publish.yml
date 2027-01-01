@@ -1,0 +1,61 @@
+name: publish
+
+# The daily log is a data change, not a rebuild: a day lands as days/YYYY-MM-DD.json plus
+# its media, and days/index.json, the homepage's static fallback and MANIFEST.sha256 are
+# derived from it. On 2 Jan nobody ran that step, so the homepage's source still said the
+# previous day while the rendered page was right: nothing had broken, a manual step had
+# been forgotten, and it could be forgotten every day. This workflow is that step. (2 Jan)
+
+on:
+  push:
+    branches: [main]
+    # the files this job writes are ignored as a trigger, so its own commit cannot start it
+    paths-ignore:
+      - 'days/index.json'
+      - 'assets/data/works.json'
+      - 'MANIFEST.sha256'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# one run at a time, and never cancel a half-finished one: two builds racing on the same
+# files would commit a manifest written from a tree the other one was still changing
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # publish.py rewrites days/index.json and the homepage fallback, then runs its own
+      # checks (data, projects, claims, demo banner, faststart). Any of them failing exits
+      # non-zero, which fails this step and turns the run red on purpose: a publish that
+      # cannot finish must be visible, not silent.
+      - name: Rebuild the log, the front fallback and the manifest
+        run: |
+          python3 publish.py
+          python3 qa/make-manifest.py
+
+      - name: Commit only if the build changed something
+        run: |
+          if git diff --quiet --exit-code; then
+            echo "nothing to commit: the log, the fallback and the manifest already match the repo"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "publish: rebuild the log, the front fallback and the manifest [skip ci]"
+          git push
+
+      # the tree this job leaves behind must satisfy its own manifest
+      - name: Verify the manifest against the tree
+        run: sha256sum -c MANIFEST.sha256 > /dev/null && echo "MANIFEST.sha256 matches every file"
