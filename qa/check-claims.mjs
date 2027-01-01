@@ -32,8 +32,15 @@ function probe(file) {
 // with the tool's guess, is not checking the file. So one source of truth: the colr box's
 // nclx codes. ffprobe stays for what it does read correctly - codec, duration, faststart.
 // No colr box, or a colr box that is not nclx, refuses the file by name. (2 Jan)
-const COLR_CODES = { 1: 'bt709', 2: 'unspecified', 4: 'bt470m', 5: 'bt470bg', 6: 'smpte170m', 7: 'smpte240m', 9: 'bt2020', 10: 'smpte2084', 11: 'smpte428', 12: 'arib-std-b67' };
-const colrName = (code) => `${COLR_CODES[code] || 'code ' + code}`;
+// The nclx box carries three codes from three DIFFERENT tables - ISO/IEC 14496-12 Annex E.
+// One shared map read transfer 11 as smpte428; 11 is xvYCC in the transfer table and
+// SMPTE 428-1 in the primaries and matrix tables, and smpte428 is transfer 17. These labels
+// are diagnostics only, the verdict is "all three are 1", but a label that names the wrong
+// standard sends the next reader after the wrong file. (2 Jan)
+const COLR_PRIMARIES = { 1: 'bt709', 2: 'unspecified', 4: 'bt470m', 5: 'bt470bg', 6: 'smpte170m', 7: 'smpte240m', 8: 'film', 9: 'bt2020', 10: 'smpte428', 11: 'smpte431', 12: 'smpte432', 22: 'ebu3213' };
+const COLR_TRANSFER = { 1: 'bt709', 2: 'unspecified', 4: 'gamma22', 5: 'gamma28', 6: 'smpte170m', 7: 'smpte240m', 8: 'linear', 9: 'log100', 10: 'log316', 11: 'iec61966-2-4', 12: 'bt1361e', 13: 'iec61966-2-1', 14: 'bt2020-10', 15: 'bt2020-12', 16: 'smpte2084', 17: 'smpte428', 18: 'arib-std-b67' };
+const COLR_MATRIX = { 0: 'gbr', 1: 'bt709', 2: 'unspecified', 4: 'fcc', 5: 'bt470bg', 6: 'smpte170m', 7: 'smpte240m', 8: 'ycgco', 9: 'bt2020nc', 10: 'bt2020c', 11: 'smpte2085', 12: 'chroma-derived-nc', 13: 'chroma-derived-c', 14: 'ictcp' };
+const name = (table, code) => table[code] || `code ${code}`;
 
 function boxes(buf, start, end) {
   const out = [];
@@ -85,10 +92,14 @@ function readColr(file) {
       // and rICC/prof carry an ICC profile instead: neither states primaries/transfer/matrix
       // in a form a browser reads the same way, so they are refused rather than guessed at.
       if (kind !== 'nclx') return { error: `colr box is ${JSON.stringify(kind)}, not nclx - it does not state primaries/transfer/matrix` };
+      // nclx is colour_type(4) + primaries(2) + transfer(2) + matrix(2) + one byte whose top
+      // bit is full_range_flag: eleven bytes in all. A shorter box is truncated, not untagged,
+      // and reading past it would invent "tv" from an undefined byte.
+      if (colr.end - colr.body < 11) return { error: `nclx box is ${colr.end - colr.body} bytes, needs 11 - it is truncated` };
       const primaries = buf.readUInt16BE(colr.body + 4);
       const transfer = buf.readUInt16BE(colr.body + 6);
       const matrix = buf.readUInt16BE(colr.body + 8);
-      const range = (buf[colr.body + 10] >> 7) ? 'pc' : 'tv';
+      const range = (buf[colr.body + 10] >> 7) ? 'pc' : 'tv';   // always pc or tv: the flag is a bit
       return { kind, primaries, transfer, matrix, range, offset: colr.start };
     }
   }
@@ -539,16 +550,15 @@ const COLOUR_EXCEPTIONS = {
     const c = readColr(file);
     const atomOk = !c.error && c.primaries === 1 && c.transfer === 1 && c.matrix === 1;
     if (ffOk !== atomOk) {
-      disagree.push(`${rel}: atom ${c.error ? c.error : `${c.kind} ${c.primaries}/${c.transfer}/${c.matrix}`} (${c.error ? '-' : `${colrName(c.primaries)} / ${colrName(c.transfer)} / ${colrName(c.matrix)}`}) vs ffprobe ${v.color_primaries || 'none'}/${v.color_transfer || 'none'}/${v.color_space || 'none'}`);
+      disagree.push(`${rel}: atom ${c.error ? c.error : `${c.kind} ${c.primaries}/${c.transfer}/${c.matrix}`} (${c.error ? '-' : `${name(COLR_PRIMARIES, c.primaries)} / ${name(COLR_TRANSFER, c.transfer)} / ${name(COLR_MATRIX, c.matrix)}`}) vs ffprobe ${v.color_primaries || 'none'}/${v.color_transfer || 'none'}/${v.color_space || 'none'}`);
     }
 
     const bad = [];
     if (c.error) bad.push(c.error);
     else {
-      if (c.primaries !== 1) bad.push(`primaries=${colrName(c.primaries)} (${c.primaries})`);
-      if (c.transfer !== 1) bad.push(`transfer=${colrName(c.transfer)} (${c.transfer})`);
-      if (c.matrix !== 1) bad.push(`matrix=${colrName(c.matrix)} (${c.matrix})`);
-      if (!c.range) bad.push('range undeclared');
+      if (c.primaries !== 1) bad.push(`primaries=${name(COLR_PRIMARIES, c.primaries)} (${c.primaries})`);
+      if (c.transfer !== 1) bad.push(`transfer=${name(COLR_TRANSFER, c.transfer)} (${c.transfer})`);
+      if (c.matrix !== 1) bad.push(`matrix=${name(COLR_MATRIX, c.matrix)} (${c.matrix})`);
     }
     if (!bad.length) { tagged++; continue; }
     const ex = COLOUR_EXCEPTIONS[rel];
