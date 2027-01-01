@@ -75,7 +75,7 @@ const fresh = (file) => {
   try { return fs.statSync(file).mtimeMs >= RUN_BEGAN_AT; } catch (_) { return false; }
 };
 
-const BASE = 'http://127.0.0.1:8931';
+let BASE = 'http://127.0.0.1:8931';
 const PHASE = process.argv[2] || 'all';
 const want = k => PHASE === 'all' || PHASE === k;
 
@@ -388,7 +388,11 @@ async function run() {
     if (softOff) ok(`sound: ${softOff} older piece(s) are outside ${TARGET} +/-${TOL} LUFS - printed above, not blocking (catalogue backfill is separate work)`);
     fs.writeFileSync(`${OUT}/loudness.json`, JSON.stringify({ target: TARGET, tol: TOL, tpMax: TP_MAX, newest, rows: table }, null, 2));
   }
-  await new Promise(r => server.listen(8931, '127.0.0.1', r));
+  // Bind a port the OS picks. A fixed port meant two gate runs could not overlap: the
+  // second one died before its first check, so the units could only be run one process
+  // at a time. (2 Jan)
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  BASE = `http://127.0.0.1:${server.address().port}`;
   console.log(`serving ${ROOT} on ${BASE}`);
   const browser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : '/home/sandbox/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome'),
