@@ -35,6 +35,16 @@ jobs:
         with:
           node-version: '20'
 
+      # ffprobe is what the claim check and the faststart check read media with. The runner
+      # does not ship it, and without it publish.py refuses - which is the right behaviour:
+      # the first real push after this workflow landed went red on `spawnSync ffprobe ENOENT`
+      # rather than quietly skipping the check. Install it, keep the check loud. (2 Jan)
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -version | head -1
+
       # publish.py rewrites days/index.json and the homepage fallback, then runs its own
       # checks (data, projects, claims, demo banner, faststart). Any of them failing exits
       # non-zero, which fails this step and turns the run red on purpose: a publish that
