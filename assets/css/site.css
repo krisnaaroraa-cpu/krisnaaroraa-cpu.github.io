@@ -699,7 +699,12 @@ body.is-lb-open .transport{opacity:0;pointer-events:none;transform:translateY(10
   /* the pending line is the last thing in the block, so the block has to end above
      the fixed 36px transport bar rather than behind it. Moving the line alone put it
      inside the buttons; the room comes from the block's own bottom padding. (Main, 28 Dec) */
-  .front{padding-top:calc(54vh + 8px);padding-bottom:calc(76px + 14px + 26px);justify-content:flex-end}
+  .front{padding-top:calc(54vh + 8px);padding-bottom:calc(76px + 14px);justify-content:flex-end}
+  /* the bottom padding above carries the room for the pending line, and on a day whose
+     piece is up that line is not shown: the reservation was 26px of dead space under the
+     buttons on a phone (measured 178px from the buttons to the week strip at 390 on
+     1 Jan). The room is kept only on the days it is used. */
+  .front.has-pending{padding-bottom:calc(76px + 14px + 26px)}
   /* a portrait piece in a landscape mount sits in a letterbox with dead space either
      side; give the box a portrait shape instead. The piece is contained, never cropped. */
   .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{height:min(46svh,440px);width:calc(min(46svh,440px) * 0.8);margin-inline:auto}

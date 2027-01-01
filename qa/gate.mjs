@@ -954,6 +954,68 @@ async function run() {
     await lp.close();
   }
 
+  // ── every page on the site loads clean, and every page says what its icon is ──
+  // A favicon 404 was fixed on /lab/ and left standing on /days/ because the labpages unit
+  // opens only the pages somebody remembered to list. The list here is read off the tree,
+  // so a page is covered the moment it ships rather than the moment it is remembered.
+  // A page that declares no icon makes the browser ask for /favicon.ico, which this site
+  // does not serve: the 404 is the page's, not the browser's. (1 Jan)
+  if (want('console')) {
+    const routes = [];
+    const walk = (dir, urlBase) => {
+      for (const name of fs.readdirSync(dir).sort()) {
+        const full = path.join(dir, name);
+        if (fs.statSync(full).isDirectory()) {
+          if (['qa', 'deltas', 'node_modules', '.git'].includes(name)) continue;
+          walk(full, urlBase + name + '/');
+        } else if (name === 'index.html' && dir !== ROOT) routes.push(urlBase);
+        else if (/\.html$/.test(name) && dir === ROOT) routes.push('/' + name);
+      }
+    };
+    walk(ROOT, '/');
+    routes.sort();
+    // Pages that draw with WebGL or a Godot runtime need a GPU this browser does not have,
+    // so their console is not a verdict this environment can give. Their icon, their
+    // status and their layout still are.
+    const GPU = new Set(['/racing/', '/world/', '/lab/pocket-circuit/']);
+    for (const vp of (process.env.GATE_CONSOLE_WIDTHS || '390x844,1280x800').split(',')) {
+      const [cw, ch] = vp.split('x').map(Number);
+      console.log(`[console @${vp}] ${routes.length} pages`);
+      const cp = await browser.newPage();
+      await cp.setViewport({ width: cw, height: ch });
+      const errs = [], bad = [];
+      cp.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 120)); });
+      cp.on('pageerror', (e) => errs.push('pageerror: ' + String(e).slice(0, 120)));
+      cp.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(BASE)) bad.push(r.status() + ' ' + r.url().slice(BASE.length).split('?')[0]); });
+      for (const url of routes) {
+        errs.length = 0; bad.length = 0;
+        const gpu = GPU.has(url);
+        let status = 0;
+        try { const resp = await cp.goto(BASE + url, { waitUntil: 'networkidle0', timeout: 45000 }); status = resp ? resp.status() : 0; }
+        catch (e) { add('console', `${url} @${vp}: did not finish loading - ${String(e).slice(0, 90)}`); continue; }
+        await sleep(500);
+        const r = await cp.evaluate(async () => {
+          const link = document.querySelector('link[rel~="icon"]');
+          let iconStatus = null;
+          if (link) { try { const res = await fetch(link.href, { cache: 'no-store' }); iconStatus = res.status; } catch (e) { iconStatus = 0; } }
+          return { hasIcon: !!link, iconHref: link ? link.getAttribute('href') : null, iconStatus,
+                   overflow: document.documentElement.scrollWidth - window.innerWidth };
+        });
+        if (status !== 200) add('console', `${url} @${vp}: answers ${status}`);
+        if (!r.hasIcon) add('console', `${url} @${vp}: no favicon declared - a browser then asks for /favicon.ico, which this site does not serve`);
+        else if (r.iconStatus !== 200) add('console', `${url} @${vp}: favicon ${r.iconHref} answers ${r.iconStatus}`);
+        if (r.overflow > 0) add('console', `${url} @${vp}: ${r.overflow}px of horizontal overflow`);
+        // a missing icon already names its own 404 above; every other 4xx is its own problem
+        const missing = [...new Set(bad)].filter(x => !/\/favicon\.ico$/.test(x));
+        if (missing.length) add('console', `${url} @${vp}: ${missing.slice(0, 3).join(', ')}`);
+        if (gpu) { ok(`${url} @${vp}: ${status}, icon ${r.iconHref}, ${r.overflow}px overflow (console not judged - needs a GPU)`); continue; }
+        if (errs.length) add('console', `${url} @${vp}: console not clean - ${[...new Set(errs)].slice(0, 2).join(' | ')}`);
+        else if (r.hasIcon && r.iconStatus === 200 && r.overflow <= 0 && !missing.length) ok(`${url} @${vp}: icon ${r.iconHref}, console clean, no 404, no overflow`);
+      }
+      await cp.close();
+    }
+  }
+
   // ── every piece a day names must be openable from the log ──────────────
   // A day that holds more than one piece used to name the others in plain text: the
   // names were there, the route was not, so the piece could not be watched at all.

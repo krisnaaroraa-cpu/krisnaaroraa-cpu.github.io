@@ -572,6 +572,14 @@
       frontWeek = byId("frontWeek");
   var frontVideo = null, frontPiece = null;
 
+  // The front block reserves room for the pending line in its own bottom padding. On a day
+  // whose piece is up there is no pending line, so the reservation is dead space under the
+  // buttons: the class tells the stylesheet which case it is in. (1 Jan)
+  function markPending(el) {
+    var f = el && el.closest ? el.closest(".front") : null;
+    if (f) f.classList.toggle("has-pending", !el.hidden);
+  }
+
   function istToday() {
     try {
       return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Calcutta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -755,12 +763,13 @@
           frontPending.hidden = false;
           frontPending.textContent = "A new piece, posted the day it is made.";
         } else { frontPending.hidden = true; frontPending.textContent = ""; }
+        markPending(frontPending);
       }
     } else {
       if (frontDayEl) frontDayEl.textContent = "";
       if (frontLineEl) frontLineEl.textContent = "The log starts today.";
       if (frontOpen) frontOpen.hidden = true;
-      if (frontPending) { frontPending.hidden = true; }
+      if (frontPending) { frontPending.hidden = true; markPending(frontPending); }
     }
     if (frontWeek && idx.days) {
       frontWeek.innerHTML = "";
