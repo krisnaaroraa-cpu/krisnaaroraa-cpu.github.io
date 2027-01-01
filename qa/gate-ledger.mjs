@@ -1,16 +1,23 @@
 // The gate, in units small enough to finish, with a ledger so nothing is ever lost to a
 // command window. Each unit is one phase at one width, run as its own child process. A unit
 // already recorded as passed for THIS tree and THIS gate code is skipped; everything else
-// runs. Three runs, one ledger, one verdict.
+// runs. One run, one ledger, one verdict.
+//
+// Units run several at a time (--jobs, default up to 4 and never more than the cores). Each unit gets its own output folder: two
+// units of the same phase would otherwise write the same gate-<phase>.json and read each
+// other's results. And the tree is fingerprinted again after every unit: if it changed while
+// the gate was running, the run fails instead of aggregating results from two different
+// trees. (2 Jan)
 //
 //   node gate-ledger.mjs            run every unit that is not already done
 //   node gate-ledger.mjs --only layout@390,interact
 //   node gate-ledger.mjs --fresh    ignore the ledger and run everything
 //   node gate-ledger.mjs --status   print the ledger and stop
+//   node gate-ledger.mjs --jobs 6   units at a time (also GATE_JOBS)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -106,28 +113,46 @@ if (flag('--status')) {
 const only = opt('--only', null);
 const chosen = only ? UNITS.filter(u => only.split(',').includes(u.name)) : UNITS;
 let ran = 0, skipped = 0, problems = 0, incomplete = 0;
+let driftedTo = null;
 
-for (const u of chosen) {
-  if (done(u)) { skipped++; console.log(`  · ${u.name.padEnd(14)} already passed on this tree and this code - skipped`); continue; }
-  const t0 = Date.now();
-  const res = u.phase === 'claims'
-    ? spawnSync('node', [path.join(HERE, 'check-claims.mjs')], {
-        cwd: HERE, encoding: 'utf8', timeout: 112000,
-        env: { ...process.env, SITE_ROOT: ROOT }
-      })
+// one output folder per unit: gate-<phase>.json is named after the phase, so two units of the
+// same phase running together would overwrite each other's results.
+const unitOut = (name) => path.join(OUT, 'units', name.replace(/[^A-Za-z0-9_.@-]/g, '_'));
+
+// spawn one unit and settle when it exits or is killed
+function runUnit(u) {
+  const dir = unitOut(u.name);
+  fs.mkdirSync(dir, { recursive: true });
+  const args = u.phase === 'claims'
+    ? [path.join(HERE, 'check-claims.mjs')]
     : u.phase === 'handover'
-    ? spawnSync('node', [path.join(HERE, 'handover-check.mjs'),
+    ? [path.join(HERE, 'handover-check.mjs'),
         '--patch', process.env.GATE_PATCH || '',
-        '--base-manifest', process.env.GATE_BASE_MANIFEST || ''], {
-        cwd: HERE, encoding: 'utf8', timeout: 112000,
-        env: { ...process.env, SITE_ROOT: ROOT }
-      })
-    : spawnSync('node', [path.join(HERE, 'gate.mjs'), u.phase], {
-        cwd: HERE, encoding: 'utf8', timeout: 112000,
-        env: { ...process.env, GATE_ROOT: ROOT, GATE_OUT: OUT, ...u.env, ...(u.phase === 'interact' ? { GATE_INTERACT_WIDTHS: '' } : {}) }
-      });
+        '--base-manifest', process.env.GATE_BASE_MANIFEST || '']
+    : [path.join(HERE, 'gate.mjs'), u.phase];
+  const env = (u.phase === 'claims' || u.phase === 'handover')
+    ? { ...process.env, SITE_ROOT: ROOT }
+    : { ...process.env, GATE_ROOT: ROOT, GATE_OUT: dir, ...u.env, ...(u.phase === 'interact' ? { GATE_INTERACT_WIDTHS: '' } : {}) };
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    let stdout = '', stderr = '', killed = false;
+    const child = spawn('node', args, { cwd: HERE, env });
+    const timer = setTimeout(() => { killed = true; child.kill('SIGKILL'); }, 112000);
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    child.on('error', (err) => { clearTimeout(timer); resolve({ u, dir, t0, stdout, stderr, status: 1, signal: null, killed, error: String(err) }); });
+    child.on('close', (status, signal) => {
+      clearTimeout(timer);
+      resolve({ u, dir, t0, stdout, stderr, status, signal: signal || (killed ? 'SIGKILL' : null), killed });
+    });
+  });
+}
+
+// record one finished unit exactly as a sequential run would have
+function record(res) {
+  const { u, dir, t0 } = res;
   const secs = ((Date.now() - t0) / 1000).toFixed(0);
-  const killed = res.signal === 'SIGTERM' || res.signal === 'SIGKILL';
+  const killed = res.killed || res.signal === 'SIGTERM' || res.signal === 'SIGKILL';
   let checks = 0, probs = 0, notes = [], inc = [];
   if (u.phase === 'handover') {
     // no base manifest means nothing to compare the patch against: record it as a skip
@@ -137,7 +162,7 @@ for (const u of chosen) {
       console.log(`  ! ${u.name.padEnd(14)} skipped - no GATE_PATCH / GATE_BASE_MANIFEST`);
       ledger.units[u.name] = { status: 'pass', checks: 0, problems: 0, when: new Date().toISOString(), code: codeFor(u.phase), notes };
       save();
-      continue;
+      return;
     }
     const out = ((res.stdout || '') + '\n' + (res.stderr || '')).trim().split('\n');
     if (out.some(l => /handover check passed/.test(l))) { checks = 1; }
@@ -160,7 +185,7 @@ for (const u of chosen) {
   }
   try {
     if (u.phase === 'claims' || u.phase === 'handover') throw new Error('this phase reports on stdout');
-    const r = JSON.parse(fs.readFileSync(path.join(OUT, `gate-${u.phase}.json`), 'utf8'));
+    const r = JSON.parse(fs.readFileSync(path.join(dir, `gate-${u.phase}.json`), 'utf8'));
     checks = (r.checks || []).length; probs = (r.problems || []).length;
     notes = (r.problems || []).map(p => p.msg).slice(0, 5);
     // a unit can end without a single problem and still not pass: it records what it
@@ -183,6 +208,57 @@ for (const u of chosen) {
     ledger.units[u.name] = { status: 'pass', checks, problems: 0, when: new Date().toISOString(), code: codeFor(u.phase) };
   }
   save();
+}
+
+// a unit that finished on a tree that is no longer the tree this run started on cannot be
+// aggregated with the rest: the whole run fails and the drift is named.
+function treeStillTheSame() {
+  const now = treeFingerprint();
+  if (now !== TREE) { driftedTo = now; return false; }
+  return true;
+}
+
+const queue = [];
+for (const u of chosen) {
+  if (done(u)) { skipped++; console.log(`  · ${u.name.padEnd(14)} already passed on this tree and this code - skipped`); continue; }
+  queue.push(u);
+}
+
+// units at a time. Each unit is a browser and a page pass, so they compete for the same CPU,
+// and too many at once only makes every one slower: measured on a single-core box, layout
+// units took 45 s one at a time, 30 s each with two in flight, and nothing finished in 108 s
+// with four. So two is the floor and four the ceiling, however many cores there are. (2 Jan)
+const cores = (os.cpus() || []).length || 1;
+const jobsWanted = parseInt(opt('--jobs', process.env.GATE_JOBS || String(Math.max(2, Math.min(4, cores)))), 10) || 1;
+const jobs = Math.max(1, Math.min(queue.length || 1, jobsWanted));
+if (queue.length) console.log(`  running ${queue.length} unit(s), ${jobs} at a time, on tree ${TREE}`);
+
+await new Promise((resolve) => {
+  let next = 0, active = 0;
+  const pump = () => {
+    if (driftedTo) { if (active === 0) resolve(); return; }
+    while (active < jobs && next < queue.length) {
+      const u = queue[next++];
+      active++;
+      runUnit(u).then((res) => {
+        active--;
+        if (!treeStillTheSame()) {
+          console.log(`  ✗ ${u.name.padEnd(14)} finished, but the tree changed while the gate ran - not recorded`);
+        } else {
+          record(res);
+        }
+        pump();
+      });
+    }
+    if (active === 0 && (next >= queue.length || driftedTo)) resolve();
+  };
+  pump();
+});
+
+if (driftedTo) {
+  console.log(`\ntree ${TREE} changed to ${driftedTo} while the gate was running`);
+  console.log(`GATE FAILED: the tree moved mid-run - results from two trees are never aggregated, run it again on the tree you mean to ship`);
+  process.exit(1);
 }
 
 const total = UNITS.reduce((n, u) => n + (ledger.units[u.name] ? 1 : 0), 0);
