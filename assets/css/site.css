@@ -1247,8 +1247,13 @@ body.is-gated main>[data-gate]{display:none}
   .front,.front.t1,.front.t2,.front.t3{display:grid;
     grid-template-columns:minmax(0,1fr) minmax(280px,42%);column-gap:clamp(18px,2.4vw,36px);
     align-items:center;align-content:center;justify-content:center;
-    padding-top:20px;padding-bottom:calc(76px + 14px + 26px);
+    padding-top:20px;padding-bottom:calc(76px + 14px);
     min-height:calc(100svh - 36px)}
+  /* the 26px above is the room the pending line needs, and on a day whose piece is up
+     that line is not shown: keep the room only where it is used, the same rule the
+     phone width already follows. (1 Jan) */
+  .front.has-pending,.front.t1.has-pending,.front.t2.has-pending,.front.t3.has-pending{
+    padding-bottom:calc(76px + 14px + 26px)}
   .front-media{position:relative;top:auto;left:auto;right:auto;bottom:auto;height:auto;width:100%;
     max-height:calc(100svh - 120px)}
   .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{height:auto;width:100%;max-height:calc(100svh - 120px)}
