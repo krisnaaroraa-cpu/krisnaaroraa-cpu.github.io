@@ -23,6 +23,77 @@ function probe(file) {
   const out = execFileSync(FFPROBE, ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', file], { encoding: 'utf8' });
   return JSON.parse(out);
 }
+
+// ---- the colour tags, read from the file's own bytes -------------------------
+// ffprobe's answer depends on which build it is and on what it infers: the same files read
+// bt709 on ffprobe 8.1.3 here and primaries=none / transfer=none / matrix=bt470bg on the apt
+// build CI installs, and it calls an HD file bt709 when the file declares nothing at all
+// (yuvj420p, no colr box, no VUI colour). A check whose verdict changes with the tool, or
+// with the tool's guess, is not checking the file. So one source of truth: the colr box's
+// nclx codes. ffprobe stays for what it does read correctly - codec, duration, faststart.
+// No colr box, or a colr box that is not nclx, refuses the file by name. (2 Jan)
+const COLR_CODES = { 1: 'bt709', 2: 'unspecified', 4: 'bt470m', 5: 'bt470bg', 6: 'smpte170m', 7: 'smpte240m', 9: 'bt2020', 10: 'smpte2084', 11: 'smpte428', 12: 'arib-std-b67' };
+const colrName = (code) => `${COLR_CODES[code] || 'code ' + code}`;
+
+function boxes(buf, start, end) {
+  const out = [];
+  let off = start;
+  while (off + 8 <= end) {
+    let size = buf.readUInt32BE(off);
+    const type = buf.toString('latin1', off + 4, off + 8);
+    let head = 8;
+    if (size === 1) {
+      if (off + 16 > end) break;
+      size = Number(buf.readBigUInt64BE(off + 8));
+      head = 16;
+    } else if (size === 0) {
+      size = end - off;
+    }
+    if (size < head || off + size > end) break;
+    out.push({ type, start: off, body: off + head, end: off + size });
+    off += size;
+  }
+  return out;
+}
+
+// a visual sample entry carries 78 bytes of fixed fields after its box header before any
+// child box can start: 6 reserved + 2 data_reference_index + 2+2+12 pre_defined/reserved
+// + 2 width + 2 height + 4+4 resolution + 4 reserved + 2 frame_count + 32 compressorname
+// + 2 depth + 2 pre_defined
+const VISUAL_ENTRY_HEAD = 78;
+
+function readColr(file) {
+  const buf = fs.readFileSync(file);
+  const moov = boxes(buf, 0, buf.length).find((b) => b.type === 'moov');
+  if (!moov) return { error: 'no moov box' };
+  for (const trak of boxes(buf, moov.body, moov.end)) {
+    if (trak.type !== 'trak') continue;
+    const mdia = boxes(buf, trak.body, trak.end).find((b) => b.type === 'mdia');
+    if (!mdia) continue;
+    const minf = boxes(buf, mdia.body, mdia.end).find((b) => b.type === 'minf');
+    if (!minf) continue;
+    const stbl = boxes(buf, minf.body, minf.end).find((b) => b.type === 'stbl');
+    if (!stbl) continue;
+    const stsd = boxes(buf, stbl.body, stbl.end).find((b) => b.type === 'stsd');
+    if (!stsd) continue;
+    for (const entry of boxes(buf, stsd.body + 8, stsd.end)) {   // stsd: version+flags, entry_count, entries
+      const kids = boxes(buf, entry.body + VISUAL_ENTRY_HEAD, entry.end);
+      const colr = kids.find((b) => b.type === 'colr');
+      if (!colr) continue;
+      const kind = buf.toString('latin1', colr.body, colr.body + 4);
+      // nclx carries the three codes this check is about. nclc is the older QuickTime form,
+      // and rICC/prof carry an ICC profile instead: neither states primaries/transfer/matrix
+      // in a form a browser reads the same way, so they are refused rather than guessed at.
+      if (kind !== 'nclx') return { error: `colr box is ${JSON.stringify(kind)}, not nclx - it does not state primaries/transfer/matrix` };
+      const primaries = buf.readUInt16BE(colr.body + 4);
+      const transfer = buf.readUInt16BE(colr.body + 6);
+      const matrix = buf.readUInt16BE(colr.body + 8);
+      const range = (buf[colr.body + 10] >> 7) ? 'pc' : 'tv';
+      return { kind, primaries, transfer, matrix, range, offset: colr.start };
+    }
+  }
+  return { error: 'no colr box in the video sample entry - the file declares no colour at all' };
+}
 function parseDuration(tok) { // "0:35" or "1:10" or "0:34.8"
   const m = /^(\d+):(\d{2}(?:\.\d+)?)$/.exec(tok);
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -443,7 +514,8 @@ const COLOUR_EXCEPTIONS = {
   if (fs.existsSync(idxPath)) collect(JSON.parse(fs.readFileSync(idxPath, 'utf8')), 'days/index.json');
 
   const today = new Date().toISOString().slice(0, 10);
-  let tagged = 0, absent = 0;
+  let tagged = 0, absent = 0, ffTagged = 0;
+  const disagree = [];
   for (const [rel, where] of [...refs.entries()].sort()) {
     const file = abs(rel);
     if (!fs.existsSync(file)) { absent++; continue; }   // a missing file is section 16's problem
@@ -458,16 +530,31 @@ const COLOUR_EXCEPTIONS = {
     }
     const v = (d.streams || []).find(x => x.codec_type === 'video');
     if (!v) { note(`${rel}: no video stream found`); continue; }
+
+    // what ffprobe says, kept only to report a disagreement with the file itself
+    const ffOk = v.color_primaries === 'bt709' && v.color_transfer === 'bt709' && v.color_space === 'bt709';
+    if (ffOk) ffTagged++;
+
+    // what the file says: the colr box decides
+    const c = readColr(file);
+    const atomOk = !c.error && c.primaries === 1 && c.transfer === 1 && c.matrix === 1;
+    if (ffOk !== atomOk) {
+      disagree.push(`${rel}: atom ${c.error ? c.error : `${c.kind} ${c.primaries}/${c.transfer}/${c.matrix}`} (${c.error ? '-' : `${colrName(c.primaries)} / ${colrName(c.transfer)} / ${colrName(c.matrix)}`}) vs ffprobe ${v.color_primaries || 'none'}/${v.color_transfer || 'none'}/${v.color_space || 'none'}`);
+    }
+
     const bad = [];
-    if (v.color_primaries !== 'bt709') bad.push(`primaries=${v.color_primaries || 'none'}`);
-    if (v.color_transfer !== 'bt709') bad.push(`transfer=${v.color_transfer || 'none'}`);
-    if (v.color_space !== 'bt709') bad.push(`matrix=${v.color_space || 'none'}`);
-    if (!v.color_range) bad.push('range undeclared');
+    if (c.error) bad.push(c.error);
+    else {
+      if (c.primaries !== 1) bad.push(`primaries=${colrName(c.primaries)} (${c.primaries})`);
+      if (c.transfer !== 1) bad.push(`transfer=${colrName(c.transfer)} (${c.transfer})`);
+      if (c.matrix !== 1) bad.push(`matrix=${colrName(c.matrix)} (${c.matrix})`);
+      if (!c.range) bad.push('range undeclared');
+    }
     if (!bad.length) { tagged++; continue; }
     const ex = COLOUR_EXCEPTIONS[rel];
     if (ex && today <= ex.until) { note(`${rel}: colour untagged (${bad.join(', ')}) - exception until ${ex.until}`); continue; }
     if (ex) { fail(`${rel}: colour exception expired on ${ex.until} and the file is still untagged (${bad.join(', ')}) - fix the file`); continue; }
-    fail(`${rel}: video does not declare bt709 colour (${bad.join(', ')}), referenced by ${[...where].join(', ')} - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709`);
+    fail(`${rel}: the file does not declare bt709 colour (${bad.join(', ')}), referenced by ${[...where].join(', ')} - re-encode with -color_primaries bt709 -color_trc bt709 -colorspace bt709`);
   }
 
 // ---- a public file must not claim a build date in the future -------------------
@@ -578,7 +665,12 @@ const COLOUR_EXCEPTIONS = {
   }
 }
 
-  note(`colour: ${tagged} of ${refs.size} referenced video files declare bt709 primaries/transfer/matrix and a range${absent ? `, ${absent} named but absent` : ''}`);
+  // The atom count is the verdict. The ffprobe count is reported beside it so that a
+  // tool that reads the same bytes differently is visible instead of becoming a mystery:
+  // the runner's ffprobe called 18 of these files untagged while the files carried nclx
+  // 1/1/1 at offset 606. (2 Jan)
+  note(`colour: atom bt709: ${tagged}/${refs.size} · ffprobe bt709: ${ffTagged}/${refs.size} · disagree: ${disagree.length}${absent ? ` · ${absent} named but absent` : ''}`);
+  for (const line of disagree) note(`  disagree: ${line}`);
 }
 
 // ---- verdict ---------------------------------------------------------------

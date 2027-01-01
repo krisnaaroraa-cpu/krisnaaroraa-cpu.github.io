@@ -43,7 +43,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          ffprobe -version | head -1
+          ffprobe -version > /dev/null
 
       # publish.py rewrites days/index.json and the homepage fallback, then runs its own
       # checks (data, projects, claims, demo banner, faststart). Any of them failing exits
