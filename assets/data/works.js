@@ -328,5 +328,17 @@ window.WORKS = {
       honesty: "Spec work. No client, no brief. The coil, the surface and the light are invented; every frame is drawn in code. The sound is synthesised; no stock, no third-party assets.",
       tools: ["Python", "NumPy", "Pillow", "FFmpeg"]
     },
+    {
+      id: "filings", title: "FILINGS", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/filings-1080.mp4",
+      added: "2027-01-03",
+      src: "assets/media/filings-1080.mp4", poster: "assets/media/filings-poster.jpg",
+      cardPoster: "assets/media/filings-card.png", cardRatio: "1080:584", ratio: "4:5",
+      meta: "Iron filings \u00b7 bar magnet \u00b7 0:24 \u00b7 4:5 \u00b7 sound",
+      blurb: "Iron filings on paper over a bar magnet. The field leaves one pole and returns to the other in strands of flakes, and each flake lies along the line it sits on; as the piece runs the strands thicken until the paper around the bar is covered and the two poles are a dark mass at either end.",
+      note: "Every strand is a field line, walked and laid flake by flake: the field is computed, the flakes are placed along it one at a time, and the paper, the light and the grain are drawn as well. Nothing here was photographed and no experiment was filmed. The sound is synthesised from the same field, with no music and no text on screen.",
+      honesty: "Spec work. No client, no brief. This is a computed experiment, not a photograph: the field, the flakes, the paper, the light and the grain are all drawn in code, and it is meant to read as a record of something that happened on a bench. The sound is synthesised; there is no music, no stock footage and no third-party model."
+    },
   ]
 };

@@ -430,6 +430,22 @@
    "ratio": "9:16",
    "meta": "Steel wire \u00b7 hyperboloid \u00b7 0:24 \u00b7 vertical \u00b7 sound",
    "count": 1
+  },
+  {
+   "date": "2027-01-03",
+   "day": 14,
+   "hasPiece": true,
+   "title": "FILINGS",
+   "category": "motion",
+   "kind": "video",
+   "poster": "assets/media/filings-poster.jpg",
+   "cardPoster": "assets/media/filings-card.png",
+   "cardRatio": "1080:584",
+   "src": "assets/media/filings-1080.mp4",
+   "href": null,
+   "ratio": "4:5",
+   "meta": "Iron filings \u00b7 bar magnet \u00b7 0:24 \u00b7 4:5 \u00b7 sound",
+   "count": 1
   }
  ],
  "posted": 17,
@@ -439,5 +455,5 @@
   "motion": 14,
   "3d": 3
  },
- "latest_day": "2027-01-02"
+ "latest_day": "2027-01-03"
 }

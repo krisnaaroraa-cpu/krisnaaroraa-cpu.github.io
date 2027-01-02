@@ -10,7 +10,7 @@ type reaches the canvas edge.
 A full-bleed image is not a fault: if the band is mostly picture, the edge is
 supposed to carry content, so it is skipped. Text at the edge, over paper, is.
 """
-import json, os, sys
+import json, os, sys, tempfile
 from PIL import Image
 
 SITE = os.environ.get("SITE_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -100,7 +100,7 @@ def main():
     probs = []
     items = images()
     # crops are written outside the site tree: they are for reading, never served
-    outdir = os.environ.get("FOOT_BAND_DIR") or "/downloads/qa/foot-bands"
+    outdir = os.environ.get("FOOT_BAND_DIR") or os.path.join(tempfile.gettempdir(), "foot-bands")
     os.makedirs(outdir, exist_ok=True)
     for pid, rel in items:
         path = os.path.join(SITE, rel)

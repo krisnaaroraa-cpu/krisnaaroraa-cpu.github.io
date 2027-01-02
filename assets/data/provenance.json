@@ -344,6 +344,17 @@
       "honesty": "The mesh and the rig are someone else's free asset (CGTrader, LumenverseGames). The scene, the lighting, the camera, the animation on that rig and the render are mine. No sculpting, no texture painting and no custom rigging are claimed here.",
       "honesty_basis": "The snowman mesh and its rig are a free CGTrader asset (Christmas Snowman Low Poly Rigged Animated Character by LumenverseGames, royalty-free licence), credited in the video description and in the note. The scene, ground, lighting, camera, the shiver and cheer animation on that existing rig and the render are the builder's. What the files show: one 6.000 s H.264 stream at 1080x1920, 144 frames at 24 fps, with no audio stream and no other media; the poster is the first frame of that same file; first_snow.blend was rebuilt from scene_dn2.py on 31 Dec, after the render, and is dated as such. Nothing here claims the mesh, the rig, sculpting, texture painting or custom rigging.",
       "added": "2026-12-31"
+    },
+    "filings": {
+      "media_basis": "authored",
+      "measured_files": [
+        "assets/media/filings-1080.mp4",
+        "assets/media/filings-poster.jpg",
+        "assets/media/filings-card.png"
+      ],
+      "honesty": "Spec work. No client, no brief. This is a computed experiment, not a photograph: the field, the flakes, the paper, the light and the grain are all drawn in code, and it is meant to read as a record of something that happened on a bench. The sound is synthesised; there is no music, no stock footage and no third-party model.",
+      "honesty_basis": "The piece is a single 24.000 s video file with an invented subject, measured here from the file itself: 1080x1350, h264, 24/1 fps, with an AAC track. The day file that published it on 2027-01-03 states it is spec work with no client and no brief, and nothing in this repository presents it as commissioned. The file itself proves only that the frames are a render, not a photograph of a real object on a real bench; the account that the field, the flakes and the grain were drawn in code, and that the sound is synthesised with no library audio, is the builder's statement. No stock footage, no third-party model and no licensed media are used anywhere in it: the media basis is authored.",
+      "added": "2027-01-03"
     }
   },
   "unlogged_pieces": {

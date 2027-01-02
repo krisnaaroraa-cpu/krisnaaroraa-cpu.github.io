@@ -1,7 +1,7 @@
 {
   "site": "/",
   "generated": "2027-01-02",
-  "count": 24,
+  "count": 25,
   "pieces": [
     {
       "id": "carrier",
@@ -609,6 +609,27 @@
         "Pillow",
         "FFmpeg"
       ]
+    },
+    {
+      "id": "filings",
+      "title": "FILINGS",
+      "category": "motion",
+      "kind": "video",
+      "type": "video",
+      "added": "2027-01-03",
+      "url": "/assets/media/filings-1080.mp4",
+      "media": "/assets/media/filings-1080.mp4",
+      "poster": "/assets/media/filings-poster.jpg",
+      "ratio": "4:5",
+      "cardRatio": "1080:584",
+      "href": null,
+      "anchor": "/index.html#piece-filings",
+      "openUrl": "/index.html#piece-filings",
+      "meta": "Iron filings · bar magnet · 0:24 · 4:5 · sound",
+      "blurb": "Iron filings on paper over a bar magnet. The field leaves one pole and returns to the other in strands of flakes, and each flake lies along the line it sits on; as the piece runs the strands thicken until the paper around the bar is covered and the two poles are a dark mass at either end.",
+      "note": "Every strand is a field line, walked and laid flake by flake: the field is computed, the flakes are placed along it one at a time, and the paper, the light and the grain are drawn as well. Nothing here was photographed and no experiment was filmed. The sound is synthesised from the same field, with no music and no text on screen.",
+      "honesty": "Spec work. No client, no brief. This is a computed experiment, not a photograph: the field, the flakes, the paper, the light and the grain are all drawn in code, and it is meant to read as a record of something that happened on a bench. The sound is synthesised; there is no music, no stock footage and no third-party model.",
+      "tools": []
     }
   ]
 }
