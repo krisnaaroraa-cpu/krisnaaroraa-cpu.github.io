@@ -446,6 +446,22 @@
    "ratio": "4:5",
    "meta": "Iron filings \u00b7 bar magnet \u00b7 0:24 \u00b7 4:5 \u00b7 sound",
    "count": 1
+  },
+  {
+   "date": "2027-01-04",
+   "day": 15,
+   "hasPiece": true,
+   "title": "ESCAPEMENT",
+   "category": "motion",
+   "kind": "video",
+   "poster": "assets/media/escapement-poster.jpg",
+   "cardPoster": "assets/media/escapement-card.png",
+   "cardRatio": "1080:584",
+   "src": "assets/media/escapement-1080.mp4",
+   "href": null,
+   "ratio": "4:5",
+   "meta": "Clock escapement \u00b7 macro \u00b7 0:24 \u00b7 4:5 \u00b7 sound",
+   "count": 1
   }
  ],
  "posted": 18,
@@ -455,5 +471,5 @@
   "motion": 15,
   "3d": 3
  },
- "latest_day": "2027-01-03"
+ "latest_day": "2027-01-04"
 }
