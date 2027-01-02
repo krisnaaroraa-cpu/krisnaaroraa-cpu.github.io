@@ -57,10 +57,12 @@ const UNITS = [
 ];
 
 // helpers each phase calls, so a helper edit reruns only the phases that use it
+// every phase that opens a browser depends on chrome.mjs, so a change there reruns it
 const HELPERS = {
-  layout: ['herocheck.py', 'navcheck.py', 'herocheck_video.py'],
-  interact: [], stack: [], pieces: [], labpages: [], console: [], honesty: [], sound: [], claims: ['check-claims.mjs'],
-  handover: ['handover-check.mjs']
+  layout: ['herocheck.py', 'navcheck.py', 'herocheck_video.py', 'chrome.mjs'],
+  interact: ['chrome.mjs'], stack: ['chrome.mjs'], pieces: ['chrome.mjs'], labpages: ['chrome.mjs'],
+  console: ['chrome.mjs'], honesty: ['chrome.mjs'], sound: ['chrome.mjs'],
+  claims: ['check-claims.mjs'], handover: ['handover-check.mjs']
 };
 const sha = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16); } catch (_) { return 'missing'; } };
 

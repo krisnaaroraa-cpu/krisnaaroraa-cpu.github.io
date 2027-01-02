@@ -1,0 +1,14 @@
+{
+  "name": "krisnaaroraa-cpu.github.io",
+  "private": true,
+  "description": "The portfolio at https://krisnaaroraa-cpu.github.io/. No build step: the one dependency is the browser the gate drives.",
+  "scripts": {
+    "gate": "node qa/gate-ledger.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

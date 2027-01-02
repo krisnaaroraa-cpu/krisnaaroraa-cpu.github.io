@@ -25,3 +25,16 @@ Everything at the root of this tree is the portfolio, served at https://krisnaar
 The uploader app's own pages (`uploader/`, and the earlier copies of these two) were removed on 30 Dec 2026: nothing in the site referred to them. The two policy pages came back on 31 Dec 2026 for the consent screen, unlinked and noindex. There is no `uploader/` directory in this tree.
 
 Not published: `days-pending/` (material, not product), `.surge/`, and the working scripts in this folder.
+
+## Running the gate
+
+`qa/gate-ledger.mjs` is the deploy gate. It opens the site in a real browser, so it needs one dependency and a Chrome to drive:
+
+```sh
+npm ci
+CHROME_PATH=/usr/bin/google-chrome node qa/gate-ledger.mjs
+```
+
+`CHROME_PATH` is only needed when Chrome is somewhere unusual: `qa/chrome.mjs` also looks at `/usr/bin/google-chrome`, `/usr/bin/google-chrome-stable`, `/usr/bin/chromium`, `/usr/bin/chromium-browser` and the Playwright download, and if it finds none it says which paths it tried instead of failing inside a page that never opened. The gate is the only thing in this repo with a dependency; the site itself has no build step.
+
+Units run two at a time by default (`--jobs N` for more, never more than the machine can take). `--status` prints the ledger and stops, `--only layout@390,interact` runs named units, `--fresh` ignores the ledger. An interrupted run picks up where it stopped, and a run that sees the tree change under it fails instead of mixing results from two trees.

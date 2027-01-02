@@ -4,6 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { CHROME } from './chrome.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 
 // The gate runs against the tree it lives in: qa/gate.mjs inside a site tree means
@@ -395,7 +396,7 @@ async function run() {
   BASE = `http://127.0.0.1:${server.address().port}`;
   console.log(`serving ${ROOT} on ${BASE}`);
   const browser = await puppeteer.launch({
-    executablePath: process.env.CHROME_PATH || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : '/home/sandbox/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome'),
+    executablePath: CHROME,
     headless: 'new',
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required',
       '--force-device-scale-factor=1', '--hide-scrollbars']
