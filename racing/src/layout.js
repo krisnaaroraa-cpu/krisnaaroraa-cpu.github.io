@@ -11,8 +11,12 @@ export const WAYPOINTS = [
   { x: -40,  z: 112, y: 9.2,  w: 15, inner: 0.45, outer: -0.50 },
   { x: 80,   z: 104, y: 9.6,  w: 14, inner: 0.50, outer: -0.55 },
   { x: 176,  z: 74,  y: 10.4, w: 14, inner: 0.60, outer: -0.65 },
-  // turn one, a fast right onto the climb
-  { x: 244,  z: 16,  y: 13.5, w: 13, inner: 0.85, outer: -0.90 },
+  // turn one, a fast right onto the climb. MAIN, 2 Jan: at radius 272 m the opening bend asked nothing of the
+  // player - measured 210 km/h entry, still 5.0 m of 7.0 m of road to spare and 0 off-road frames, so it taught
+  // nothing. The apex is pulled 30 m out along the chord normal, which takes the bend to ~105 m radius: the
+  // 420 m run-up reaches 142 km/h, and at that radius 142 km/h is 1.67 g, past the car's 1.27 g - one dab of
+  // brake now separates staying on the road from running wide. Nothing else in the layout is touched.
+  { x: 273.0, z: 43.6, y: 13.5, w: 13, inner: 0.85, outer: -0.90 },
   { x: 300,  z: -56, y: 18.5, w: 12, inner: 1.05, outer: -1.10 },
   // the climb
   { x: 340,  z: -140,y: 25.0, w: 12, inner: 1.20, outer: -1.15 },
