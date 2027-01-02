@@ -1239,7 +1239,11 @@ body.is-gated main>[data-gate]{display:none}
   .front{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;height:100svh;max-height:100svh;
     padding-top:0;align-content:end}
   .front-media{position:relative;top:auto;left:auto;right:auto;bottom:auto;height:100%;min-height:0;width:100%}
-  .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{height:100%;width:auto;max-width:100%;margin-inline:auto}
+  /* The band is the piece, not a thumbnail: on a phone the media box was height:100% of an
+     auto-height grid area, which resolves against the content, and a 4:5 piece collapsed to
+     174px at 390 wide - under the 200px floor the gate sets. The box now takes the same
+     measure the wider rules use, so the piece keeps its size at every width. (3 Jan) */
+  .front.portrait.t2 .front-media,.front.portrait.t3 .front-media{height:min(41svh,440px);width:calc(min(41svh,440px) * 0.8);max-width:100%;margin-inline:auto}
 }
 @media (min-width:521px) and (max-width:1023px){
   /* the mount rules (.front.t2/.front.t3) set a single column and align-content:start
