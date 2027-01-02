@@ -340,5 +340,17 @@ window.WORKS = {
       note: "Every strand is a field line, walked and laid flake by flake: the field is computed, the flakes are placed along it one at a time, and the paper, the light and the grain are drawn as well. Nothing here was photographed and no experiment was filmed. The sound is synthesised from the same field, with no music and no text on screen.",
       honesty: "Spec work. No client, no brief. This is a computed experiment, not a photograph: the field, the flakes, the paper, the light and the grain are all drawn in code, and it is meant to read as a record of something that happened on a bench. The sound is synthesised; there is no music, no stock footage and no third-party model."
     },
+    {
+      id: "escapement", title: "ESCAPEMENT", category: "motion", kind: "video",
+      type: "video",
+      url: "/assets/media/escapement-1080.mp4",
+      added: "2027-01-04",
+      src: "assets/media/escapement-1080.mp4", poster: "assets/media/escapement-poster.jpg",
+      cardPoster: "assets/media/escapement-card.png", cardRatio: "1080:584", ratio: "4:5",
+      meta: "Clock escapement · macro · 0:24 · 4:5 · sound",
+      blurb: "An escapement, close: a brass wheel with a red jewel bearing, a tapered steel cock pinned at its head with a blue screw, and below them a toothed escape wheel under a steel pallet fork whose two long arms end in red pallet jewels. Nothing stops moving for the whole twenty-four seconds: the fork rocks over the wheel and the teeth keep turning under it. No cuts, no text.",
+      note: "Every surface is drawn: the brass, the steel, the jewel bearings and the brushed backplate are modelled and rendered, with no photograph anywhere in it. The mechanism runs on a computed beat for the full twenty-four seconds. The sound is synthesised from the same beat, with no music and no text on screen.",
+      honesty: "Spec work. No client, no brief. This is a render, not a photograph: the mechanism, the brass, the steel and the jewel bearings are all drawn, and it is meant to read as a macro of a real movement. The sound is synthesised; there is no music and no text on screen."
+    },
   ]
 };

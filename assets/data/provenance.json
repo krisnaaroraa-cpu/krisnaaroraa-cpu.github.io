@@ -355,6 +355,17 @@
       "honesty": "Spec work. No client, no brief. This is a computed experiment, not a photograph: the field, the flakes, the paper, the light and the grain are all drawn in code, and it is meant to read as a record of something that happened on a bench. The sound is synthesised; there is no music, no stock footage and no third-party model.",
       "honesty_basis": "The piece is a single 24.000 s video file with an invented subject, measured here from the file itself: 1080x1350, h264, 24/1 fps, with an AAC track. The day file that published it on 2027-01-03 states it is spec work with no client and no brief, and nothing in this repository presents it as commissioned. The file itself proves only that the frames are a render, not a photograph of a real object on a real bench; the account that the field, the flakes and the grain were drawn in code, and that the sound is synthesised with no library audio, is the builder's statement. No stock footage, no third-party model and no licensed media are used anywhere in it: the media basis is authored.",
       "added": "2027-01-03"
+    },
+    "escapement": {
+      "media_basis": "authored",
+      "measured_files": [
+        "assets/media/escapement-1080.mp4",
+        "assets/media/escapement-poster.jpg",
+        "assets/media/escapement-card.png"
+      ],
+      "honesty": "Spec work. No client, no brief. This is a render, not a photograph: the mechanism, the brass, the steel and the jewel bearings are all drawn, and it is meant to read as a macro of a real movement. The sound is synthesised; there is no music and no text on screen.",
+      "honesty_basis": "Measured from the file itself: one 24.000 s H.264 stream at 1080x1350, 576 frames at 24/1, with a 48 kHz AAC track, faststart, and a colr box carrying nclx 1/1/1. The colr box was not in the delivered file: it was written by a stream-copy remux on 3 Jan, and the video stream is byte-identical before and after it (md5 68134423166b2e2d999c3e6080ac8f11), so the remux added the tag and changed no pixel. The day file that publishes it on 2027-01-04 states it is spec work with no client and no brief, and nothing in this repository presents it as commissioned. The file proves only that its frames are a render rather than a photograph; that the mechanism and materials were drawn, and that the sound is synthesised, is the builder's statement.",
+      "added": "2027-01-04"
     }
   },
   "unlogged_pieces": {
