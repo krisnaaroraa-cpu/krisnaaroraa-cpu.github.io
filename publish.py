@@ -264,9 +264,11 @@ def paint_fallback(idx):
     if not shown:
         return
     newest = shown[-1]
-    # a 9:16 piece sits in a 9:16 stage, so its fallback has to be the poster, not the
-    # 1080x584 card crop: the card would letterbox inside the tall box before JS lands.
-    poster = (newest.get("poster") if newest.get("ratio") == "9:16" else None) or newest.get("cardPoster") or newest.get("poster")
+    # The fallback box is statically class "front-media tall"; site.js only swaps that class
+    # after the log has answered. So before JS lands the box is 9:16 for every piece, and the
+    # poster - the piece's own frame at its own ratio - is the only asset that fills it without
+    # a strip of empty stage. The 1080x584 card belongs to the wide grid tile, not here. (3 Jan)
+    poster = newest.get("poster") or newest.get("cardPoster")
     if not poster:
         return
     import re
