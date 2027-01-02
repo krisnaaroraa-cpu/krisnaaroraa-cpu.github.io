@@ -49,6 +49,10 @@ const UNITS = [
   // The list comes from the tree, so a new page cannot ship uncovered. (1 Jan)
   { name: 'console', phase: 'console', env: {} },
   { name: 'honesty', phase: 'honesty', env: {} },
+  // every link on the day log must open the piece it names: the ids are written by
+  // site.js when it paints the grid, and a held piece has no card there, so "the element
+  // exists" is the wrong test. This one follows the link in a browser. (2 Jan)
+  { name: 'deeplinks', phase: 'deeplinks', env: {} },
   { name: 'sound', phase: 'sound', env: {} },
   // the claim checker is a gate unit, not only a publish step: it is the only thing
   // that resolves every media path a day file names, and a publish-time check cannot
@@ -62,7 +66,7 @@ const HELPERS = {
   layout: ['herocheck.py', 'navcheck.py', 'herocheck_video.py', 'chrome.mjs'],
   interact: ['chrome.mjs'], stack: ['chrome.mjs'], pieces: ['chrome.mjs'], labpages: ['chrome.mjs'],
   console: ['chrome.mjs'], honesty: ['chrome.mjs'], sound: ['chrome.mjs'],
-  claims: ['check-claims.mjs'], handover: ['handover-check.mjs']
+  claims: ['check-claims.mjs'], handover: ['handover-check.mjs'], deeplinks: ['check-deeplinks.mjs', 'chrome.mjs']
 };
 const sha = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16); } catch (_) { return 'missing'; } };
 
@@ -127,12 +131,14 @@ function runUnit(u) {
   fs.mkdirSync(dir, { recursive: true });
   const args = u.phase === 'claims'
     ? [path.join(HERE, 'check-claims.mjs')]
+    : u.phase === 'deeplinks'
+    ? [path.join(HERE, 'check-deeplinks.mjs')]
     : u.phase === 'handover'
     ? [path.join(HERE, 'handover-check.mjs'),
         '--patch', process.env.GATE_PATCH || '',
         '--base-manifest', process.env.GATE_BASE_MANIFEST || '']
     : [path.join(HERE, 'gate.mjs'), u.phase];
-  const env = (u.phase === 'claims' || u.phase === 'handover')
+  const env = (u.phase === 'claims' || u.phase === 'handover' || u.phase === 'deeplinks')
     ? { ...process.env, SITE_ROOT: ROOT }
     : { ...process.env, GATE_ROOT: ROOT, GATE_OUT: dir, ...u.env, ...(u.phase === 'interact' ? { GATE_INTERACT_WIDTHS: '' } : {}) };
   return new Promise((resolve) => {
@@ -174,6 +180,16 @@ function record(res) {
       notes = out.filter(l => /^\s+- /.test(l)).map(l => l.replace(/^\s+- /, '')).slice(0, 6);
     }
   }
+  if (u.phase === 'deeplinks') {
+    const out = ((res.stdout || '') + '\n' + (res.stderr || '')).trim().split('\n');
+    const pass = out.find(l => /deep-link check passed/.test(l));
+    const failLine = out.find(l => /DEEP-LINK CHECK FAILED/.test(l));
+    if (pass) checks = out.filter(l => /^\s+✓/.test(l)).length;
+    if (failLine) {
+      probs = parseInt((failLine.match(/(\d+)/) || [])[1] || '1', 10);
+      notes = out.filter(l => /^\s+- /.test(l)).map(l => l.replace(/^\s+- /, '')).slice(0, 6);
+    }
+  }
   if (u.phase === 'claims') {
     // check-claims reports on stdout: a pass line, or a count plus one line per problem
     const out = ((res.stdout || '') + '\n' + (res.stderr || '')).trim().split('\n');
@@ -186,7 +202,7 @@ function record(res) {
     }
   }
   try {
-    if (u.phase === 'claims' || u.phase === 'handover') throw new Error('this phase reports on stdout');
+    if (u.phase === 'claims' || u.phase === 'handover' || u.phase === 'deeplinks') throw new Error('this phase reports on stdout');
     const r = JSON.parse(fs.readFileSync(path.join(dir, `gate-${u.phase}.json`), 'utf8'));
     checks = (r.checks || []).length; probs = (r.problems || []).length;
     notes = (r.problems || []).map(p => p.msg).slice(0, 5);
